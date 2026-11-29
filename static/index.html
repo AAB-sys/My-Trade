@@ -142,10 +142,11 @@
   #dl-panel label { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; margin: 0 0 8px; }
   #dl-panel select, #dl-panel input { font: inherit; font-size: 14px; color: var(--ink); background: var(--panel); border: 1px solid var(--border-2); border-radius: 8px; padding: 5px 8px; min-width: 0; }
   #dl-go { font: inherit; font-size: 14px; font-weight: 600; color: var(--btn-ink); background: var(--btn); border: 1px solid var(--btn); border-radius: 999px; padding: 6px 16px; cursor: pointer; margin-top: 4px; }
-  #dl-go[disabled], #dl-gh[disabled] { opacity: 0.5; cursor: wait; }
-  #dl-gh { font: inherit; font-size: 14px; font-weight: 600; color: var(--ink); background: var(--panel); border: 1px solid var(--border-2); border-radius: 999px; padding: 6px 14px; cursor: pointer; margin: 4px 0 0 6px; }
+  #dl-go[disabled] { opacity: 0.5; cursor: wait; }
   #dl-status a { color: inherit; text-decoration: underline; }
   #dl-status { margin: 10px 0 0; font-size: 13px; color: var(--ink-2); }
+  #dl-status:empty { display: none; }
+  #dl-status.good { color: var(--up); font-weight: 600; }
   #dl-status.bad { color: var(--down); }
 
   .health { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-top: 18px; font-size: 12.5px; color: var(--muted); }
@@ -227,8 +228,7 @@
         <label>Candles <select id="dl-size"><option value="5">5 minutes</option><option value="1">1 minute</option><option value="15">15 minutes</option></select></label>
         <label>File <select id="dl-what"><option value="candles">Candles</option><option value="volume">Candles with volume</option></select></label>
         <button id="dl-go" type="button">Download</button>
-        <button id="dl-gh" type="button" class="second">Save on GitHub</button>
-        <p id="dl-status">Six columns: Date, Time, Open, High, Low, Close. Two years is about a minute. "Candles with volume" adds Volume and Contract: the volume of the index's futures contract trading now, as far back as Dhan gives it. "Save on GitHub" puts the file on the data branch, under history/.</p>
+        <p id="dl-status" role="status"></p>  <!-- empty until Download is pressed (29 November, the owner: "remove the red box marked message and save on github option as well. Once i click download just show the message as File downloaded successfully") -->
       </div>
     </div>
   </section>
@@ -406,45 +406,41 @@
   (() => {
     const box = document.getElementById("dl"), btn = document.getElementById("dl-btn"), panel = document.getElementById("dl-panel");
     const index = document.getElementById("dl-index"), from = document.getElementById("dl-from"), to = document.getElementById("dl-to"), size = document.getElementById("dl-size"), what = document.getElementById("dl-what");
-    const go = document.getElementById("dl-go"), gh = document.getElementById("dl-gh"), status = document.getElementById("dl-status"), hint = status.textContent;
+    const go = document.getElementById("dl-go"), status = document.getElementById("dl-status");
     index.replaceChildren(...PINNED.map(name => { const o = document.createElement("option"); o.value = name; o.textContent = name; return o; }));
     const iso = (d) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
     const today = new Date(), back = new Date(today); back.setFullYear(back.getFullYear() - 2);
     from.value = iso(back); to.value = iso(today); to.max = iso(today);
-    const say = (text, bad) => { status.textContent = text; status.classList.toggle("bad", !!bad); };
-    let fade = null;  // the result line goes back to the hint after 5 minutes (the owner, 1 November: "after 10 minutes, remove this message. Dont need this message all the time", then "make it after 5 minutes")
-    const later = () => { clearTimeout(fade); fade = setTimeout(() => say(hint), 5 * 60 * 1000); };
+    // The line under the button (29 November, the owner, with the panel marked: "remove the red box marked message and save on github option as well.
+    // Once i click download just show the message as File downloaded successfully"): empty until Download is pressed; then "Downloading, please
+    // wait…" (two years takes about a minute), then "File downloaded successfully", or in red why it was not. The long words about the columns
+    // and the Save on GitHub button are gone from the page; the server's /download routes are as they were.
+    const say = (text, kind) => { status.textContent = text; status.classList.toggle("bad", kind === "bad"); status.classList.toggle("good", kind === "good"); };
+    let fade = null;  // the result line is cleared after 5 minutes (the owner, 1 November: "after 10 minutes, remove this message. Dont need this message all the time", then "make it after 5 minutes")
+    const later = () => { clearTimeout(fade); fade = setTimeout(() => say(""), 5 * 60 * 1000); };
     const show = (on) => { panel.hidden = !on; box.classList.toggle("open", on); btn.setAttribute("aria-expanded", on ? "true" : "false"); };
     btn.addEventListener("click", () => show(!box.classList.contains("open")));
     document.addEventListener("click", (e) => { if (!box.contains(e.target)) show(false); });
     document.addEventListener("keydown", (e) => { if (e.key === "Escape") show(false); });
-    const ask = async (toGitHub) => {  // Download: the file to this device; Save on GitHub: the same file onto the data branch (1 November)
-      if (!from.value || !to.value) { say("Pick both days.", true); return; }
-      if (from.value > to.value) { say("From must be on or before To.", true); return; }
-      go.disabled = gh.disabled = true; say("Asking Dhan, piece by piece. Two years takes about a minute, please wait…");
+    const ask = async () => {  // Download: the file to this device
+      if (!from.value || !to.value) { say("Pick both days.", "bad"); return; }
+      if (from.value > to.value) { say("From must be on or before To.", "bad"); return; }
+      clearTimeout(fade); go.disabled = true; say("Downloading, please wait…");
       try {
-        const q = `index=${encodeURIComponent(index.value)}&from=${from.value}&to=${to.value}&size=${size.value}` + (toGitHub ? "&store=github" : "");
+        const q = `index=${encodeURIComponent(index.value)}&from=${from.value}&to=${to.value}&size=${size.value}`;
         const volume = what.value === "volume";  // 15 November, the owner: the past volume, "the same way you did it before for the candles data"
         const res = await fetch((volume ? "/download/volume?" : "/download/candles?") + q, withTab());
-        if (!res.ok) { let why = `HTTP ${res.status}`; try { why = (await res.json()).detail || why; } catch (e) {} say("Not saved: " + why, true); later(); return; }
-        if (toGitHub) {
-          const got = await res.json(), n = Number(got.candles || 0);
-          status.replaceChildren(`Saved on GitHub, branch ${got.branch}: `, Object.assign(document.createElement("a"), { href: got.url, target: "_blank", rel: "noopener", textContent: got.saved }), ` · ${n.toLocaleString("en-IN")} candles` + (n === 0 ? " · Dhan had no candles for these days" : ""));
-          if (volume) status.append(n ? ` · volume from ${got.first_day}` : "", got.note ? ` · ${got.note}` : "");
-          status.classList.remove("bad"); later(); return;
-        }
+        if (!res.ok) { let why = `HTTP ${res.status}`; try { why = (await res.json()).detail || why; } catch (e) {} say("Not downloaded: " + why, "bad"); later(); return; }
         const blob = await res.blob(), m = /filename="([^"]+)"/.exec(res.headers.get("Content-Disposition") || ""), name = m ? m[1] : "candles.csv";
         const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; a.click();  // not added to the page: its click would count as a click outside the panel and close it
         setTimeout(() => URL.revokeObjectURL(a.href), 60000);
-        const n = res.headers.get("X-Candles");
-        const day = res.headers.get("X-First-Day"), note = res.headers.get("X-Note");
-        say(`Saved ${name}` + (n ? ` · ${Number(n).toLocaleString("en-IN")} candles` : "") + (n === "0" ? (volume ? " · Dhan had no volume for these days" : " · Dhan had no candles for these days") : "") + (volume && day ? ` · volume from ${day}` : "") + (volume && note ? ` · ${note}` : "")); later();
-      } catch (e) { say("Not saved: " + (e.message || e), true); later(); }
-      finally { go.disabled = gh.disabled = false; }
+        if (res.headers.get("X-Candles") === "0") say(volume ? "The file is empty: Dhan had no volume for these days." : "The file is empty: Dhan had no candles for these days.", "bad");  // a file with its heading row only: said, not called a success
+        else say("File downloaded successfully", "good");
+        later();
+      } catch (e) { say("Not downloaded: " + (e.message || e), "bad"); later(); }
+      finally { go.disabled = false; }
     };
-    go.addEventListener("click", () => ask(false));
-    gh.addEventListener("click", () => ask(true));
-    status.title = hint;
+    go.addEventListener("click", ask);
   })();
 
   document.getElementById("logout").addEventListener("click", () => {
