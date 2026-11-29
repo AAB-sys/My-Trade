@@ -5,182 +5,237 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>My-Trade</title>
 <link rel="icon" type="image/svg+xml" href="/static/icon.svg">  <!-- the tab icon (30 October): without it the browser asked /favicon.ico and got "login required" -->
+<script>try { document.documentElement.dataset.theme = localStorage.getItem("homeTheme") === "dark" ? "dark" : "light"; } catch (e) { document.documentElement.dataset.theme = "light"; }</script>  <!-- white, or dark where it was chosen on this device (29 November) -->
 <style>
+  /* THE NEW LOOK OF THE HOME PAGE (29 November, the owner chose it from pictures: "yes build it, white with the dark switch"). White first; the
+     moon button turns it dark and the choice is kept on this device (localStorage "homeTheme"). Only this page: the index pages and the Volume
+     Profile page are not touched. Every colour is a name here, said twice: once for white, once for dark. */
   :root {
     color-scheme: light;
-    --page: #f9f9f7;
-    --surface: #fcfcfb;
-    --border: rgba(11, 11, 11, 0.10);
-    --ink: #0b0b0b;
-    --ink-2: #52514e;
-    --muted: #898781;
-    --up: #006300;
-    --down: #d03b3b;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) {
-      color-scheme: dark;
-      --page: #0d0d0d;
-      --surface: #1a1a19;
-      --border: rgba(255, 255, 255, 0.10);
-      --ink: #ffffff;
-      --ink-2: #c3c2b7;
-      --muted: #898781;
-      --up: #0ca30c;
-      --down: #e66767;
-    }
+    --page: #ffffff; --panel: #ffffff; --card: #ffffff; --card-2: #ffffff;
+    --border: rgba(14, 16, 22, 0.10); --border-2: rgba(14, 16, 22, 0.20); --soft: rgba(14, 16, 22, 0.08);
+    --ink: #0e1016; --ink-2: #4a4f5e; --muted: #6b7080;
+    --up: #0a8f4a; --down: #d92d4b; --up-bg: #e3f6ec; --down-bg: #fdecef;
+    --amber: #b45309; --amber-bg: #fdf1dc;
+    --btn: #0e1016; --btn-ink: #ffffff;
+    --shadow: 0 1px 2px rgba(14, 16, 22, 0.04), 0 12px 32px -18px rgba(14, 16, 22, 0.22);
+    --glow-1: rgba(99, 102, 241, 0.16); --glow-2: rgba(236, 72, 153, 0.12); --glow-3: rgba(16, 185, 129, 0.10); --card-glow: 0.16;
+    --head-1: #0e1016; --head-2: #4f46e5; --head-3: #db2777;
   }
   :root[data-theme="dark"] {
     color-scheme: dark;
-    --page: #0d0d0d;
-    --surface: #1a1a19;
-    --border: rgba(255, 255, 255, 0.10);
-    --ink: #ffffff;
-    --ink-2: #c3c2b7;
-    --muted: #898781;
-    --up: #0ca30c;
-    --down: #e66767;
+    --page: #07080c; --panel: #15171d; --card: rgba(255, 255, 255, 0.09); --card-2: rgba(255, 255, 255, 0.03);
+    --border: rgba(255, 255, 255, 0.12); --border-2: rgba(255, 255, 255, 0.24); --soft: rgba(255, 255, 255, 0.12);
+    --ink: #f3f4f8; --ink-2: #c9cce0; --muted: #9aa0b5;
+    --up: #34d399; --down: #fb7185; --up-bg: rgba(52, 211, 153, 0.14); --down-bg: rgba(251, 113, 133, 0.14);
+    --amber: #fcd34d; --amber-bg: rgba(251, 191, 36, 0.16);
+    --btn: #ffffff; --btn-ink: #0b0b12;
+    --shadow: none;
+    --glow-1: rgba(99, 102, 241, 0.35); --glow-2: rgba(236, 72, 153, 0.22); --glow-3: rgba(16, 185, 129, 0.16); --card-glow: 0.35;
+    --head-1: #ffffff; --head-2: #c7d2fe; --head-3: #f9a8d4;
   }
 
   * { box-sizing: border-box; }
   body {
-    margin: 0;
-    background: var(--page);
-    color: var(--ink);
-    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
-    -webkit-font-smoothing: antialiased;
+    margin: 0; min-height: 100vh; color: var(--ink); background-color: var(--page);
+    background-image: radial-gradient(900px 480px at 10% -12%, var(--glow-1), transparent 60%), radial-gradient(800px 460px at 96% -4%, var(--glow-2), transparent 60%), radial-gradient(700px 460px at 50% 114%, var(--glow-3), transparent 60%);
+    background-repeat: no-repeat;
+    font: 15px/1.45 Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-font-smoothing: antialiased;
   }
-  main { max-width: 1100px; margin: 0 auto; padding: 24px 16px 40px; }
+  main { max-width: 1180px; margin: 0 auto; padding: 22px 22px 34px; }
+  .num { font-variant-numeric: tabular-nums; }
+  a { color: inherit; text-decoration: none; }
+  svg { display: block; }
 
-  header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; margin-bottom: 20px; }
-  h1 { font-size: 20px; font-weight: 600; margin: 0; }
-  .top-right { margin-left: auto; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
-  #status { color: var(--ink-2); font-size: 14px; }
+  header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+  .logo { width: 36px; height: 36px; border-radius: 11px; background: linear-gradient(135deg, #6366f1, #ec4899); display: grid; place-items: center; box-shadow: 0 6px 20px rgba(99, 102, 241, 0.4); flex: none; }
+  h1 { font-size: 20px; font-weight: 700; margin: 0; letter-spacing: -0.01em; }
+  .top-right { margin-left: auto; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px; }
+  .pill { display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px; border-radius: 999px; background: var(--card); border: 1px solid var(--border); font-size: 13px; color: var(--ink-2); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--up); box-shadow: 0 0 0 3px var(--up-bg); flex: none; }
+  .dot.bad { background: var(--down); box-shadow: 0 0 0 3px var(--down-bg); }
+  .dot.wait { background: var(--amber); box-shadow: 0 0 0 3px var(--amber-bg); }
   #status.error { color: var(--down); }
-  header a.page { color: var(--ink-2); font-size: 14px; text-decoration: none; }
-  header a.page:hover { color: var(--ink); }
+  #theme { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--card); border: 1px solid var(--border); color: var(--ink-2); cursor: pointer; padding: 0; }
+  #theme:hover, #logout:hover { border-color: var(--border-2); }
   #mode { display: none; font-size: 12px; font-weight: 600; letter-spacing: 0.04em; color: #fff; background: var(--down); border-radius: 4px; padding: 2px 8px; }
   #mode.on { display: inline-block; }
   #missing { flex-basis: 100%; color: var(--down); font-size: 14px; }
-  #logout {
-    align-self: flex-end; font: inherit; font-size: 14px; font-weight: 600;
-    color: var(--ink); background: var(--surface); border: 1px solid var(--border);
-    border-radius: 999px; padding: 4px 14px; cursor: pointer;
-  }
-  #logout:hover { border-color: var(--ink-2); }
-  #logout[hidden] { display: none; }
-  /* The Index capsule (30 October, the owner: "in the red marked area make a capsule with header Index and give a drop down with
-     options ... Nifty 50, Nifty bank, Sensex ... when I click one of the options it will open the chart"): a pill like Log out,
-     under the title; its menu lists the three indices, each opening that index's page in a new tab, exactly as the tiles do */
-  #pick { position: relative; display: inline-block; margin: -6px 0 18px; }
-  #pick-btn {
-    font: inherit; font-size: 14px; font-weight: 600; color: var(--ink); background: var(--surface); border: 1px solid var(--border);
-    border-radius: 999px; padding: 4px 14px; cursor: pointer; display: inline-flex; align-items: center; gap: 8px;
-  }
-  #pick-btn:hover, #pick.open #pick-btn { border-color: var(--ink-2); }
-  #pick-btn .caret { font-size: 9px; transition: transform 0.15s; }
-  #pick.open #pick-btn .caret { transform: rotate(180deg); }
-  #pick-menu {
-    display: none; position: absolute; left: 0; top: calc(100% + 6px); z-index: 5; min-width: 170px; padding: 6px;
-    background: var(--surface); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 8px 24px rgba(11, 11, 11, 0.12);
-  }
-  #pick.open #pick-menu { display: block; }
-  #pick-menu a { display: block; padding: 8px 12px; border-radius: 8px; color: var(--ink); text-decoration: none; font-size: 14px; font-weight: 600; white-space: nowrap; }
-  #pick-menu a:hover, #pick-menu a:focus { background: var(--border); outline: none; }
-  /* The Volume Profile capsule (12 November, the owner: "build a new page with header name as volume profile"): a pill beside Index, opening that page in a new tab */
-  #vp-link { font-size: 14px; font-weight: 600; color: var(--ink); background: var(--surface); border: 1px solid var(--border); border-radius: 999px; padding: 4px 14px; text-decoration: none; display: inline-block; margin: -6px 0 18px 6px; }
-  #vp-link:hover { border-color: var(--ink-2); }
+  #missing:empty { display: none; }
   #open-warning { flex-basis: 100%; color: var(--down); font-size: 13px; }
-  /* The Download candles capsule (1 November, the owner: two years of NIFTY 50 candles for a replay of the Calls with Signals rules):
-     a pill beside Index; its panel asks the index, the first and last day and the candle size, and saves a CSV that Excel opens */
-  #dl { position: relative; display: inline-block; margin: -6px 0 18px 8px; }
-  #dl-btn {
-    font: inherit; font-size: 14px; font-weight: 600; color: var(--ink); background: var(--surface); border: 1px solid var(--border);
-    border-radius: 999px; padding: 4px 14px; cursor: pointer; display: inline-flex; align-items: center; gap: 8px;
-  }
-  #dl-btn:hover, #dl.open #dl-btn { border-color: var(--ink-2); }
-  #dl-btn .caret { font-size: 9px; transition: transform 0.15s; }
+  #logout { font: inherit; font-size: 13px; font-weight: 600; color: var(--ink); background: var(--card); border: 1px solid var(--border-2); border-radius: 999px; padding: 7px 14px; cursor: pointer; }
+  #logout[hidden] { display: none; }
+
+  /* the three prices in one line under the title */
+  #tape { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 24px; margin: 18px -22px 0; padding: 9px 22px; border-block: 1px solid var(--border); font-size: 13px; color: var(--muted); min-height: 39px; }
+  #tape b { color: var(--ink); font-weight: 600; }
+  #tape .up { color: var(--up); } #tape .down { color: var(--down); } #tape .flat { color: var(--muted); }
+
+  .top { display: grid; grid-template-columns: 1.5fr 1fr; gap: 18px; align-items: end; margin: 26px 0 18px; }
+  .hero h2 { font-size: 40px; line-height: 1.08; margin: 0; letter-spacing: -0.03em; background: linear-gradient(90deg, var(--head-1), var(--head-2) 60%, var(--head-3)); -webkit-background-clip: text; background-clip: text; color: transparent; display: inline-block; }
+  .hero p { margin: 8px 0 0; color: var(--muted); }
+  #count { display: inline-flex; align-items: center; gap: 8px; margin-top: 12px; padding: 7px 13px; border-radius: 12px; font-weight: 600; font-size: 14px; background: var(--amber-bg); color: var(--amber); border: 1px solid transparent; }
+  #count.open { background: var(--up-bg); color: var(--up); }
+  #count:empty { display: none; }
+  .sess { margin-top: 14px; max-width: 560px; }
+  .sess .track { height: 8px; border-radius: 8px; background: var(--soft); position: relative; }
+  .sess .quiet { position: absolute; top: 0; bottom: 0; left: 28%; width: 21.33%; background: var(--soft); border-radius: 8px; }  /* 11:00 to 12:20 of the 375 minutes */
+  #sess-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; border-radius: 8px; background: linear-gradient(90deg, #6366f1, #ec4899); }
+  #sess-now { position: absolute; top: -4px; width: 16px; height: 16px; margin-left: -8px; border-radius: 50%; background: #fff; border: 3px solid #ec4899; box-shadow: 0 2px 10px rgba(236, 72, 153, 0.45); }
+  #sess-now[hidden] { display: none; }
+  .sess .tk { display: flex; justify-content: space-between; gap: 8px; font-size: 11.5px; color: var(--muted); margin-top: 6px; }
+
+  .mood, .card { background: linear-gradient(180deg, var(--card), var(--card-2)); border: 1px solid var(--border); border-radius: 20px; box-shadow: var(--shadow); }
+  .mood { padding: 16px 18px; }
+  .mood .hd { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+  #mood-word { font-size: 24px; font-weight: 700; margin-top: 4px; letter-spacing: -0.01em; }
+  #mood-gauge { display: flex; gap: 5px; margin: 10px 0 8px; }
+  #mood-gauge i { flex: 1; height: 8px; border-radius: 6px; background: var(--soft); }
+  #mood-gauge i.up { background: var(--up); } #mood-gauge i.down { background: var(--down); }
+  #mood-line { margin: 0; color: var(--muted); font-size: 13px; min-height: 19px; }
+  #mood-line b { color: var(--ink); font-weight: 600; }
+
+  #cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  .card { position: relative; overflow: hidden; --g: transparent; }
+  .card.up { --g: var(--up); } .card.down { --g: var(--down); }
+  .card::before { content: ""; position: absolute; inset: auto -20% -60% -20%; height: 70%; background: radial-gradient(closest-side, var(--g), transparent); opacity: var(--card-glow); pointer-events: none; }
+  .card .in { padding: 18px 18px 0; position: relative; }
+  .card .nm { display: flex; align-items: center; gap: 8px; font-weight: 600; color: var(--ink-2); font-size: 13px; letter-spacing: 0.06em; text-transform: uppercase; }
+  .card .e { font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 6px; background: var(--amber-bg); color: var(--amber); letter-spacing: 0; text-transform: none; }
+  .card .e[hidden] { display: none; }
+  .card .key { margin-left: auto; font-size: 11px; color: var(--muted); border: 1px solid var(--border-2); border-radius: 6px; padding: 0 6px; letter-spacing: 0; }
+  .card .price { font-size: 34px; font-weight: 700; letter-spacing: -0.02em; margin-top: 6px; line-height: 1.2; }
+  .card .chg { font-weight: 600; font-size: 14px; color: var(--g); }
+  .card.flat .chg { color: var(--muted); }
+  .card .src { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .card .rng { display: flex; align-items: center; gap: 8px; font-size: 11.5px; color: var(--muted); margin-top: 10px; }
+  .card .bar { flex: 1; height: 4px; border-radius: 4px; background: var(--soft); position: relative; }
+  .card .bar i { position: absolute; top: -3px; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: var(--ink); box-shadow: 0 0 0 3px var(--soft); }
+  .card .pd { display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: 11.5px; color: var(--muted); margin-top: 8px; }
+  .card .pd b { color: var(--amber); font-weight: 600; }
+  .card .rng[hidden], .card .pd[hidden] { display: none; }
+  .card .spark { width: 100%; height: 64px; margin-top: 8px; position: relative; color: var(--g); }
+  .card .spark .prev { stroke: var(--ink); stroke-opacity: 0.22; }
+  .card .acts { display: flex; gap: 8px; padding: 12px 14px 14px; position: relative; }
+  .btn { flex: 1; text-align: center; padding: 9px 10px; border-radius: 11px; font-weight: 600; font-size: 13px; background: var(--btn); color: var(--btn-ink); border: 1px solid var(--btn); }
+  .btn.second { background: var(--card); color: var(--ink); border-color: var(--border-2); }
+  .btn:hover { opacity: 0.88; }
+  .card.wait .price { color: var(--muted); }
+
+  .tools { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 16px; }
+  .tool { display: flex; gap: 14px; align-items: center; width: 100%; text-align: left; font: inherit; color: inherit; cursor: pointer; border-radius: 18px; padding: 15px 18px; border: 1px solid var(--border); background: linear-gradient(180deg, var(--card), var(--card-2)); box-shadow: var(--shadow); }
+  .tool:hover, #dl.open .tool { border-color: var(--border-2); }
+  .tool .ic { width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; flex: none; color: #4f46e5; background: linear-gradient(135deg, rgba(99, 102, 241, 0.22), rgba(236, 72, 153, 0.2)); }
+  :root[data-theme="dark"] .tool .ic { color: #e0e7ff; }
+  .tool .tx b { display: block; font-size: 15px; }
+  .tool .tx span { color: var(--muted); font-size: 13px; }
+  .tool .go { margin-left: auto; color: var(--muted); font-size: 18px; }
+  /* The Download candles capsule (1 November, the owner: two years of NIFTY 50 candles for a replay of the Calls with Signals rules): now a card;
+     its panel asks the index, the first and last day and the candle size, and saves a CSV that Excel opens, exactly as before */
+  #dl { position: relative; }
+  #dl-btn .caret { font-size: 12px; transition: transform 0.15s; }
   #dl.open #dl-btn .caret { transform: rotate(180deg); }
-  #dl-panel {
-    display: none; position: absolute; left: 0; top: calc(100% + 6px); z-index: 5; width: 290px; max-width: calc(100vw - 32px); padding: 12px;
-    background: var(--surface); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 8px 24px rgba(11, 11, 11, 0.12);
-  }
+  #dl-panel { display: none; position: absolute; left: 0; top: calc(100% + 6px); z-index: 5; width: 300px; max-width: calc(100vw - 28px); padding: 12px; background: var(--panel); border: 1px solid var(--border); border-radius: 14px; box-shadow: 0 12px 32px rgba(11, 11, 11, 0.18); }
   #dl.open #dl-panel { display: block; }
   #dl-panel label { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; margin: 0 0 8px; }
-  #dl-panel select, #dl-panel input { font: inherit; font-size: 14px; color: var(--ink); background: var(--bg, transparent); border: 1px solid var(--border); border-radius: 8px; padding: 5px 8px; min-width: 0; }
-  #dl-go { font: inherit; font-size: 14px; font-weight: 600; color: #fff; background: var(--ink); border: 1px solid var(--ink); border-radius: 999px; padding: 6px 16px; cursor: pointer; margin-top: 4px; }
+  #dl-panel select, #dl-panel input { font: inherit; font-size: 14px; color: var(--ink); background: var(--panel); border: 1px solid var(--border-2); border-radius: 8px; padding: 5px 8px; min-width: 0; }
+  #dl-go { font: inherit; font-size: 14px; font-weight: 600; color: var(--btn-ink); background: var(--btn); border: 1px solid var(--btn); border-radius: 999px; padding: 6px 16px; cursor: pointer; margin-top: 4px; }
   #dl-go[disabled], #dl-gh[disabled] { opacity: 0.5; cursor: wait; }
-  #dl-gh { font: inherit; font-size: 14px; font-weight: 600; color: var(--ink); background: var(--surface); border: 1px solid var(--border); border-radius: 999px; padding: 6px 14px; cursor: pointer; margin: 4px 0 0 6px; }
-  #dl-gh:hover { border-color: var(--ink-2); }
-  #dl-status a { color: inherit; }
+  #dl-gh { font: inherit; font-size: 14px; font-weight: 600; color: var(--ink); background: var(--panel); border: 1px solid var(--border-2); border-radius: 999px; padding: 6px 14px; cursor: pointer; margin: 4px 0 0 6px; }
+  #dl-status a { color: inherit; text-decoration: underline; }
   #dl-status { margin: 10px 0 0; font-size: 13px; color: var(--ink-2); }
   #dl-status.bad { color: var(--down); }
 
-  #featured[hidden] { display: none; }  /* the tiles, off since 30 October (the owner: "remove the background tiles") */
-  .grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
-    gap: 12px;
-  }
-  .grid + h2 { font-size: 13px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; margin: 28px 0 10px; }
+  .health { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-top: 18px; font-size: 12.5px; color: var(--muted); }
+  .health .h { display: inline-flex; align-items: center; gap: 7px; padding: 5px 11px; border-radius: 999px; border: 1px solid var(--border); background: var(--card); }
+  .health .h .dot { width: 7px; height: 7px; }
+  .health .h b { color: var(--ink); font-weight: 600; }
+  .health .hint { margin-left: auto; } .health .hint b { color: var(--ink); }
 
-  .tile {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 14px 16px 12px;
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    color: inherit;
-    text-decoration: none;
+  #featured[hidden] { display: none; }  /* the old tiles, off since 30 October (the owner: "remove the background tiles"); the quotes still fill them unseen, and the cards above are drawn from the same quotes */
+
+  @media (max-width: 760px) {
+    main { padding: 16px 14px 28px; }
+    .top, #cards, .tools { grid-template-columns: 1fr; }
+    .hero h2 { font-size: 30px; }
+    #tape { margin-inline: -14px; padding-inline: 14px; justify-content: flex-start; }
+    #clock { display: none; }
+    .health .hint { display: none; }  /* no keys on a phone */
   }
-  .tile:hover { border-color: var(--ink-2); }
-  .tile .label { font-size: 13px; color: var(--ink-2); }
-  .tile .value { font-size: 26px; font-weight: 600; line-height: 1.15; }
-  .tile.featured .value { font-size: 40px; }
-  .tile .delta { font-size: 14px; font-weight: 500; }
-  .tile .delta.up { color: var(--up); }
-  .tile .delta.down { color: var(--down); }
-  .tile .delta.flat { color: var(--muted); }
-  .tile .time { font-size: 12px; color: var(--muted); margin-top: 2px; }
 
 </style>
 </head>
 <body>
 <main>
   <header>
+    <div class="logo" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16l5-5 4 4 7-8"/><path d="M15 7h5v5"/></svg></div>
     <h1>My-Trade</h1>
     <span id="mode">SIMULATED DATA</span>
-    <div class="top-right">  <!-- the Log out button, and the "Live · updated" line under it (the owner, 16 October) -->
+    <div class="top-right">  <!-- the clock, the "Live · updated" line (the owner, 16 October), the white / dark switch and the Log out button -->
+      <span class="pill num" id="clock" title="The time in India"></span>
+      <span class="pill num"><span class="dot wait" id="status-dot"></span><span id="status">Connecting…</span></span>
+      <button id="theme" type="button" title="White or dark" aria-label="White or dark"></button>
       <button id="logout" type="button" hidden>Log out</button>
-      <span id="status">Connecting…</span>
     </div>
     <span id="missing"></span>
     <span id="open-warning" hidden>No password is set, so anyone who can reach this address can see this page. Fine on your own laptop; set DASHBOARD_PASSWORD before putting it online.</span>
   </header>
 
-  <!-- The Index capsule (30 October, the owner's ask with the area marked): "Index", a drop-down of the three indices; a choice opens
-       that index's page, the same one the tiles open, in a new tab -->
-  <div id="pick">
-    <button id="pick-btn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="pick-menu">Index <span class="caret" aria-hidden="true">▼</span></button>
-    <div id="pick-menu" role="menu" aria-label="Index" hidden></div>
-  </div>
-  <a id="vp-link" href="/volume-profile" target="_blank" rel="noopener" title="Open the Volume Profile page in a new tab">Volume Profile</a>
-  <!-- The Download candles capsule (1 November): a file of an index's 5-minute candles between two days, from Dhan with the server's
-       own token, for a replay of the rules; nothing is kept on the server -->
-  <div id="dl">
-    <button id="dl-btn" type="button" aria-expanded="false" aria-controls="dl-panel">Download candles <span class="caret" aria-hidden="true">▼</span></button>
-    <div id="dl-panel" hidden>
-      <label>Index <select id="dl-index"></select></label>
-      <label>From <input id="dl-from" type="date"></label>
-      <label>To <input id="dl-to" type="date"></label>
-      <label>Candles <select id="dl-size"><option value="5">5 minutes</option><option value="1">1 minute</option><option value="15">15 minutes</option></select></label>
-      <label>File <select id="dl-what"><option value="candles">Candles</option><option value="volume">Candles with volume</option></select></label>
-      <button id="dl-go" type="button">Download</button>
-      <button id="dl-gh" type="button" class="second">Save on GitHub</button>
-      <p id="dl-status">Six columns: Date, Time, Open, High, Low, Close. Two years is about a minute. "Candles with volume" adds Volume and Contract: the volume of the index's futures contract trading now, as far back as Dhan gives it. "Save on GitHub" puts the file on the data branch, under history/.</p>
+  <div id="tape" class="num" aria-label="The three indices now"></div>
+
+  <section class="top">
+    <div class="hero">
+      <h2 id="market-h">My-Trade</h2>
+      <p id="market-sub"></p>
+      <div id="count" class="num"></div>
+      <div class="sess" aria-hidden="true">
+        <div class="track"><div class="quiet" title="The quiet hours"></div><div id="sess-fill"></div><div id="sess-now" hidden></div></div>
+        <div class="tk num"><span>09:15 open</span><span>11:00 – 12:20 quiet hours</span><span>15:30 close</span></div>
+      </div>
     </div>
+    <div class="mood">
+      <div class="hd"><span>Market mood</span><span id="mood-count" class="num"></span></div>
+      <div id="mood-word">…</div>
+      <div id="mood-gauge"><i></i><i></i><i></i></div>
+      <p id="mood-line" class="num"></p>
+    </div>
+  </section>
+
+  <!-- The three cards (29 November): the price and the day's change of each index from the quotes this page already gets, its day and its
+       previous day from the index page's own request, and two buttons: the index's page (as the Index capsule opened it until today) and the
+       Volume Profile page on that index, each in a new tab -->
+  <section id="cards" aria-label="The three indices"></section>
+
+  <section class="tools">
+    <a id="vp-link" class="tool" href="/volume-profile" target="_blank" rel="noopener" title="Open the Volume Profile page in a new tab">
+      <span class="ic"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 5h9M4 10h15M4 15h11M4 20h6"/></svg></span>
+      <span class="tx"><b>Volume Profile</b><span>POC, value area and the day's signal</span></span><span class="go" aria-hidden="true">→</span>
+    </a>
+    <!-- The Download candles capsule (1 November): a file of an index's 5-minute candles between two days, from Dhan with the server's
+         own token, for a replay of the rules; nothing is kept on the server -->
+    <div id="dl">
+      <button id="dl-btn" class="tool" type="button" aria-expanded="false" aria-controls="dl-panel">
+        <span class="ic"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg></span>
+        <span class="tx"><b>Download candles</b><span>1, 5 or 15 minute candles, with volume</span></span><span class="go caret" aria-hidden="true">▼</span>
+      </button>
+      <div id="dl-panel" hidden>
+        <label>Index <select id="dl-index"></select></label>
+        <label>From <input id="dl-from" type="date"></label>
+        <label>To <input id="dl-to" type="date"></label>
+        <label>Candles <select id="dl-size"><option value="5">5 minutes</option><option value="1">1 minute</option><option value="15">15 minutes</option></select></label>
+        <label>File <select id="dl-what"><option value="candles">Candles</option><option value="volume">Candles with volume</option></select></label>
+        <button id="dl-go" type="button">Download</button>
+        <button id="dl-gh" type="button" class="second">Save on GitHub</button>
+        <p id="dl-status">Six columns: Date, Time, Open, High, Low, Close. Two years is about a minute. "Candles with volume" adds Volume and Contract: the volume of the index's futures contract trading now, as far back as Dhan gives it. "Save on GitHub" puts the file on the data branch, under history/.</p>
+      </div>
+    </div>
+  </section>
+
+  <div class="health">
+    <span class="h"><span class="dot wait" id="h-feed-dot"></span>Feed <b id="h-feed">…</b></span>
+    <span class="h num"><span class="dot wait" id="h-token-dot"></span>Token <b id="h-token">…</b></span>
+    <span class="h"><span class="dot wait" id="h-server-dot"></span>Server <b id="h-server">…</b></span>
+    <span class="hint">Press <b>1</b> <b>2</b> <b>3</b> to open a chart</span>
   </div>
 
   <!-- The three tiles (NIFTY 50, NIFTY BANK, SENSEX) were the page until 30 October; taken off at the owner's ask ("remove the
@@ -195,8 +250,7 @@
   // options expire today is written "(E) NIFTY 50" wherever its name stands. The server says which (/expiry-today, from Dhan's
   // own expiry lists); asked when the page opens and every 30 minutes; without an answer the plain names stay.
   const expiryToday = {};
-  const withE = (ix) => (expiryToday[ix] ? "(E) " : "") + ix;
-  const loadExpiry = async () => { try { const r = await fetch("/expiry-today", withTab()); if (r.ok) Object.assign(expiryToday, (await r.json()).expiry || {}); } catch (e) {} };
+  const loadExpiry = async () => { try { const r = await fetch("/expiry-today", withTab()); if (r.ok) { Object.assign(expiryToday, (await r.json()).expiry || {}); drawHome(); } } catch (e) {} };
   setTimeout(loadExpiry, 0); setInterval(loadExpiry, 30 * 60 * 1000);
   const PINNED = ["NIFTY 50", "NIFTY BANK", "SENSEX"];  // the top row, in this order (owner's ask, 7 October)
   const RECONNECT_MS = 3000;
@@ -245,6 +299,7 @@
       if (live[name].time > newest) newest = live[name].time;
     }
     if (connected && newest) document.getElementById("status").textContent = "Live · updated " + at(newest);
+    drawHome();  // the cards follow the live price (29 November)
   }
 
   function render(quotes) {
@@ -252,6 +307,7 @@
     lastQuotes = byName;
     const featured = PINNED.map(n => byName[n]).filter(Boolean).map(withLive);  // the three tiles only (15 October)
     document.getElementById("featured").replaceChildren(...featured.map(q => tile(q, true)));
+    drawHome();  // the cards are drawn from the same quotes (29 November)
   }
 
   // The login's "tab" note: kept in this tab only, so a freshly opened tab has none and is asked for the password.
@@ -341,22 +397,7 @@
   // The Volume Profile capsule (12 November): its link carries the tab's current note, like a tile's
   (() => { const a = document.getElementById("vp-link"), set = () => { a.href = "/volume-profile#t=" + encodeURIComponent(TAB); }; a.addEventListener("pointerdown", set); a.addEventListener("focus", set); a.addEventListener("click", set); })();
 
-  // The Index capsule (30 October): the menu is the three indices in the tiles' order, each a link like a tile (that index's page in a
-  // new tab, the tab's note in #t=); the links are made afresh each time the menu opens, so they carry the tab's current note
-  (() => {
-    const pick = document.getElementById("pick"), btn = document.getElementById("pick-btn"), menu = document.getElementById("pick-menu");
-    const fill = () => menu.replaceChildren(...PINNED.map(name => {
-      const a = document.createElement("a");
-      a.href = "/index/" + encodeURIComponent(name) + "#t=" + encodeURIComponent(TAB); a.target = "_blank"; a.rel = "noopener";
-      a.setAttribute("role", "menuitem"); a.textContent = withE(name); a.title = "Open " + name + " details in a new tab" + (expiryToday[name] ? " (its options expire today)" : "");
-      return a;
-    }));
-    const show = (on) => { if (on) fill(); menu.hidden = !on; pick.classList.toggle("open", on); btn.setAttribute("aria-expanded", on ? "true" : "false"); };
-    btn.addEventListener("click", () => show(!pick.classList.contains("open")));
-    menu.addEventListener("click", () => show(false));  // a choice made: the page opens in a new tab, the menu closes
-    document.addEventListener("click", (e) => { if (!pick.contains(e.target)) show(false); });  // a click elsewhere closes it
-    document.addEventListener("keydown", (e) => { if (e.key === "Escape") show(false); });
-  })();
+  // The Index capsule (30 October to 29 November) opened the three index pages from a menu; the three cards open the same pages now (makeCard below).
 
   // The Download candles capsule (1 November): the panel's choices go to /download/candles with this tab's note; the answer, a CSV,
   // is saved through the browser under the server's file name. The dates start at two years back and today
@@ -407,6 +448,164 @@
   document.getElementById("logout").addEventListener("click", () => {
     fetch("/logout", { method: "POST" }).finally(() => location.href = "/login");
   });
+
+  // ---------------------------------------------------------------------------------------------------------------------------------
+  // THE NEW LOOK (29 November, the owner, from pictures: "yes build it, white with the dark switch"). Everything below only DRAWS: the
+  // quotes, the live prices, the login, the page id, the Download panel and the links are the code above, untouched. drawHome() is
+  // called where the old tiles are redrawn (render and applyLive) and four times a minute for the clock.
+  // What it reads: the quotes this page already gets (price, change, time); /expiry-today (already asked above); and two requests
+  // the page did not make before: each index's /detail?range=today&interval=5m, the index page's own request (the day's 5-minute candles,
+  // today's and the previous day's high and low, and whether the market trades now), once on opening and every 5 minutes while
+  // the market is open and the page is in front; and /health once a minute for the three dots at the bottom.
+  const SESSION_START = 9 * 60 + 15, SESSION_MINUTES = 375, IST_MS = 5.5 * 3600 * 1000;
+  const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"], MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const ist = (ms) => { const d = new Date((ms == null ? Date.now() : ms) + IST_MS); return { day: d.getUTCDay(), date: d.getUTCDate(), month: d.getUTCMonth(), mins: d.getUTCHours() * 60 + d.getUTCMinutes(), key: d.toISOString().slice(0, 10) }; };
+  const hm12 = (mins) => { const h = Math.floor(mins / 60), m = mins % 60; return String(h % 12 || 12).padStart(2, "0") + ":" + String(m).padStart(2, "0") + (h < 12 ? " am" : " pm"); };
+  const span = (mins) => { const h = Math.floor(mins / 60), m = mins % 60; return (h ? h + " h " : "") + m + " min"; };
+  const plus = (v, digits = 2) => { const a = Math.abs(v).toLocaleString("en-IN", { minimumFractionDigits: digits, maximumFractionDigits: digits }); return Number(a.replace(/,/g, "")) === 0 ? a : (v < 0 ? "−" : "+") + a; };
+  const dirOf = (q) => q.change > 0 ? "up" : q.change < 0 ? "down" : "flat";
+  const glyphOf = { up: "▲", down: "▼", flat: "—" };
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  const SVG = "http://www.w3.org/2000/svg";
+
+  // white or dark: white unless dark was chosen on this device
+  const themeBtn = document.getElementById("theme");
+  const MOON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>';
+  const SUN = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19"/></svg>';
+  const setTheme = (dark) => { document.documentElement.dataset.theme = dark ? "dark" : "light"; themeBtn.innerHTML = dark ? SUN : MOON; themeBtn.title = dark ? "Turn the page white" : "Turn the page dark"; };
+  setTheme(document.documentElement.dataset.theme === "dark");
+  themeBtn.addEventListener("click", () => { const dark = document.documentElement.dataset.theme !== "dark"; setTheme(dark); try { localStorage.setItem("homeTheme", dark ? "dark" : "light"); } catch (e) {} });
+
+  // each index's day (the index page's own request)
+  const dayOf = {};  // name -> {at, high, low, prevHigh, prevLow, prevClose, open, points: [[minute of the session, close]], day}
+  async function loadDay(name) {
+    try {
+      const r = await fetch("/indices/" + encodeURIComponent(name) + "/detail?range=today&interval=5m", withTab());
+      if (!r.ok) return;
+      const j = await r.json(), s = j.summary || {}, candles = j.candles || [];
+      const last = candles.length ? ist(candles[candles.length - 1].time * 1000) : null;
+      const points = candles.filter(c => last && ist(c.time * 1000).key === last.key).map(c => [ist(c.time * 1000).mins - SESSION_START + 5, c.close]);
+      dayOf[name] = { at: Date.now(), high: s.today_high, low: s.today_low, prevHigh: s.previous_high, prevLow: s.previous_low, prevClose: s.previous_close, open: !!s.open, points, day: last ? last.key : null };
+      drawHome();
+    } catch (e) {}
+  }
+  const loadDays = () => { for (const name of PINNED) loadDay(name); };
+
+  // does the market trade now? The server says so with each index's day (so a holiday reads closed); before that answer, by the clock
+  function marketOpen() {
+    const now = ist(), hours = now.day >= 1 && now.day <= 5 && now.mins >= SESSION_START && now.mins < SESSION_START + SESSION_MINUTES;
+    if (!hours) return false;
+    const known = PINNED.map(n => dayOf[n]).filter(d => d && Date.now() - d.at < 6 * 60 * 1000);
+    return known.length ? known.some(d => d.open) : true;
+  }
+  function nextOpen() {  // the next weekday at 09:15 (holidays are not known here: on one, the count runs to a morning that will not open)
+    const now = ist(); let days = 0, day = now.day;
+    if (!(day >= 1 && day <= 5 && now.mins < SESSION_START)) do { days++; day = (day + 1) % 7; } while (day === 0 || day === 6);
+    return { mins: days * 1440 + SESSION_START - now.mins, name: days === 0 ? "today" : days === 1 ? "tomorrow" : DAY_NAMES[day] };
+  }
+
+  const cardOf = {};
+  function makeCard(name, n) {
+    const card = el("div", "card wait"), inner = el("div", "in"), nm = el("div", "nm");
+    const title = el("span", null, name), e = el("span", "e", "(E) expiry today"), key = el("span", "key", String(n)); e.hidden = true; key.title = "Press " + n + " to open the chart";
+    nm.append(title, e, key);
+    const price = el("div", "price num", "—"), chg = el("div", "chg num", " "), src = el("div", "src num", "");
+    const rng = el("div", "rng num"), lo = el("span"), bar = el("div", "bar"), knob = el("i"), hi = el("span"); bar.append(knob); rng.append(lo, bar, hi); rng.hidden = true;
+    const pd = el("div", "pd num"); pd.hidden = true;
+    inner.append(nm, price, chg, src, rng, pd);
+    const spark = document.createElementNS(SVG, "svg"); spark.setAttribute("class", "spark"); spark.setAttribute("viewBox", "0 0 300 64"); spark.setAttribute("preserveAspectRatio", "none"); spark.setAttribute("aria-hidden", "true");
+    const acts = el("div", "acts"), open = el("a", "btn", "Open chart"), vp = el("a", "btn second", "Volume Profile");
+    for (const a of [open, vp]) { a.target = "_blank"; a.rel = "noopener"; }
+    open.title = "Open " + name + " details in a new tab"; vp.title = "Open the Volume Profile page on " + name + " in a new tab";
+    // the links carry the tab's current note, like the Volume Profile capsule's
+    const set = () => { open.href = "/index/" + encodeURIComponent(name) + "#t=" + encodeURIComponent(TAB); vp.href = "/volume-profile?index=" + encodeURIComponent(name) + "#t=" + encodeURIComponent(TAB); };
+    set(); for (const a of [open, vp]) for (const ev of ["pointerdown", "focus", "click"]) a.addEventListener(ev, set);
+    acts.append(open, vp); card.append(inner, spark, acts);
+    return cardOf[name] = { card, e, price, chg, src, rng, lo, hi, knob, pd, spark, open };
+  }
+  function drawSpark(svg, d, last, dir) {
+    const pts = d && d.points.length ? d.points.slice() : [];
+    if (!pts.length || d.prevClose == null) { svg.replaceChildren(); return; }
+    if (last != null && d.open) { const now = Math.min(SESSION_MINUTES, Math.max(pts[pts.length - 1][0], ist().mins - SESSION_START)); pts.push([now, last]); }  // the line follows the live price
+    const vals = pts.map(p => p[1]).concat(d.prevClose), mn = Math.min(...vals), mx = Math.max(...vals), W = 300, H = 64;
+    const X = (m) => (Math.max(0, Math.min(SESSION_MINUTES, m)) / SESSION_MINUTES * W).toFixed(1), Y = (v) => (mx === mn ? H / 2 : H - 4 - (v - mn) / (mx - mn) * (H - 8)).toFixed(1);
+    const line = pts.map((p, i) => (i ? "L" : "M") + X(p[0]) + " " + Y(p[1])).join(" "), id = "g-" + svg.dataset.n;
+    svg.innerHTML = `<defs><linearGradient id="${id}" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="currentColor" stop-opacity=".32"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs>`
+      + `<path d="${line} L${X(pts[pts.length - 1][0])} ${H} L${X(pts[0][0])} ${H} Z" fill="url(#${id})"/><line class="prev" x1="0" x2="${W}" y1="${Y(d.prevClose)}" y2="${Y(d.prevClose)}" stroke-dasharray="3 4" vector-effect="non-scaling-stroke"/>`
+      + `<path d="${line}" fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke"/>`;
+  }
+
+  function drawHome() {
+    const quotes = PINNED.map(n => lastQuotes[n] ? withLive(lastQuotes[n]) : null), have = quotes.filter(Boolean), open = marketOpen(), now = ist();
+    // the top line
+    document.getElementById("tape").replaceChildren(...have.map(q => { const s = el("span"), d = dirOf(q); s.append(q.name + " ", el("b", null, level.format(q.level)), " ", el("span", d, glyphOf[d] + " " + plus(q.change) + " (" + plus(q.change_percent) + "%)")); return s; }));
+    // the heading, the count and the session line
+    document.getElementById("market-h").textContent = open ? "Markets are open." : "Markets are closed.";
+    const newest = have.reduce((a, q) => q.time > a ? q.time : a, ""), nt = newest ? ist(new Date(newest).getTime()) : null;
+    document.getElementById("market-sub").textContent = !have.length ? "Waiting for the first prices…"
+      : open ? `${DAY_NAMES[now.day]}, ${now.date} ${MONTHS[now.month]} · live prices from ${have[0].source === "dhan" ? "Dhan" : "the simulator"}`
+      : `Last prices from ${nt.key === now.key ? "today" : DAY_NAMES[nt.day] + ", " + nt.date + " " + MONTHS[nt.month]} · ${hm12(nt.mins)} IST`;
+    const count = document.getElementById("count"), left = SESSION_START + SESSION_MINUTES - now.mins, nx = nextOpen();
+    count.className = "num" + (open ? " open" : "");
+    count.textContent = open ? "● " + span(left) + " to the close" : "⏳ Opens in " + span(nx.mins) + " · " + nx.name + " 09:15";
+    const done = now.day >= 1 && now.day <= 5 ? Math.max(0, Math.min(1, (now.mins - SESSION_START) / SESSION_MINUTES)) : (now.day === 6 || now.day === 0 ? 1 : 0);
+    document.getElementById("sess-fill").style.width = (open ? done * 100 : (now.day >= 1 && now.day <= 5 && now.mins < SESSION_START ? 0 : 100)) + "%";
+    const dotNow = document.getElementById("sess-now"); dotNow.hidden = !open; dotNow.style.left = done * 100 + "%";
+    // the mood
+    const ups = have.filter(q => q.change > 0).length, downs = have.filter(q => q.change < 0).length;
+    document.getElementById("mood-count").textContent = have.length ? `${ups} up · ${downs} down` : "";
+    document.getElementById("mood-word").textContent = !have.length ? "…" : ups === have.length ? "All green" : downs === have.length ? "All red" : "Mixed";
+    [...document.getElementById("mood-gauge").children].forEach((bar, i) => { bar.className = quotes[i] ? dirOf(quotes[i]) : ""; });
+    const line = document.getElementById("mood-line");
+    if (have.length > 1) { const by = have.slice().sort((a, b) => a.change_percent - b.change_percent), weak = by[0], strong = by[by.length - 1]; line.replaceChildren("Weakest: ", el("b", null, weak.name), " " + plus(weak.change_percent) + "% · Strongest: ", el("b", null, strong.name), " " + plus(strong.change_percent) + "%"); }
+    else line.replaceChildren();
+    // the cards
+    PINNED.forEach((name, i) => {
+      const c = cardOf[name], q = quotes[i], d = dayOf[name];
+      c.e.hidden = !expiryToday[name];
+      if (!q) return;
+      const dir = dirOf(q); c.card.className = "card " + dir;
+      c.price.textContent = level.format(q.level);
+      c.chg.textContent = glyphOf[dir] + " " + plus(q.change) + " (" + plus(q.change_percent) + "%)";
+      c.src.textContent = q.source === "dhan" ? (q.live === false ? "Dhan · closed · " : "Dhan · live · ") + at(q.time) + " IST" : "as of " + at(q.time) + " IST";  // the words the tiles carried
+      const fresh = d && d.high != null && d.low != null;
+      c.rng.hidden = !fresh; c.pd.hidden = !(d && d.prevHigh != null && d.prevLow != null);
+      if (fresh) { const hi = Math.max(d.high, d.open ? q.level : d.high), lo = Math.min(d.low, d.open ? q.level : d.low); c.lo.textContent = "L " + level.format(lo); c.hi.textContent = "H " + level.format(hi); c.knob.style.left = (hi > lo ? Math.max(0, Math.min(1, (q.level - lo) / (hi - lo))) * 100 : 50) + "%"; }
+      if (!c.pd.hidden) c.pd.replaceChildren(Object.assign(el("span"), { innerHTML: "Prev day High <b>" + level.format(d.prevHigh) + "</b>" }), Object.assign(el("span"), { innerHTML: "Low <b>" + level.format(d.prevLow) + "</b>" }));
+      c.spark.dataset.n = i; drawSpark(c.spark, d, q.level, dir);
+    });
+    // the clock and the dot beside "Live"
+    document.getElementById("clock").textContent = hm12(now.mins) + " IST";
+    const feed = document.getElementById("h-feed"); feed.textContent = !connected ? "reconnecting" : open ? "live" : "resting"; document.getElementById("h-feed-dot").className = "dot" + (connected ? "" : " wait");
+  }
+  // the dot beside "Live · updated": green while the line is good, red while it reports a problem (the line itself is written by the code above)
+  { const status = document.getElementById("status"), dot = document.getElementById("status-dot"), sync = () => { dot.className = "dot" + (status.classList.contains("error") ? " bad" : /^Live/.test(status.textContent) ? "" : " wait"); };
+    new MutationObserver(sync).observe(status, { attributes: true, childList: true, characterData: true, subtree: true }); sync(); }
+  document.getElementById("cards").replaceChildren(...PINNED.map((name, i) => makeCard(name, i + 1).card));
+
+  // the three dots at the bottom, from the server's open /health (dates and plain words, no secret)
+  async function loadHealth() {
+    const token = document.getElementById("h-token"), tdot = document.getElementById("h-token-dot"), server = document.getElementById("h-server"), sdot = document.getElementById("h-server-dot");
+    try {
+      const r = await fetch("/health"); if (!r.ok) throw new Error("HTTP " + r.status);
+      const j = await r.json(), t = j.token || {};
+      server.textContent = "up"; sdot.className = "dot";
+      if (t.ok) { const till = t.valid_till ? ist(new Date(t.valid_till).getTime()) : null, now = ist(); token.textContent = "OK" + (till ? " till " + (till.key === now.key ? "" : till.date + " " + MONTHS[till.month] + " ") + hm12(till.mins) : ""); tdot.className = "dot"; }
+      else { token.textContent = t.ok === false ? "problem" : "not set"; tdot.className = "dot bad"; token.parentNode.title = t.problem || ""; }
+    } catch (e) { server.textContent = "no answer"; sdot.className = "dot bad"; }
+  }
+
+  // keys 1, 2, 3: the three charts, as the cards' Open chart
+  document.addEventListener("keydown", (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|SELECT|TEXTAREA|BUTTON)$/.test((e.target && e.target.tagName) || "")) return;
+    const i = ["1", "2", "3"].indexOf(e.key); if (i >= 0) cardOf[PINNED[i]].open.click();
+  });
+
+  drawHome(); loadDays(); loadHealth();
+  setInterval(drawHome, 15000);
+  setInterval(() => { if (!document.hidden && !parked) loadHealth(); }, 60000);
+  setInterval(() => { if (!document.hidden && !parked && marketOpen()) loadDays(); }, 5 * 60 * 1000);
+  document.addEventListener("visibilitychange", () => { if (document.hidden) return; drawHome(); if (PINNED.some(n => !dayOf[n] || Date.now() - dayOf[n].at > 5 * 60 * 1000)) loadDays(); });
 
   beat().then(connect);  // report in first (a new page gets its id), then open the stream
   setInterval(beat, BEAT_MS);
