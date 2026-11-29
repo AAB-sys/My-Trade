@@ -601,10 +601,40 @@
     return { side, rule: "trend squeeze", kind: side === "CE" ? "the quiet stretch broken up" : "the quiet stretch broken down", L, boxHigh: round2(bh), boxLow: round2(bl), boxFrom: bars[k - w.look].time,
              target: null, signalCandle: k, signalTime: b.time, stopAt: round2(L - d * w.stopAtr * atr), trailAtr: w.trailAtr };
   }
+  // Previous Day Break (29 November, the owner: "yes build it, keep it untick and put it in stargeties"; found in the research of 29 November):
+  // from the 09:30 to the 14:40 candle, the first close above the previous session's high by bufferAtr ATR (Buy CE), or below its low (Buy PE),
+  // on a day that opened on the other side of that line, at the next candle's open. The level L is the previous day's high (low). Its own exit,
+  // Opening Drive's: the stop starts stopAtr ATR beyond L and trails trailAtr ATR behind the best close, never back. Once per side per day. The
+  // previous session is the last day of cfg.prevBars (the page's previous sessions); with none, no call. Run on its own through this engine on
+  // four years of NIFTY 50 and NIFTY BANK's and SENSEX's 60 days: NEW_RULES.md has the numbers (the settings are the middle of those that held on
+  // NIFTY 50, not the best)
+  const PREVDAY = { from: "09:30", until: "14:40", bufferAtr: 0.25, stopAtr: 2, trailAtr: 3 };
+  const istDay = (t) => Math.floor((t + 19800) / 86400);  // the IST calendar day of a candle's time
+  function prevDayOf(prev) {                                              // the previous session's high and low: the last day in prev
+    if (!prev || !prev.length) return null;
+    const d = istDay(prev[prev.length - 1].time); let high = -Infinity, low = Infinity;
+    for (let j = prev.length - 1; j >= 0 && istDay(prev[j].time) === d; j--) { high = Math.max(high, prev[j].high); low = Math.min(low, prev[j].low); }
+    return { high, low };
+  }
+  function prevDayBreakStep(st, bars, k, atr, cfg = DT, skipped = null) {
+    const w = { ...PREVDAY, ...(cfg.prevday || {}) }, t = istHM(bars[k].time);
+    if (atr == null || k < 1 || t < w.from || t > w.until) return null;
+    const pd = prevDayOf(cfg.prevBars); if (!pd) return null;
+    const b = bars[k], buf = w.bufferAtr * atr, open = bars[0].open; let side = null, level = null;
+    const before = (f) => { for (let j = 0; j < k; j++) if (f(bars[j])) return true; return false; };  // an earlier close already past the line
+    if (open < pd.high && b.close > pd.high + buf && !before(x => x.close > pd.high + buf)) { side = "CE"; level = pd.high; }
+    else if (open > pd.low && b.close < pd.low - buf && !before(x => x.close < pd.low - buf)) { side = "PE"; level = pd.low; }
+    if (!side || st.used.has(side)) return null;
+    st.used.add(side);                                                     // once per side per day, taken or not
+    const L = round2(level), d = side === "CE" ? 1 : -1;
+    return { side, rule: "previous day break", kind: side === "CE" ? "above the previous day's high" : "below the previous day's low", L, prevHigh: round2(pd.high), prevLow: round2(pd.low),
+             target: null, signalCandle: k, signalTime: b.time, stopAt: round2(L - d * w.stopAtr * atr), trailAtr: w.trailAtr };
+  }
   const SCANNERS = { "day break": (st, bars, k, atr, cfg, skipped) => dayBreakStep(st, bars, k, atr, cfg, skipped),
                      "trend squeeze": (st, bars, k, atr, cfg, skipped) => trendSqueezeStep(st, bars, k, atr, cfg, skipped),
                      "midday box": (st, bars, k, atr, cfg, skipped) => middayBoxStep(st, bars, k, atr, cfg, skipped),
                      "opening drive": (st, bars, k, atr, cfg, skipped) => openingDriveStep(st, bars, k, atr, cfg, skipped),
+                     "previous day break": (st, bars, k, atr, cfg, skipped) => prevDayBreakStep(st, bars, k, atr, cfg, skipped),
                      "falling wedge": (st, bars, k, atr, cfg, skipped) => wedgeStep(st, bars, k, "falling", atr, cfg, skipped),
                      "rising wedge": (st, bars, k, atr, cfg, skipped) => wedgeStep(st, bars, k, "rising", atr, cfg, skipped),
                      "bullish rectangle": (st, bars, k, atr, cfg, skipped) => lockedStep(st, bars, k, rectangleAt, { ...RECT, ...(cfg.rect || {}) }, atr, cfg, skipped),
@@ -722,7 +752,7 @@
   // keeps its own ticks). They run ON THEIR OWN, apart from the page's rules (the owner: "any new call fired by strategy if that strategy is
   // ticked then create new table give the name to the table as Call logs from startegy"): runDay with rules: strategiesFor(...) and
   // more: false, its own one call at a time; the page's table and its calls are the same whether a strategy is ticked or not
-  const STRATEGIES = { "day break": { indices: ["NIFTY 50", "NIFTY BANK", "SENSEX"] }, "midday box": { indices: ["NIFTY 50", "NIFTY BANK", "SENSEX"] }, "opening drive": { indices: ["NIFTY 50", "NIFTY BANK", "SENSEX"] }, "trend squeeze": { indices: ["NIFTY 50", "NIFTY BANK", "SENSEX"] } };  // Opening Drive: 26 November; Trend Squeeze: 27 November
+  const STRATEGIES = { "day break": { indices: ["NIFTY 50", "NIFTY BANK", "SENSEX"] }, "midday box": { indices: ["NIFTY 50", "NIFTY BANK", "SENSEX"] }, "opening drive": { indices: ["NIFTY 50", "NIFTY BANK", "SENSEX"] }, "trend squeeze": { indices: ["NIFTY 50", "NIFTY BANK", "SENSEX"] }, "previous day break": { indices: ["NIFTY 50", "NIFTY BANK", "SENSEX"] } };  // Opening Drive: 26 November; Trend Squeeze: 27 November; Previous Day Break: 29 November
   const strategiesFor = (index, ticked) => Object.keys(STRATEGIES).filter(key => ticked && ticked.has(key) && STRATEGIES[key].indices.includes(index));
   // each ticked strategy runs ON ITS OWN, one run per strategy (22 November, the owner: "it should not remove or delete any old fired call
   // or signals from the chart whatever it may b. New rule or strategy should fire additional signals along with the old signals"): a
@@ -841,5 +871,5 @@
       .filter(t => { if ((page || []).some(p => sameBreak(p, t)) || kept.some(k => sameBreak(k, t))) return false; kept.push(t); return true; })
       .map(t => Object.assign(t, { parallel: true }));
   }
-  root.NewRule = { CFG, DT, DB, MORE, LANE, parallelCalls, moreOn, moreCalls, ruleOn, DT_STRICT, RULE_LIST, RULE_OPT_IN, rulesFor, STRATEGIES, strategiesFor, runStrategies, DAYBREAK, dayBreakStep, MIDDAY, middayBox, middayBoxStep, OPENING, openingDriveStep, SQUEEZE, trendSqueezeStep, DB_V1, DB_V2, DB_V3, DB_OLD, dbOn, dbPatterns, manageStep, dbLogOf, RULES, atrSeries, atrStep, findSwings, round2, bufferOf, detectEntry, detectDoubleBottom, detectTripleTop, detectTripleBottom, WEDGE, WEDGES, wedgeAt, wedgeStep, RECT, rectangleAt, TRI, symmetricalAt, flatAt, triangleStep, bullishTriangleAt, bearishTriangleAt, ascendingAt, descendingAt, lockedStep, SCANNERS, runDay, istHM };
+  root.NewRule = { CFG, DT, DB, MORE, LANE, parallelCalls, moreOn, moreCalls, ruleOn, DT_STRICT, RULE_LIST, RULE_OPT_IN, rulesFor, STRATEGIES, strategiesFor, runStrategies, DAYBREAK, dayBreakStep, MIDDAY, middayBox, middayBoxStep, OPENING, openingDriveStep, SQUEEZE, trendSqueezeStep, PREVDAY, prevDayBreakStep, prevDayOf, DB_V1, DB_V2, DB_V3, DB_OLD, dbOn, dbPatterns, manageStep, dbLogOf, RULES, atrSeries, atrStep, findSwings, round2, bufferOf, detectEntry, detectDoubleBottom, detectTripleTop, detectTripleBottom, WEDGE, WEDGES, wedgeAt, wedgeStep, RECT, rectangleAt, TRI, symmetricalAt, flatAt, triangleStep, bullishTriangleAt, bearishTriangleAt, ascendingAt, descendingAt, lockedStep, SCANNERS, runDay, istHM };
 })(typeof globalThis !== "undefined" ? globalThis : this);
