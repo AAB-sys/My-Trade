@@ -20,7 +20,7 @@
     --btn: #0e1016; --btn-ink: #ffffff;
     --shadow: 0 1px 2px rgba(14, 16, 22, 0.04), 0 12px 32px -18px rgba(14, 16, 22, 0.22);
     --glow-1: rgba(99, 102, 241, 0.16); --glow-2: rgba(236, 72, 153, 0.12); --glow-3: rgba(16, 185, 129, 0.10); --card-glow: 0.16;
-    --head-1: #0e1016; --head-2: #4f46e5; --head-3: #db2777;
+   
   }
   :root[data-theme="dark"] {
     color-scheme: dark;
@@ -32,7 +32,7 @@
     --btn: #ffffff; --btn-ink: #0b0b12;
     --shadow: none;
     --glow-1: rgba(99, 102, 241, 0.35); --glow-2: rgba(236, 72, 153, 0.22); --glow-3: rgba(16, 185, 129, 0.16); --card-glow: 0.35;
-    --head-1: #ffffff; --head-2: #c7d2fe; --head-3: #f9a8d4;
+   
   }
 
   * { box-sizing: border-box; }
@@ -73,8 +73,9 @@
   #tape .up { color: var(--up); } #tape .down { color: var(--down); } #tape .flat { color: var(--muted); }
 
   .top { display: grid; grid-template-columns: 1.5fr 1fr; gap: 18px; align-items: end; margin: 26px 0 18px; }
-  .hero h2 { font-size: 40px; line-height: 1.08; margin: 0; letter-spacing: -0.03em; background: linear-gradient(90deg, var(--head-1), var(--head-2) 60%, var(--head-3)); -webkit-background-clip: text; background-clip: text; color: transparent; display: inline-block; }
-  .hero p { margin: 8px 0 0; color: var(--muted); }
+  #market-h { font-size: 14px; font-weight: 400; color: var(--ink); white-space: nowrap; }
+  #market-h:empty { display: none; }
+  .hero p { margin: 0; color: var(--muted); }
   #count { display: inline-flex; align-items: center; gap: 8px; margin-top: 12px; padding: 7px 13px; border-radius: 12px; font-weight: 600; font-size: 14px; background: var(--amber-bg); color: var(--amber); border: 1px solid transparent; }
   #count.open { background: var(--up-bg); color: var(--up); }
   #count:empty { display: none; }
@@ -160,7 +161,6 @@
   @media (max-width: 760px) {
     main { padding: 16px 14px 28px; }
     .top, #cards, .tools { grid-template-columns: 1fr; }
-    .hero h2 { font-size: 30px; }
     #tape { margin-inline: -14px; padding-inline: 14px; justify-content: flex-start; }
     #clock { display: none; }
     .health .hint { display: none; }  /* no keys on a phone */
@@ -175,6 +175,7 @@
     <h1>My-Trade</h1>
     <span id="mode">SIMULATED DATA</span>
     <div class="top-right">  <!-- the clock, the "Live · updated" line (the owner, 16 October), the white / dark switch and the Log out button -->
+      <span id="market-h"></span>  <!-- "Markets are closed.", only while the market is closed: beside the clock, in the plain black letters (29 November, the owner, with the place marked: "move this message besides the red box marked and with the Normal black font"); it was the big coloured heading -->
       <span class="pill num" id="clock" title="The time in India"></span>
       <span class="pill num"><span class="dot wait" id="status-dot"></span><span id="status">Connecting…</span></span>
       <button id="theme" type="button" title="White or dark" aria-label="White or dark"></button>
@@ -188,7 +189,6 @@
 
   <section class="top">
     <div class="hero">
-      <h2 id="market-h">My-Trade</h2>
       <p id="market-sub"></p>
       <div id="count" class="num"></div>
       <div class="sess" aria-hidden="true">
@@ -544,7 +544,7 @@
     // the top line
     document.getElementById("tape").replaceChildren(...have.map(q => { const s = el("span"), d = dirOf(q); s.append(el("b", null, q.name), " " + level.format(q.level) + " ", el("span", "chg " + d, glyphOf[d] + " " + plus(q.change) + " (" + plus(q.change_percent) + "%)")); return s; }));
     // the heading, the count and the session line
-    document.getElementById("market-h").textContent = open ? "Markets are open." : "Markets are closed.";
+    document.getElementById("market-h").textContent = open ? "" : "Markets are closed.";  // nothing while the day is live, the words again when it is closed (the owner, 29 November: "this message should always go when the day is live, and should appear again when the day is closed")
     const newest = have.reduce((a, q) => q.time > a ? q.time : a, ""), nt = newest ? ist(new Date(newest).getTime()) : null;
     document.getElementById("market-sub").textContent = !have.length ? "Waiting for the first prices…"
       : open ? `${DAY_NAMES[now.day]}, ${now.date} ${MONTHS[now.month]} · live prices from ${have[0].source === "dhan" ? "Dhan" : "the simulator"}`
