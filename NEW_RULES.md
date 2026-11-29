@@ -700,3 +700,49 @@ are only just positive; most of its calls give some back and the points come fro
 
 `lab/newrule-check.js` S1 to S9 (the settings, the Buy CE case and its mirror, from 11:00, the 2 ATR move, a stretch not quiet, a stretch not
 near the day's extreme, once per side, its own exit, on its own beside the other strategies) and K2.
+
+## Strategies: Previous Day Break (29 November): all three indices
+
+The owner, 29 November: "yes build it, keep it untick and put it in stargeties". Found in the research rounds of 29 November (idea 11 on the
+Time Machine dashboard's list of ideas tested), and the strongest of the ideas not yet built on four years of NIFTY 50.
+
+**What it is.** From the 09:30 to the 14:40 candle (entries 09:35 to 14:45): the first close above the previous day's high by 0.25 ATR, on a
+day that opened below that high, gives Buy CE at the next candle's open; the first close below the previous day's low by 0.25 ATR, on a day that
+opened above that low, gives Buy PE. "The first": no earlier close of the day past that line, before 09:30 included. The previous day is the
+last session of the candles before today (`NewRule.prevDayOf`); with none, no call. The level is the previous day's high (low); ticked, the
+chart draws "prev day high" and "prev day low" dashed from the open, so the lines show before a call fires. Once per side per day. Under
+Settings > Strategies, unticked; run on its own; its calls in "Call logs from strategy". `NewRule.PREVDAY`, `prevDayBreakStep`.
+
+**Its own exit.** Opening Drive's: the stop starts 2 ATR beyond the previous day's line and trails 3 ATR behind the best close, never back; out
+at the first close past it, or at the day's end. With a 2 ATR trail NIFTY 50's first two years were negative at every setting tried; with the
+3 ATR trail every setting tried held in both halves of NIFTY 50's four years.
+
+**Numbers** (run on its own through the page's engine, index points, no costs; NIFTY 50 from the four-year file saved on 29 November, Jan 2023
+to 27 Nov 2026):
+
+| | Days | Calls | Won | Points | First half | Second half | Buy CE | Buy PE |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| NIFTY 50 | 943 | 328 | 148 | +2,854 | +740 | +2,114 | +1,372 | +1,482 |
+| NIFTY BANK | 63 | 19 | 11 | +2,808 | -948 | +3,756 | +3,055 | -247 |
+| SENSEX | 60 | 17 | 10 | +1,686 | -450 | +2,135 | +1,457 | +229 |
+
+The saved days alone (40): NIFTY 50 17 calls +773, NIFTY BANK 14 calls +3,398, SENSEX 15 calls +2,070. Against the same exit entered at every
+candle of 09:30 to 14:40, both sides (the placebo): NIFTY 50 +0.34 ATR a call against +0.09, NIFTY BANK +1.19 against +0.04, SENSEX +1.01
+against +0.13. The settings are the middle of those that held on NIFTY 50 (0.1 to 0.75 ATR past the line, the day opened on the other side or
+not, the stop 2 or 2.5 ATR: all held with the 3 ATR trail), not the best (0.5 ATR gave +3,004).
+
+**What is not proven.** NIFTY BANK's and SENSEX's first halves (September to October) lost, on about 8 calls each: too few to prove or disprove
+it. On those two indices it does not yet pass the bar of every index in both halves; the owner chose to build it knowing this.
+
+`lab/newrule-check.js` Y1 to Y9 (the settings, the previous day's high and low, the Buy CE case and its mirror, no previous day, a first close
+before 09:30, a day that opened past the line, the 0.25 ATR, once per side, its own exit, on its own beside the other strategies) and K2.
+
+## Settings > Apply (29 November)
+
+The owner, 29 November: "add one button as Apply, when i tick or untick it, once i click on Apply then only it will be applied. in both cases
+as unticked/ticked -> apply -> signal will be gonne from chart and same for startegies unticked/ticked -> apply -> call be displayed once ticked
+and call be gone once it is unticked". In the Calls with Signals Settings box, an Apply button stands left of Close. A tick or untick changes
+nothing on the page until Apply is pressed: Apply makes the ticks the page's, saves them on the browser for that index, draws the chart and the
+tables again (a rule's signals come or go from the chart, a strategy's calls come or go from "Call logs from strategy") and closes the box. Apply
+is greyed while nothing has changed. Close, a tap outside the box or Escape without Apply leave everything as it was and forget the changed
+ticks (Claude's choice, the smallest one: the owner may ask for another). No rule, call or tick's meaning changes.

@@ -1083,3 +1083,47 @@ console.log("New Rule Chart: the double top rule and Rule 1 match the document's
   }
   console.log("New Rule Chart: Strategies > Trend Squeeze: 11:00 to 14:40, a day 2 ATR from its open, a quiet stretch of 8 candles near the day's high or low broken by 0.1 ATR in the day's direction, its own stop 2 ATR and trail 2 ATR, once per side per day, off until ticked, on its own (S1 to S9)");
 }
+
+// ---- Strategies > Previous Day Break (29 November, the owner: "yes build it, keep it untick and put it in stargeties"): from the 09:30 to the
+// 14:40 candle, the first close above the previous day's high by 0.25 ATR, on a day that opened below it (Buy CE), or below its low, on a day
+// that opened above it (Buy PE); its own exit: the stop starts 2 ATR beyond that line and trails 3 ATR behind the best close; once per side per
+// day; off until ticked, run on its own; no previous day, no call
+{
+  const t0y = Date.parse("2026-11-20T09:15:00+05:30") / 1000, t0p = Date.parse("2026-11-19T09:15:00+05:30") / 1000;
+  const mk = (rows, t0 = t0y) => rows.map((r, i) => ({ time: t0 + i * 300, open: r[0], high: r[1], low: r[2], close: r[3] }));
+  const flat = (n, p, w = 2) => Array.from({ length: n }, () => [p, p + w, p - w, p]);
+  const prevRows = flat(30, 100).concat([[100, 110, 99, 101]], flat(20, 100), [[100, 101, 90, 99]], flat(23, 100));  // yesterday: high 110, low 90
+  const prev = mk(prevRows, t0p), Y = N.PREVDAY;
+  const run = (rows, p = prev, atr = 10) => N.runDay({ bars: mk(rows), prevBars: p, atrFixed: atr, rules: ["previous day break"], more: false }).trades;
+  assert(Y.from === "09:30" && Y.until === "14:40" && Y.bufferAtr === 0.25 && Y.stopAtr === 2 && Y.trailAtr === 3, "Y1: the settings: 09:30 to 14:40, 0.25 ATR past the line, its own stop 2 ATR and trail 3 ATR");
+  const pd = N.prevDayOf(prev);
+  assert(pd && pd.high === 110 && pd.low === 90, "Y1: the previous day's high and low are the last day of the candles before: " + JSON.stringify(pd));
+  // today opens at 100; 09:30 (the 4th candle) closes at 113, above 110 + 2.5
+  const day = [[100, 103, 99, 102], [102, 105, 101, 104], [104, 108, 103, 107], [107, 114, 106, 113], [113, 116, 112, 115]].concat(flat(60, 115));
+  const t1 = run(day);
+  assert(t1.length === 1 && t1[0].rule === "previous day break" && t1[0].side === "CE" && t1[0].signalCandle === 3 && t1[0].L === 110 && t1[0].stopAt === 90 && t1[0].trailAtr === 3 && t1[0].entry === 113 && t1[0].prevHigh === 110 && t1[0].prevLow === 90,
+         "Y1: the 09:30 close above the previous day's high gives Buy CE at the next open, its own stop 2 ATR below that high: " + JSON.stringify(t1.map(t => [t.side, t.signalCandle, t.L, t.stopAt, t.entry])));
+  const mirror = (rows) => rows.map(([o, h, l, c]) => [200 - o, 200 - l, 200 - h, 200 - c]);
+  const t2 = run(mirror(day), mk(mirror(prevRows), t0p));
+  assert(t2.length === 1 && t2[0].side === "PE" && t2[0].L === 90 && t2[0].stopAt === 110 && t2[0].entry === 87 && t2[0].kind === "below the previous day's low", "Y2: the Buy PE side mirrors it: " + JSON.stringify(t2.map(t => [t.side, t.L, t.stopAt, t.entry])));
+  assert(run(day, []).length === 0 && run(day, null).length === 0, "Y3: no previous day, no call");
+  const early = [[100, 103, 99, 102], [102, 114, 101, 113], [113, 114, 108, 109], [109, 116, 108, 115]].concat(flat(60, 115));
+  assert(run(early).length === 0, "Y4: the first close past the line came at 09:20, before 09:30: no call that day (a later close is not the first)");
+  const gapUp = [[112, 114, 111, 113], [113, 115, 112, 114], [114, 116, 113, 115], [115, 118, 114, 117]].concat(flat(60, 117));
+  assert(run(gapUp).filter(t => t.side === "CE").length === 0, "Y5: a day that opened above the previous day's high gives no Buy CE");
+  const close111 = [[100, 103, 99, 102], [102, 105, 101, 104], [104, 108, 103, 107], [107, 112, 106, 111], [111, 112, 108, 109], [109, 114, 108, 113], [113, 116, 112, 115]].concat(flat(58, 115));
+  const t6 = run(close111);
+  assert(t6.length === 1 && t6[0].signalCandle === 5, "Y6: a close at 111 is not 0.25 ATR (2.5) past 110; the call comes at the first close past 112.5: " + JSON.stringify(t6.map(t => t.signalCandle)));
+  const twice = day.slice(0, 5).concat([[115, 116, 104, 105], [105, 107, 104, 106], [106, 120, 105, 119]], flat(57, 119));
+  assert(run(twice).filter(t => t.side === "CE").length === 1, "Y7: once per side per day");
+  // its own exit: a close back below the line (105 < 110) does not sell it (no Rule 1); the 3 ATR trail does
+  const t8 = run(day.slice(0, 4).concat([[113, 114, 104, 105], [105, 141, 104, 140], [140, 140, 107, 108]], flat(58, 108)));
+  assert(t8.length === 1 && t8[0].how === "trail" && t8[0].exit === 108 && t8[0].exitTime === t0y + 6 * 300, "Y8: its own exit: held through a close back below the line (105 < 110), sold at the first close below the 3 ATR trail (110): " + JSON.stringify(t8.map(t => [t.how, t.exit, t.exitTime])));
+  for (const ix of ["NIFTY 50", "NIFTY BANK", "SENSEX"]) {
+    assert(JSON.stringify(N.rulesFor(ix, new Set(["previous day break"]))) === JSON.stringify(N.rulesFor(ix, new Set())), `Y9: ${ix}: the page's rules are the same with Previous Day Break ticked`);
+    assert(JSON.stringify(N.strategiesFor(ix, new Set(["previous day break"]))) === JSON.stringify(["previous day break"]) && !N.strategiesFor(ix, new Set()).includes("previous day break"), `Y9: ${ix}: the strategy list holds Previous Day Break only while ticked`);
+    const own = N.runStrategies({ bars: mk(day), prevBars: prev, atrFixed: 10, index: ix }, N.strategiesFor(ix, new Set(Object.keys(N.STRATEGIES))));
+    assert(own.filter(t => t.rule === "previous day break").length === 1 && own.find(t => t.rule === "previous day break").entry === 113, `Y9: ${ix}: run on its own beside the other strategies, Previous Day Break gives its call`);
+  }
+  console.log("New Rule Chart: Strategies > Previous Day Break: 09:30 to 14:40, the first close 0.25 ATR past the previous day's high (low) on a day that opened on the other side, its own stop 2 ATR and trail 3 ATR, once per side per day, off until ticked, on its own (Y1 to Y9)");
+}

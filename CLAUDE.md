@@ -251,12 +251,19 @@ their own logic. Read this before touching the code.
   own exit, keep it untick"; `SQUEEZE`, `trendSqueezeStep`, tick `st_trendsqueeze`): from the 11:00 to the 14:40 candle, on a day already 2 ATR
   from its open, after a quiet stretch of 8 candles (within 3 ATR) whose edge stands within 1.5 ATR of the day's high or low, the first close
   past it by 0.1 ATR in the day's direction; its own exit: the stop starts 2 ATR beyond the stretch's edge and trails 2 ATR behind the best
-  close; the chart draws the stretch's top and bottom. `lab/newrule-check.js` S1 to S9. Each ticked strategy runs ON ITS OWN, one run per strategy (`NewRule.runStrategies`; the owner:
+  close; the chart draws the stretch's top and bottom. `lab/newrule-check.js` S1 to S9. The fifth, Previous Day Break (29 November, the owner: "yes build it, keep it
+  untick and put it in stargeties"; `PREVDAY`, `prevDayBreakStep`, `prevDayOf`, tick `st_prevdaybreak`): from the 09:30 to the 14:40 candle, the first close
+  0.25 ATR past the previous day's high (Buy CE) or low (Buy PE) on a day that opened on the other side of it; its own exit, Opening Drive's (the stop
+  2 ATR beyond the line, trailing 3 ATR behind the best close); ticked, the chart draws "prev day high" and "prev day low" dashed from the open; NIFTY BANK's
+  and SENSEX's first halves (about 8 calls each) are negative, the owner chose to build it knowing this. `lab/newrule-check.js` Y1 to Y9. Each ticked strategy runs ON ITS OWN, one run per strategy (`NewRule.runStrategies`; the owner:
   "it should not remove or delete any old fired call or signals ... New rule or strategy should fire additional signals along with the old
   signals"), so ticking one never takes a call from another or from the page's rules, and its calls go to the table "Call logs from strategy" under the calls table (the owner: "create new table give the name to the
   table as Call logs from startegy ... scroll up and down ... keep the heade row as fixed row"; `#stratlog`, `strategyLogRows`,
   `drawStratLog`): the days the page holds, the newest first, Call Entry, Call Exit and the points side by side, the header row fixed, two
-  round buttons moving it one row a press; the calls table is the same ticked or not. Proposals are judged in the calls' own index points only, never
+  round buttons moving it one row a press; the calls table is the same ticked or not. Settings > Apply (29 November, the owner: "add one button as
+  Apply, when i tick or untick it, once i click on Apply then only it will be applied"): in the Settings box a tick or untick is a draft (`pending`)
+  until Apply is pressed, which saves the ticks (`signalsIndicators:<index>`), redraws the chart and the tables and closes the box; Apply is greyed while
+  nothing changed; Close, a tap outside or Escape forget the draft (Claude's choice). Proposals are judged in the calls' own index points only, never
   with a cost per call (the owner, 22 November).
 - `static/detail.html` - the per-index page: summary figures and a chart with a
   Line/Candles switch and drop-downs for the time frame (1/5/15/30-minute or 1-day
