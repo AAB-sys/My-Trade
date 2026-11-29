@@ -2217,7 +2217,19 @@
     // tab is open, and to ask again at once when it is shown. The first visit builds it as before.
     const f = frameBox.firstChild;
     if (f && f.contentWindow) { try { f.contentWindow.postMessage({ aaaShown: on }, location.origin); } catch (e) {} }
+    if (on) { fitAaa(); setTimeout(fitAaa, 500); setTimeout(fitAaa, 2000); }  // again once the figures above it have arrived
   }
+  // AAA_V1 fits the window (29 November, the owner, with the time axis marked below the screen: "fit the chart on AAA_V1 page as well. when i
+  // do scroll down then only time is visible. this is the same problem which i had faced on AAA_V2"): on a wide window the frame was taller
+  // than the window (88vh + 170 px), so the time axis stood below the screen. As fitAaa2(): the frame reaches from its top edge to the bottom
+  // of the window, the candles and the time axis in view with the page at the top; at least 480 px. A phone is left as it was: there the
+  // chart's page flows and says its own height (the message below).
+  function fitAaa() {
+    const f = document.querySelector("#aaa-chart iframe"); if (!f || document.getElementById("aaa-chart").hidden || !matchMedia("(min-width: 900px)").matches) return;
+    const top = f.getBoundingClientRect().top + window.scrollY;
+    f.style.height = Math.max(480, Math.floor(window.innerHeight - top - 8)) + "px";
+  }
+  window.addEventListener("resize", fitAaa);
   // AAA_V1 on a phone (26 November): the chart's page flows and says how tall it is; the frame takes that height, so nothing in it is cut and the index page scrolls over it
   window.addEventListener("message", (e) => { if (e.origin !== location.origin || !e.data || typeof e.data.aaaHeight !== "number") return;
     const f = document.querySelector("#aaa-chart iframe"); if (f && e.source === f.contentWindow && e.data.aaaHeight > 200) f.style.height = Math.min(e.data.aaaHeight, 6000) + "px"; });
