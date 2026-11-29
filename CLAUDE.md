@@ -315,7 +315,7 @@ their own logic. Read this before touching the code.
   while the closes crossed the day's busiest price more than 4 times in the last 24 five-minute candles, and for 3 candles after
   a stopped Impulse call (`Impulse.CFG.chopBars`, `chopMax`, `pauseBars`). About 80 ways were tried; asking more of the impulse
   itself did not help. With the filter the all-day calls made +899 (634 calls, 32% won; first year +89, second +810), at the
-  window of 18 to 36 candles between +797 and +1,520. The Impulse lines show the count of crossings and say when calls are held.
+  window of 18 to 36 candles between +797 and +1,520. (The Impulse lines that showed the count of crossings left with the calls block on 29 November.)
   THE BRIGHT COLOUR FILTER (29 November, the owner: "build the bright colour filter for the impulse calls", after that day's check of
   the calls): a call only when its signal candle's ImpulseMACD bar is its side's bright colour, lime for Buy CE, red for Buy PE (mdc at
   the calls' own 34 and 9; the gear's settings never reach it). `Impulse.CFG.bright` (true), `Impulse.bright`; false gives the calls as
@@ -324,7 +324,7 @@ their own logic. Read this before touching the code.
   rule was built +423 against +211, raw points 11,621 against 11,099. Few calls change (33 not taken, 14 moved later, 1,187 the same),
   so the gain is small; on the last seven weeks with the futures volume it cost NIFTY 50 one call (906 to 846), NIFTY BANK 53 points
   (one call moved) and SENSEX nothing. `lab/impulse-bright-2026-06-29.json`: NIFTY 50's 29 June 2026, where it leaves out the 10:00 Buy PE
-  on a green bar (stopped, -26.26) and keeps the other two calls as they were. The calls stay hidden on the page (`SHOW_CALLS`).
+  on a green bar (stopped, -26.26) and keeps the other two calls as they were. The page shows no call: its calls block is gone since 29 November.
   Time in place of volume, NIFTY 50 only: paper only. `lab/check_impulse.js` (60 checks; with a candles file it replays it, with and
   without the bright colour filter).
   Its settings (29 November, the owner: "see check IMACD by Lazy bears and add the same settings which IMACD lazy bear has", "add the
@@ -359,14 +359,14 @@ their own logic. Read this before touching the code.
   Bar Color (Color 0 to 3 as its mdc). With the box unticked the chart is as before, pixel for pixel; ticked, the pane wears the
   script's look (until 29 November the page's own: softer colours, one-candle-wide bars, the blue at 55%, the signal 1.5 px, one
   label). A lengthMA longer than the candles the page holds draws nothing, and the row above the chart says so. The Impulse calls
-  keep `CFG`'s 34 and 9, the lengths they were tested with (hidden since 16 November): the settings never reach a call. Not seen in
+  keep `CFG`'s 34 and 9, the lengths they were tested with (not shown on the page; the block is gone since 29 November): the settings never reach a call. Not seen in
   the owner's screenshots, so as TradingView has them as known here: the Inputs and Visibility tabs' rows.
-  Where the calls stand (15 November, the owner, with the signal lines marked: "move all the calls below the chart ... whatever
+  (Gone since 29 November, see "The calls block is gone" below.) Where the calls stood (15 November, the owner, with the signal lines marked: "move all the calls below the chart ... whatever
   the call page fires, move it all below the chart"): the document's Signal, the Shape signal and the Impulse calls are one block
   (`#calls`) BELOW the chart, above the note; it scrolls inside itself when it is long (at most about a third of the screen). Two round
   scroll buttons stand at its lower right while the calls do not fit ("add the scroll down button for the web and mobile both";
   "it should move one by one to downside and one by one to the upside"): each press moves the block by one row of text, the upper button up, the lower one down.
-  The Impulse call table (15 November, the owner: "make a separate table with header as Impulse call table as a sperate capsule
+  (Gone since 29 November.) The Impulse call table (15 November, the owner: "make a separate table with header as Impulse call table as a sperate capsule
   tab and add all the impulse calls in that table. table should have scroll up and down button. table should have all the headers
   a fixed row and also should have the functionality of moving the column from left to right and right to left by holding the
   column itself"): two capsules above the calls' block, "Calls" (the lines) and "Impulse call table": every Impulse call of the
@@ -410,12 +410,10 @@ their own logic. Read this before touching the code.
   no longer names expired contracts), newest piece first until Dhan has no more; `lab/check_volume_download.py`.
   The page's fit (15 November, the owner, with a photo of the candles squeezed above a tall Impulse pane and table: "main candle
   chart with volume profile is also not fitting well", then a reference picture "about the chart size"): the calls block under
-  the chart opens closed, so the chart has the whole height; a capsule opens it (22vh, 46vh with the larger button), the arrow
-  closes it, the i button shows the rules in words (`callsLook`, localStorage "volumeProfileCallsLook"). `fitPanes()` gives each
+  the chart opened closed, so the chart had the whole height (the block is gone since 29 November). `fitPanes()` gives each
   pane a fixed share (candles 76% with Impulse, 64% with RSI and Impulse, 80% with RSI) and a pane's edge cannot be dragged.
   The zoom and move buttons (`#nav`) sit at the right end of the info row (`#inforow`), not over the chart (the owner, 15
-  November, marking the spot). The Shape and the Impulse marks go through one marker set (`drawMarks`): two sets drew two calls
-  of one candle over each other ("why it is mixing up ?"); in one set the chart stacks them.
+  November, marking the spot).
   With Volume unticked the candles use the volume's room. The note is one line; a press opens it. No call logic in any of this.
   The day's save keeps the futures' volume too (16 November, the owner: "record every movement for todays session"): each
   index's part of `sessions/<date>.json` gains `volume: {contract, 1m: [[time, volume], ...]}` (`record.build_day`), so the
@@ -427,9 +425,20 @@ their own logic. Read this before touching the code.
   them; the Signal box, its levels text and the calls stay today's, unchanged.
   No calls on the page (16 November, the owner: "remove all the call tables, i dont want that, and also remove all the
   signals from the chart, except the shape names"; "remove call and remove signals from the chart as well, just keep the shape
-  name"): `SHOW_CALLS = false` in volume.html hides the calls block under the chart (`#calls-wrap hidden`) and draws no call
-  arrow, stop or target line. The calls are still worked out and the code is kept. The levels, the shape names, RSI and the
-  Impulse MACD pane stay.
+  name"): from then the calls block under the chart was hidden and no call's arrow, stop or target line was drawn.
+  THE CALLS BLOCK IS GONE (29 November, the owner, shown the block as it had looked: "ok, so it was about the impuls calls table, ok
+  dont hide it, remove it, dont want it. But removing those calls table should not hit the existing logic on this page at all.
+  becasue this is an independent page and it helps a lot"): the block under the chart is taken out of `static/volume.html`, whole:
+  its two capsules (Calls, Impulse call table) and its three buttons (the rules in words, larger, hide), the Calls lines (the
+  document's Signal box of words, the Shape signal's break and shape calls, the Impulse calls), the Impulse call table (its column
+  drag, `volumeProfileImpulseCols`), its two scroll buttons, their styles, the `SHOW_CALLS` switch, the chart's call arrows and stop
+  and target lines (`drawMarks`, `drawShape`, `drawImpulse`) and the Signal's premium box. What stays, unchanged: every tick box;
+  the Signal's three "Prev day" lines (`drawSignal` now draws only them, from the same /vp-signal answer, on the same conditions);
+  the shape names; the profiles, VAH, POC, VAL, VWAP, OI walls, Panel, RSI; the Impulse MACD pane, its settings and its status line;
+  AAA_V1's chart; the note and its press. The rules themselves are untouched (`static/impulse.js`, `static/vpshape.js`, `vp/` and
+  the server): they are no longer run by the page, which shows no call, and their checks still pass. Checked: the page before and after,
+  pixel for pixel the same in 16 states (every tick box, the three indices, 1/5/15-minute candles, 5 days, the note open, dark, a
+  phone, AAA_V1 on a laptop and a phone), no page error, 50 s idle with every box ticked.
   The Shape signal (15 November, the owner, with the Pine script "Volume Profile Anatomies (D / B / P / Double Zone)": "make your
   own volume profile strategy out of it"; "multiple signals should be allowed in a day"; "Build option 1 but this user interface
   should not be changed at all"): `static/vpshape.js`, counted in the page. The tick box "Shape signal" is OFF until ticked; with
@@ -450,7 +459,7 @@ their own logic. Read this before touching the code.
   at least 1.5 times the risk, one signal a day, a stop and a target as index levels, the lots, out at the stop, the target or
   15:15. The logic is the document's own code, kept as written in `vp/` (`profile.py`, `vp_signal.py`, `vp_config.json`,
   `vp_cli.py`, `test_vp.py`); `vpsignal.py` feeds it Dhan's candles with the futures' volume and adds the exit;
-  `/indices/{name}/vp-signal` serves it; the page shows it in a panel with its own switch and draws the levels. It states a
+  `/indices/{name}/vp-signal` serves it; the page draws its levels, with its own switch (its box of words left with the calls block on 29 November). It states a
   signal for paper trading and study and places no order; the document's own two-year test did not make money overall, and the
   page says so. `lab/check_vpsignal.py` (the document's 12 tests, the server against the document's command line day by day,
   the exit, the sizing). Never change a rule or a number of `vp/` without the owner's word.
