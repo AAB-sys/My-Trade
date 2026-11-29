@@ -2,7 +2,8 @@
 // and the calls. No network.
 //     node lab/check_impulse.js                     (from the repo's folder)
 //     node lab/check_impulse.js <candles.csv>       also replays a file of 5-minute candles (the Main Menu's Download candles); on
-//                                                   NIFTY50_5min_2024-11-09_2026-11-09.csv: 634 calls, +899 after 8 a call
+//                                                   NIFTY50_5min_2024-11-09_2026-11-09.csv: 621 calls, +1333 after 8 a call (634, +899
+//                                                   without the bright colour filter, which it prints too)
 const I = require("../static/impulse.js"), S = require("../static/vpshape.js"), fs = require("fs");
 let bad = 0;
 const check = (what, got, want) => { const ok = JSON.stringify(got) === JSON.stringify(want); bad += !ok; console.log((ok ? "ok    " : "WRONG ") + what + (ok ? "" : `: got ${JSON.stringify(got)}, wanted ${JSON.stringify(want)}`)); };
@@ -146,15 +147,34 @@ check("the calls take no settings: they keep the 34 and 9 they were tested with,
   check("before any stop today the pause does not hold a call back", seen.length > 0 && seen.every(x => x === Infinity), true);
 }
 
+// the bright colour filter (29 November, the owner: "build the bright colour filter for the impulse calls"): Buy CE only on a lime
+// ImpulseMACD bar, Buy PE only on a red one
+{
+  check("bright: lime for CE, red for PE; green, orange or no candle never", [I.bright({ colour: "lime" }, "CE"), I.bright({ colour: "green" }, "CE"), I.bright({ colour: "orange" }, "CE"), I.bright({ colour: "red" }, "PE"), I.bright({ colour: "green" }, "PE"), I.bright({ colour: "orange" }, "PE"), I.bright({ colour: "red" }, "CE"), I.bright(undefined, "PE")], [true, false, false, true, false, false, false, false]);
+  check("the filter is on for the calls", I.CFG.bright, true);
+  // a real day: NIFTY 50 on 29 June 2026, with its four sessions before (lab/impulse-bright-2026-06-29.json)
+  const f = JSON.parse(fs.readFileSync(__dirname + "/impulse-bright-2026-06-29.json", "utf8")), all = f.candles.map(([time, open, high, low, close]) => ({ time, open, high, low, close }));
+  const day = Math.floor((all[all.length - 1].time + 19800) / 86400), today = all.filter(b => Math.floor((b.time + 19800) / 86400) === day);
+  const of = (on) => { const keep = I.CFG.bright; I.CFG.bright = on; const g = I.calls(all, today.length, today, null); I.CFG.bright = keep; return g.calls.map(t => [S.hm(t.signalTime), t.side, g.values.get(t.signalTime).colour, t.entry, t.how, Math.round(t.points * 100) / 100]); };
+  const off = of(false), on = of(true);
+  check("29 June 2026 without the filter: three Buy PE calls, the 10:00 one on a green bar, stopped for -26.26", off, [["09:30", "PE", "red", 24018.7, "stop", -62], ["10:00", "PE", "green", 24054.65, "stop", -26.26], ["12:55", "PE", "red", 23964.25, "time", 20.55]]);
+  check("... with it: the green 10:00 call is not taken; the 09:30 and 12:55 calls stay exactly as they were", on, [off[0], off[2]]);
+}
+
 if (process.argv[2]) {  // a replay, the way the rule was tested; then again as the page counts it, from the last five days only
   const byDay = {}; for (const [dd, t, o, h, l, cl] of fs.readFileSync(process.argv[2], "utf8").trim().split("\n").slice(1).map(l => l.split(","))) (byDay[dd] = byDay[dd] || []).push({ time: Date.parse(`${dd}T${t}:00+05:30`) / 1000, open: +o, high: +h, low: +l, close: +cl });
   const dates = Object.keys(byDay).sort().filter(x => byDay[x].length >= 70);
-  const run = (back) => { let n = 0, won = 0, pts = 0, y1 = 0, y2 = 0, ce = 0, pe = 0; const keys = [];
+  const run = (back) => { let n = 0, won = 0, pts = 0, y1 = 0, y2 = 0, ce = 0, pe = 0, bright = 0; const keys = [];
     dates.forEach((x, i) => { if (i < 4) return; const all = dates.slice(back == null ? 0 : i - back, i + 1).flatMap(q => byDay[q]), today = byDay[x];
-      for (const t of I.calls(all, today.length, today, null).calls) { const p = (t.how === "open" ? (t.side === "CE" ? 1 : -1) * (today[today.length - 1].close - t.entry) : t.points) - 8; n++; won += p > 0; pts += p; if (i < dates.length / 2) y1 += p; else y2 += p; if (t.side === "CE") ce += p; else pe += p; keys.push(x + t.entryTime + t.side); } });
-    return { n, won, pts, y1, y2, ce, pe, keys }; };
+      const got = I.calls(all, today.length, today, null); bright += got.calls.filter(t => I.bright(got.values.get(t.signalTime), t.side)).length;
+      for (const t of got.calls) { const p = (t.how === "open" ? (t.side === "CE" ? 1 : -1) * (today[today.length - 1].close - t.entry) : t.points) - 8; n++; won += p > 0; pts += p; if (i < dates.length / 2) y1 += p; else y2 += p; if (t.side === "CE") ce += p; else pe += p; keys.push(x + t.entryTime + t.side); } });
+    return { n, won, pts, y1, y2, ce, pe, keys, bright }; };
   const page = run(4);
   console.log(`\nreplay as the page counts it (the last 5 days of candles), ${dates.length} days (${dates[0]} to ${dates[dates.length - 1]}): ${page.n} calls, ${Math.round(100 * page.won / page.n)}% won, ${page.pts.toFixed(0)} points after 8 a call (first year ${page.y1.toFixed(0)}, second ${page.y2.toFixed(0)}; CE ${page.ce.toFixed(0)}, PE ${page.pe.toFixed(0)})`);
+  const dull = page.keys.length - page.bright;
+  check("every call of the replay came on its side's bright bar", dull, 0);
+  { const keep = I.CFG.bright; I.CFG.bright = false; const before = run(4); I.CFG.bright = keep;
+    console.log(`without the bright colour filter: ${before.n} calls, ${Math.round(100 * before.won / before.n)}% won, ${before.pts.toFixed(0)} points after 8 a call (first year ${before.y1.toFixed(0)}, second ${before.y2.toFixed(0)}; CE ${before.ce.toFixed(0)}, PE ${before.pe.toFixed(0)})`); }
   if (process.argv[3] === "full") { const full = run(null), same = page.keys.filter(k => full.keys.includes(k)).length; console.log(`with the averages run over the whole file: ${full.n} calls, ${full.pts.toFixed(0)} points; ${same} of the page's ${page.n} calls are the same`); }
 }
 console.log(bad ? `\n${bad} WRONG` : "\nALL GOOD");
