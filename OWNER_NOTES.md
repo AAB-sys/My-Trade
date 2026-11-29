@@ -7,3 +7,10 @@
 ## 27 Nov 2026
 - Render bandwidth (the owner: "Why render is using more bandwidth now ? Check and rectify issue"; then "No, dont do any changes. just keep this in mind and dont make any changes as of now"). PARKED, do not build until the owner raises it. Found: (1) the Volume Profile page / AAA_V1 asks the full candles and futures volume every 20 s and the signal and panel every 5 s (estimate ~100 MB a trading day per open tab; not measured, no login); (2) the server's saves to GitHub re-send whole files, every 2 minutes on a busy day: 25 MB (13 Nov), 31 (20 Nov), 44 (25 Nov), 65 (26 Nov), 38 (27 Nov), measured from the data branch. Proposed, not approved: 20 s -> 60 s, 5 s -> 30 s, hurried save 120 s -> 300 s (record.py line ~578). Research is not affected either way (the 15:40 final save is untouched). The owner did not say what Render's graph shows.
 - UI (PR #319): tables and signal boxes REMOVED, not hidden ("remove it, i dont want anything hidden"); chart fits the screen. Open PRs: #314, #315, #317, #319.
+
+## 30 November 2026
+- THE TRADE PLAN IS REMOVED COMPLETELY (the owner: "remove it completely"; PR #343): the tab, the rule on the page and server, the marks. The calls CSV keeps `plan` and `plan_reason`, always empty.
+- "from My evening research remove the trade plan page": the ULTROAN evening study's task text has no Trade Plan any more (no ledger entry, no allrules row, no score, no message). wf/evening.py scores Paper calls only. Do not propose to bring the Trade Plan back.
+- "every PR will go seperate": one change, one PR. Test each PR's merge against main and every other open PR before saying it is ready; each CLAUDE.md note on its own line.
+- Keep-awake hours stay 06:00 to 16:30 (the owner said no to extending them on 30 Nov). Do not raise it again.
+- Home page: top line 13px, names semi-bold; do not make it bigger again without the owner's word.
