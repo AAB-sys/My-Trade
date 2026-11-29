@@ -34,6 +34,7 @@ from pathlib import Path
 import httpx
 
 import memwatch
+import timing
 from providers import bucket_start
 
 log = logging.getLogger("dhan")
@@ -276,6 +277,7 @@ def _pace(path: str) -> None:
         _pace_next[group] = turn + PACE_SECONDS[group]
     if turn > now:
         time.sleep(turn - now)
+        timing.note("dhan_wait", path, turn - now)  # the wait for a turn, for /health's timing report (29 November)
 
 
 def _refused() -> float:
@@ -337,10 +339,13 @@ def _call(method: str, path: str, payload: dict | None = None) -> dict:
         payload = {**payload, "dhanClientId": client_id}
     _pace(path)
     with memwatch.watch(f"Dhan {path}"):  # what each kind of request to Dhan costs in memory (9 October)
+        began = time.monotonic()
         try:
             response = httpx.request(method, BASE + path, json=payload, headers=headers, timeout=15)
         except httpx.HTTPError as exc:
+            timing.note("dhan", path + " (no answer)", time.monotonic() - began)
             raise DhanError("network", f"could not reach {BASE}: {type(exc).__name__}: {exc}"[:200]) from exc
+        timing.note("dhan", path, time.monotonic() - began)  # Dhan's answering time, for /health's timing report (29 November)
         try:
             body = response.json() if response.content else {}
         except ValueError:

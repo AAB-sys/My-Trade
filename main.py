@@ -22,6 +22,7 @@ import websockets
 
 import dhan
 import memwatch
+import timing
 import vpsignal
 import vppanel
 import record
@@ -1288,6 +1289,28 @@ async def measure_memory(request: Request, call_next):
     return response
 
 
+# How long each kind of page request takes, for /health (29 November, the owner: "when i click on open chart or volume profile button it takes
+# more than 5 seconds to load the page"): the pages are behind the login, so the server measures itself. The time from the request's arrival
+# to its answer, by the route's pattern; the detail and volume requests are told apart by range and candle size. Only the time is kept
+# (timing.py). The files, the health answer and the "still here" beat are not timed: they are many, quick, and would crowd the report.
+TIMING_SKIP = ("/static/", "/health", "/alive", "/favicon.ico", "/login", "/logout")
+
+
+@app.middleware("http")
+async def measure_time(request: Request, call_next):
+    began = time.perf_counter()
+    try:
+        return await call_next(request)
+    finally:
+        path = request.url.path
+        if not path.startswith(TIMING_SKIP):
+            route = request.scope.get("route")
+            kind = getattr(route, "path", None) or path
+            q = request.query_params
+            extra = " ".join(f"{k}={q[k]}" for k in ("range", "interval") if k in q)
+            timing.note("page", kind + (" " + extra if extra else ""), time.perf_counter() - began)
+
+
 @app.middleware("http")
 async def require_login(request: Request, call_next):
     path = request.url.path
@@ -1336,6 +1359,7 @@ def health():
             pass
     return {"status": "ok", "commit": COMMIT, "dhan": DHAN_ON, "token": store["dhan"]["token"], "save": record.summary(), "memory_mb": memory_mb(),
             "memory": memwatch.summary(),  # where the memory goes (9 October): threads, the allocator, the most numerous objects, the biggest jumps
+            "timing": timing.report(),  # how long each kind of page request and each kind of request to Dhan took in the last hour (29 November)
             "feed": feed_state(), "keep_awake": {k: v for k, v in keep_awake_state.items() if k != "url"} | {"on": bool(SELF_URL)}}
 
 
