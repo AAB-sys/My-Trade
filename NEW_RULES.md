@@ -666,3 +666,37 @@ NIFTY BANK Buy CE at 09:35 (+325, +883), 20 November NIFTY 50 and SENSEX Buy CE 
 
 `lab/newrule-check.js` O1 to O7 (the settings, the Buy CE case and its mirror, the first hour only, the 2 ATR move, once per side, its own exit,
 on its own beside the other strategies) and K2 (each strategy the same alone or with the others, on the 16 saved days).
+
+## Strategies: Trend Squeeze (27 November): all three indices
+
+The owner, 27 November: "yes build trend squeeze with own exit, keep it untick". Found in the research of 23 November, followed on the
+Time Machine dashboard as a candidate since then, and given its own exit in the week's research of 27 November.
+
+**What it is.** From the 11:00 to the 14:40 candle (entries 11:05 to 14:45), on a day that already stands at least 2 ATR above its open
+(Buy CE) or below it (Buy PE): the 8 candles before were quiet (their highs and lows within 3 ATR) and their edge stands within 1.5 ATR of the
+day's high (Buy CE) or low (Buy PE) so far; the first close past that quiet stretch by 0.1 ATR in the day's direction gives the call at the
+next candle's open. The level is the stretch's edge broken; the chart draws the stretch's top and bottom from its first candle to the signal.
+Once per side per day. Under Settings > Strategies, unticked; run on its own; its calls in "Call logs from strategy". `NewRule.SQUEEZE`,
+`trendSqueezeStep`.
+
+**Its own exit.** The stop starts 2 ATR beyond the stretch's edge and trails 2 ATR behind the best close, never back; out at the first close
+past it, or at the day's end. With the page's own exits (Rule 1 and the half-ATR trail) the same rule made about half as much and lost all 9
+of its calls in the week of 23 November; on 23 November it was sold at the 11:00 bounce, held it would have ridden the fall.
+
+**Numbers** (run on its own through the page's engine, index points, no costs):
+
+| | Days | Calls | Won | Points | First half | Second half | Buy CE | Buy PE | With the page's exits |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| NIFTY 50 | 504 | 375 | 153 | +1,045 | +135 | +910 | +596 | +450 | +525 |
+| NIFTY BANK | 63 | 40 | 18 | +3,809 | +117 | +3,692 | +2,642 | +1,167 | +1,301 |
+| SENSEX | 60 | 43 | 24 | +4,978 | +1,327 | +3,651 | +2,710 | +2,268 | +2,112 |
+
+The saved days alone (40): NIFTY 50 29 calls +1,032, NIFTY BANK 26 calls +3,505, SENSEX 16 calls +3,320. The week of 23 November: 6 of 9
+won, +1,238 (23 November Buy PE at 11:00 on all three: +155, +585, +580). Against the same exit entered at every candle of 11:00 to 14:40,
+both sides (the placebo): NIFTY 50 +0.11 ATR a call against -0.04, NIFTY BANK +1.02 against +0.14, SENSEX +1.59 against +0.20; both the Buy
+CE and the Buy PE sides beat it on all three. 6 of the 36 settings around it hold on all three indices in both halves (stop 1.5 to 2.5 ATR,
+trail 1.5 to 3 ATR, the day's move 1.5 to 2.5 ATR). Thin: NIFTY 50's first year (+135 over about 190 calls) and NIFTY BANK's first half (+117)
+are only just positive; most of its calls give some back and the points come from a few held to the close.
+
+`lab/newrule-check.js` S1 to S9 (the settings, the Buy CE case and its mirror, from 11:00, the 2 ATR move, a stretch not quiet, a stretch not
+near the day's extreme, once per side, its own exit, on its own beside the other strategies) and K2.

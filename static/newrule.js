@@ -578,7 +578,31 @@
     return { side, rule: "opening drive", kind: side === "CE" ? "the dip failed: the opening rise goes on" : "the bounce failed: the opening fall goes on", L, pullTime: bars[pull].time,
              target: null, signalCandle: k, signalTime: b.time, stopAt: round2(L - d * w.stopAtr * atr), trailAtr: w.trailAtr };
   }
+  // Trend Squeeze (27 November, the owner: "yes build trend squeeze with own exit, keep it untick"; found in the research of 23 November):
+  // from the 11:00 to the 14:40 candle, on a day already moveAtr ATR above its open (Buy CE) or below it (Buy PE), after a quiet stretch of the
+  // `look` candles before (their highs and lows within boxAtr ATR) whose edge stands within nearAtr ATR of the day's high (low) so far, the
+  // first close past that stretch by bufferAtr in the day's direction: Buy CE above it, Buy PE below it, at the next candle's open. The level L
+  // is the stretch's edge broken. Its own exit, as NEWHIGH-TREND and Opening Drive have (with the page's exits it lost 9 of 9 calls in the week
+  // of 23 November; held, it rode the trend): the stop starts stopAtr ATR beyond L and trails trailAtr ATR behind the best close, never back.
+  // Once per side per day. Run on its own through this engine: NEW_RULES.md has the numbers
+  const SQUEEZE = { from: "11:00", until: "14:40", look: 8, boxAtr: 3, moveAtr: 2, nearAtr: 1.5, bufferAtr: 0.1, stopAtr: 2, trailAtr: 2 };
+  function trendSqueezeStep(st, bars, k, atr, cfg = DT, skipped = null) {
+    const w = { ...SQUEEZE, ...(cfg.squeeze || {}) }, t = istHM(bars[k].time);
+    if (atr == null || k < w.look + 2 || t < w.from || t > w.until) return null;
+    let bh = -Infinity, bl = Infinity; for (let j = k - w.look; j < k; j++) { bh = Math.max(bh, bars[j].high); bl = Math.min(bl, bars[j].low); }
+    if (bh - bl > w.boxAtr * atr) return null;                            // the stretch was not quiet
+    let dh = -Infinity, dl = Infinity; for (let j = 0; j < k; j++) { dh = Math.max(dh, bars[j].high); dl = Math.min(dl, bars[j].low); }
+    const b = bars[k], open = bars[0].open, buf = w.bufferAtr * atr; let side = null;
+    if (b.close < bl - buf && b.close < open - w.moveAtr * atr && bl - dl <= w.nearAtr * atr) side = "PE";
+    if (b.close > bh + buf && b.close > open + w.moveAtr * atr && dh - bh <= w.nearAtr * atr) side = "CE";
+    if (!side || st.used.has(side)) return null;
+    st.used.add(side);                                                     // once per side per day, taken or not
+    const L = round2(side === "PE" ? bl : bh), d = side === "CE" ? 1 : -1;
+    return { side, rule: "trend squeeze", kind: side === "CE" ? "the quiet stretch broken up" : "the quiet stretch broken down", L, boxHigh: round2(bh), boxLow: round2(bl), boxFrom: bars[k - w.look].time,
+             target: null, signalCandle: k, signalTime: b.time, stopAt: round2(L - d * w.stopAtr * atr), trailAtr: w.trailAtr };
+  }
   const SCANNERS = { "day break": (st, bars, k, atr, cfg, skipped) => dayBreakStep(st, bars, k, atr, cfg, skipped),
+                     "trend squeeze": (st, bars, k, atr, cfg, skipped) => trendSqueezeStep(st, bars, k, atr, cfg, skipped),
                      "midday box": (st, bars, k, atr, cfg, skipped) => middayBoxStep(st, bars, k, atr, cfg, skipped),
                      "opening drive": (st, bars, k, atr, cfg, skipped) => openingDriveStep(st, bars, k, atr, cfg, skipped),
                      "falling wedge": (st, bars, k, atr, cfg, skipped) => wedgeStep(st, bars, k, "falling", atr, cfg, skipped),
@@ -698,7 +722,7 @@
   // keeps its own ticks). They run ON THEIR OWN, apart from the page's rules (the owner: "any new call fired by strategy if that strategy is
   // ticked then create new table give the name to the table as Call logs from startegy"): runDay with rules: strategiesFor(...) and
   // more: false, its own one call at a time; the page's table and its calls are the same whether a strategy is ticked or not
-  const STRATEGIES = { "day break": { indices: ["NIFTY 50", "NIFTY BANK", "SENSEX"] }, "midday box": { indices: ["NIFTY 50", "NIFTY BANK", "SENSEX"] }, "opening drive": { indices: ["NIFTY 50", "NIFTY BANK", "SENSEX"] } };  // Opening Drive: 26 November
+  const STRATEGIES = { "day break": { indices: ["NIFTY 50", "NIFTY BANK", "SENSEX"] }, "midday box": { indices: ["NIFTY 50", "NIFTY BANK", "SENSEX"] }, "opening drive": { indices: ["NIFTY 50", "NIFTY BANK", "SENSEX"] }, "trend squeeze": { indices: ["NIFTY 50", "NIFTY BANK", "SENSEX"] } };  // Opening Drive: 26 November; Trend Squeeze: 27 November
   const strategiesFor = (index, ticked) => Object.keys(STRATEGIES).filter(key => ticked && ticked.has(key) && STRATEGIES[key].indices.includes(index));
   // each ticked strategy runs ON ITS OWN, one run per strategy (22 November, the owner: "it should not remove or delete any old fired call
   // or signals from the chart whatever it may b. New rule or strategy should fire additional signals along with the old signals"): a
@@ -817,5 +841,5 @@
       .filter(t => { if ((page || []).some(p => sameBreak(p, t)) || kept.some(k => sameBreak(k, t))) return false; kept.push(t); return true; })
       .map(t => Object.assign(t, { parallel: true }));
   }
-  root.NewRule = { CFG, DT, DB, MORE, LANE, parallelCalls, moreOn, moreCalls, ruleOn, DT_STRICT, RULE_LIST, RULE_OPT_IN, rulesFor, STRATEGIES, strategiesFor, runStrategies, DAYBREAK, dayBreakStep, MIDDAY, middayBox, middayBoxStep, OPENING, openingDriveStep, DB_V1, DB_V2, DB_V3, DB_OLD, dbOn, dbPatterns, manageStep, dbLogOf, RULES, atrSeries, atrStep, findSwings, round2, bufferOf, detectEntry, detectDoubleBottom, detectTripleTop, detectTripleBottom, WEDGE, WEDGES, wedgeAt, wedgeStep, RECT, rectangleAt, TRI, symmetricalAt, flatAt, triangleStep, bullishTriangleAt, bearishTriangleAt, ascendingAt, descendingAt, lockedStep, SCANNERS, runDay, istHM };
+  root.NewRule = { CFG, DT, DB, MORE, LANE, parallelCalls, moreOn, moreCalls, ruleOn, DT_STRICT, RULE_LIST, RULE_OPT_IN, rulesFor, STRATEGIES, strategiesFor, runStrategies, DAYBREAK, dayBreakStep, MIDDAY, middayBox, middayBoxStep, OPENING, openingDriveStep, SQUEEZE, trendSqueezeStep, DB_V1, DB_V2, DB_V3, DB_OLD, dbOn, dbPatterns, manageStep, dbLogOf, RULES, atrSeries, atrStep, findSwings, round2, bufferOf, detectEntry, detectDoubleBottom, detectTripleTop, detectTripleBottom, WEDGE, WEDGES, wedgeAt, wedgeStep, RECT, rectangleAt, TRI, symmetricalAt, flatAt, triangleStep, bullishTriangleAt, bearishTriangleAt, ascendingAt, descendingAt, lockedStep, SCANNERS, runDay, istHM };
 })(typeof globalThis !== "undefined" ? globalThis : this);

@@ -1044,3 +1044,42 @@ console.log("New Rule Chart: the double top rule and Rule 1 match the document's
   }
   console.log("New Rule Chart: Strategies > Opening Drive: 09:25 to 10:10, a day 2 ATR from its open, the first pullback candle broken by 0.25 ATR in the day's direction, its own stop 2 ATR and trail 3 ATR, once per side per day, off until ticked, on its own (O1 to O7)");
 }
+
+// ---- Strategies > Trend Squeeze (27 November, the owner: "yes build trend squeeze with own exit, keep it untick"): from the 11:00 to the 14:40
+// candle, on a day already 2 ATR from its open, after a quiet stretch of 8 candles (within 3 ATR) whose edge stands within 1.5 ATR of the day's
+// high (low), the first close past the stretch by 0.1 ATR in the day's direction; its own exit: the stop starts 2 ATR beyond the stretch's edge
+// and trails 2 ATR behind the best close; once per side per day; off until ticked, run on its own
+{
+  const t0s = Date.parse("2026-11-20T09:15:00+05:30") / 1000, mk = (rows, shift = 0) => rows.map((r, i) => ({ time: t0s + shift + i * 300, open: r[0], high: r[1], low: r[2], close: r[3] }));
+  const flat = (n, p, w = 2) => Array.from({ length: n }, () => [p, p + w, p - w, p]);
+  // 09:15 to 09:40 a rise from 100 to 125 (day high 126), 09:45 to 10:55 a quiet stretch at 121 to 125, 11:00 a close at 128 above it (125 + 1)
+  const rise = [[100, 105, 99, 104], [104, 110, 103, 109], [109, 115, 108, 114], [114, 120, 113, 119], [119, 124, 118, 123], [123, 126, 122, 125]];
+  const quiet = Array.from({ length: 15 }, () => [124, 125, 121, 123]), brk = [123, 129, 122.5, 128];
+  const day = rise.concat(quiet, [brk, [128, 131, 127.5, 130]], flat(40, 130));
+  const Q = N.SQUEEZE, step = (bars, k, atr) => N.trendSqueezeStep({ used: new Set() }, bars, k, atr);
+  assert(Q.from === "11:00" && Q.until === "14:40" && Q.look === 8 && Q.boxAtr === 3 && Q.moveAtr === 2 && Q.nearAtr === 1.5 && Q.bufferAtr === 0.1 && Q.stopAtr === 2 && Q.trailAtr === 2,
+         "S1: the settings: 11:00 to 14:40, 8 candles within 3 ATR, 2 ATR from the open, 1.5 ATR from the day's extreme, 0.1 ATR, its own stop 2 ATR and trail 2 ATR");
+  const t1 = N.runDay({ bars: mk(day), atrFixed: 10, rules: ["trend squeeze"], more: false }).trades;
+  assert(t1.length === 1 && t1[0].rule === "trend squeeze" && t1[0].side === "CE" && t1[0].signalCandle === 21 && t1[0].L === 125 && t1[0].stopAt === 105 && t1[0].trailAtr === 2 && t1[0].entry === 128 && t1[0].boxLow === 121 && t1[0].boxFrom === t0s + 13 * 300,
+         "S1: the 11:00 close above the quiet stretch gives Buy CE at the next open, its own stop 2 ATR below the stretch's top: " + JSON.stringify(t1.map(t => [t.side, t.signalCandle, t.L, t.stopAt, t.entry])));
+  const mirror = (rows) => rows.map(([o, h, l, c]) => [200 - o, 200 - l, 200 - h, 200 - c]), t2 = N.runDay({ bars: mk(mirror(day)), atrFixed: 10, rules: ["trend squeeze"], more: false }).trades;
+  assert(t2.length === 1 && t2[0].side === "PE" && t2[0].L === 75 && t2[0].stopAt === 95 && t2[0].entry === 72 && t2[0].kind === "the quiet stretch broken down", "S2: the Buy PE side mirrors it: " + JSON.stringify(t2.map(t => [t.side, t.L, t.stopAt, t.entry])));
+  assert(step(mk(day), 21, 10) && step(mk(day, -300), 21, 10) === null, "S3: the same candle at 10:55 gives no call (from 11:00)");
+  assert(step(mk(day), 21, 15) === null, "S4: at ATR 15 the day is not 2 ATR (30) above its open (close 128): no call");
+  const wide = rise.concat(quiet.slice(0, 10), [[123, 125, 90, 123]], quiet.slice(11), [brk]);
+  assert(step(mk(wide), 21, 10) === null, "S5: a stretch wider than 3 ATR (a low at 90) is not quiet: no call");
+  const far = rise.slice(0, 5).concat([[123, 150, 122, 125]], quiet, [brk]);
+  assert(step(mk(far), 21, 10) === null, "S6: a stretch 25 below the day's high (150) is not near it: no call");
+  const twice = rise.concat(quiet, [brk, [128, 131, 127.5, 130]], flat(8, 130, 1), [[130, 136, 129.5, 135]], flat(30, 135));
+  assert(N.runDay({ bars: mk(twice), atrFixed: 10, rules: ["trend squeeze"], more: false }).trades.filter(t => t.side === "CE").length === 1, "S7: once per side per day");
+  // its own exit: a close back below the stretch's top does not sell it; the 2 ATR trail does
+  const t8 = N.runDay({ bars: mk(rise.concat(quiet, [brk, [128, 131, 127.5, 130], [130, 130, 123, 124], [124, 141, 123.5, 140], [140, 140, 117, 118]], flat(40, 118))), atrFixed: 10, rules: ["trend squeeze"], more: false }).trades;
+  assert(t8.length === 1 && t8[0].how === "trail" && t8[0].exit === 118 && t8[0].exitTime === t0s + 25 * 300, "S8: its own exit: held through a close back below the stretch's top (124 < 125), sold at the first close below the 2 ATR trail (120): " + JSON.stringify(t8.map(t => [t.how, t.exit])));
+  for (const ix of ["NIFTY 50", "NIFTY BANK", "SENSEX"]) {
+    assert(JSON.stringify(N.rulesFor(ix, new Set(["trend squeeze"]))) === JSON.stringify(N.rulesFor(ix, new Set())), `S9: ${ix}: the page's rules are the same with Trend Squeeze ticked`);
+    assert(JSON.stringify(N.strategiesFor(ix, new Set(["trend squeeze"]))) === JSON.stringify(["trend squeeze"]), `S9: ${ix}: the strategy list holds Trend Squeeze only while ticked`);
+    const own = N.runStrategies({ bars: mk(day), atrFixed: 10, index: ix }, N.strategiesFor(ix, new Set(Object.keys(N.STRATEGIES))));
+    assert(own.filter(t => t.rule === "trend squeeze").length === 1 && own.find(t => t.rule === "trend squeeze").entry === 128, `S9: ${ix}: run on its own beside the other strategies, Trend Squeeze gives its call`);
+  }
+  console.log("New Rule Chart: Strategies > Trend Squeeze: 11:00 to 14:40, a day 2 ATR from its open, a quiet stretch of 8 candles near the day's high or low broken by 0.1 ATR in the day's direction, its own stop 2 ATR and trail 2 ATR, once per side per day, off until ticked, on its own (S1 to S9)");
+}
