@@ -195,35 +195,21 @@
   .stratlog-nav button:disabled { opacity: 0.35; cursor: default; box-shadow: none; }
   .stratlog-nav svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
   @media (max-width: 600px) { .stratlog-nav button { width: 38px; height: 38px; } }
-  #paper-box .scroll { overflow: visible; }
-  @media (max-width: 1099px) { #paper-box .scroll { overflow: auto; max-height: 80vh; } }
-  #paper td.entry.wait { color: var(--ink-2); }
-  #paper td.target small { display: block; color: var(--muted); }
+  /* The Paper calls table (30 November, the owner, after its 13 other columns were taken off: "make it as a proper table , its looking
+     bad"): a framed table as wide as the page, a header row, three even columns read from the left, a line under every row */
+  #paper-box .scroll { border: 1px solid var(--border); border-radius: 12px; background: var(--surface); overflow: auto; }
+  #paper { width: 100%; table-layout: fixed; font-size: 14px; }
+  #paper th, #paper td { text-align: left; padding: 10px 16px; white-space: normal; vertical-align: middle; }
+  #paper th { position: sticky; top: 0; background: var(--page); color: var(--ink); font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; border-bottom: 1px solid var(--border); }
+  #paper th + th, #paper td + td { border-left: 1px solid var(--border); }
+  #paper tbody tr:last-child td { border-bottom: 0; }
+  #paper tbody tr:nth-child(even) td { background: color-mix(in srgb, var(--ink) 3%, transparent); }
+  #paper th:first-child, #paper td:first-child { width: 22%; }
+  #paper th:nth-child(2), #paper td:nth-child(2) { width: 30%; }
+  #paper td.when { font-weight: 600; }
   #paper td.when small { display: block; color: var(--muted); font-weight: 400; }  /* "fired 1:25 PM" under the signal candle's time (21 October) */
-  #paper td.target small.up { color: var(--up); }
-  #paper td.target small.down { color: var(--down); }
-  #paper td.prem small.sell { color: var(--down); font-weight: 600; }
-  /* "Candle status": carry or exit, from the closed candles around the call's level, with the reason under it (back on the
-     table, owner's ask, 8 October) */
-  #paper td.cand { text-align: left; font-weight: 600; }
-  #paper td.cand.carry, #paper tr.ended td.cand.carry { color: var(--up); }
-  #paper td.cand.exit, #paper tr.ended td.cand.exit { color: var(--down); }
-  #paper td.why { text-align: left; color: var(--ink-2); }  /* "Reason" (19 October): what stood in brackets under the status */
-  #paper.no-lc th:nth-child(12), #paper.no-lc td:nth-child(12), #paper.no-lc th:nth-child(13), #paper.no-lc td:nth-child(13) { display: none; }  /* the Loss Cutter's columns: NIFTY 50 only (24 October) */
-  #paper.no-builder th:nth-child(15), #paper.no-builder td:nth-child(15), #paper.no-builder th:nth-child(16), #paper.no-builder td:nth-child(16) { display: none; }  /* the rule builder's columns: NIFTY 50 only (30 October); columns 15 and 16 since the Trade Plan's two went (30 November) */
-  #paper.no-pl th:nth-child(14), #paper.no-pl td:nth-child(14) { display: none; }  /* the Profit Lock's column: NIFTY 50 only (24 October) */
-  #paper td.lock b { font-weight: 600; } #paper td.lock b.said { color: var(--watch); } #paper td.lock small { display: block; color: var(--muted); }
-  #paper td.gate { font-weight: 600; } #paper td.gate.take, #paper tr.ended td.gate.take { color: var(--up); } #paper td.gate.skip, #paper tr.ended td.gate.skip { color: var(--down); }  /* the Call Gate's verdict (22 October night) */
-  #paper tr.gated td, #paper tr.paper td { color: var(--muted); }  /* a signal cancelled before firing; a call followed on paper (the Call Gate live) */
-  #paper td.pl small { display: block; color: var(--muted); font-weight: 400; }  /* "Total Profit/Loss" (19 October): one lot, or per unit */
-  #paper td.cand.watch { color: var(--watch); }
-  #paper td.cand small { display: block; font-weight: 400; color: var(--muted); }
-  #paper td.call { text-align: left; }
-  #paper tr.ended td { color: var(--ink-2); }
-  #paper tr.ended td.up { color: var(--up); } #paper tr.ended td.down { color: var(--down); }
-  #paper td.prem small { color: var(--muted); }
-  #paper td.prem small.said { display: block; } #paper td.prem small.said.up { color: var(--up); } #paper td.prem small.said.down { color: var(--down); }
-  #paper.no-options .opt { display: none; }
+  #paper td.call { font-weight: 600; }
+  @media (max-width: 600px) { #paper { font-size: 13px; } #paper th, #paper td { padding: 8px 10px; } #paper th:first-child, #paper td:first-child { width: 31%; } #paper th:nth-child(2), #paper td:nth-child(2) { width: 29%; } }
   #feed-note { font-size: 13px; color: var(--ink-2); margin-bottom: 6px; }
   #paper[hidden] { display: none; }
   .scroll { overflow-x: auto; }
@@ -480,7 +466,7 @@
     <div id="feed-note" hidden></div>
     <div class="scroll">
       <table id="paper">
-        <thead><tr><th>Time</th><th>Call (CE/PE)</th><th>Signal</th><th>Call Entry</th><th>Call Target</th><th class="opt">Premium Paid -> Now</th><th class="opt">Total Profit/Loss</th><th>Candle status</th><th>Reason</th><th>Gate</th><th>Gate reason</th><th>Loss Cutter</th><th>Loss Cutter reason</th><th>Profit Lock</th><th>Builder</th><th>Builder rules</th></tr></thead>
+        <thead><tr><th>Time</th><th>Call (CE/PE)</th><th>Signal</th></tr></thead>
         <tbody></tbody>
       </table>
     </div>
@@ -1018,7 +1004,6 @@
     return Rules.paperTrades({ bars, levelsAt, targetsAt, now: serverNow(), seconds: SECONDS[state.interval],
                                dayCandles: longCandles(), signal: state.signal, holdBreaks: !longCandles(), trail: Rules.TRAIL,
                                atrSeed: gateSeed(),  // the Call Gate's ATR carried in from the sessions before the one shown (22 October night; Rules.GATE)
-                               given: longCandles() || state.view === "1w" || !["today", "prev"].includes(state.period) ? null : givenCalls(),
                                newHighLow: state.interval === "5m" && judgedToday() && !!Rules.NEW_HIGH_LOW[name],  // idea 24, a call past the day's high or low: NIFTY 50, today so far (13 October)
                                prevClose: judgedToday() ? null : prevCloseOf(),  // the first candle judged from the previous close (18 October; not on today's range, which has no lines before it); ideas 13, 8 and 5 left the rule that day
                                minutes: longCandles() ? null : sessionMinutes(),  // the session's one-minute candles: the owner's early exit of a held break (19 October)
@@ -1063,16 +1048,6 @@
     const s = state.summary;
     return s && s.previous_close != null ? s.previous_close : null;
   }
-  // The calls given live (9 October, the owner: a call already given must stay on the table): today's records of options
-  // bought on this page's time frame and levels, { signal candle's time: side }, the first recorded for a candle. A candle
-  // whose final prices from Dhan no longer give its call (13:35, closed exactly on the 78.6% line) keeps it (Rules.paperTrades)
-  function givenCalls() {
-    const given = {}, head = `${name}|${state.interval}|`, tail = `|${state.move}`;
-    Object.values(optionRecords).filter(r => r.key.startsWith(head) && r.key.endsWith(tail)).sort((a, b) => (a.paid_at < b.paid_at ? -1 : 1))
-      .forEach(r => { const [, , at, side] = r.key.split("|"); if (!(at in given)) given[at] = side; });
-    return given;
-  }
-
   function drawPaper(levels) {
     const box = document.getElementById("paper-box");
     if (!levels.length) { box.hidden = true; lastPaper = { trades: [], levels: [] }; return; }
@@ -1080,149 +1055,27 @@
     const table = document.getElementById("paper"), note = document.getElementById("paper-note");
     // the score line and the no-call notes (idea 13, ideas 8 and 5) stood here until 16 October: the owner took them off
     // the page with the Download CSV button ("remove all the red marked boxed things"); the rule gives the same calls
-    const { trades, cancelled } = paperTrades(levels);
-    markSold(trades);
+    const { trades } = paperTrades(levels);
     lastPaper = { trades, levels };
     note.textContent = "";  // the rule itself is written in LOGIC.md; the owner wants the box without it
     table.hidden = !trades.length;
-    table.classList.toggle("no-lc", !lcHere());  // the Loss Cutter's two columns only where it runs (NIFTY 50)
-    table.classList.toggle("no-pl", !plHere() || longCandles());  // and the Profit Lock's
-    // the rule builder's two columns are off the page (15 November; its marks still go to the day's record for the evening builder)
-    table.classList.add("no-builder");
-    const withOptions = !!(state.dhan && state.dhan.configured) && DHAN_INDICES.includes(name);  // the indices whose option prices the server reads
-    table.classList.toggle("no-options", !withOptions);
-    if (!withOptions && STRIKE_STEP[name] && state.dhan && state.dhan.configured)  // SENSEX, 8 October: say why there is no premium column
-      note.textContent = `${name}: the strike follows your one-strike-in-the-money rule on its ${STRIKE_STEP[name]}-point step. Its option prices are not connected yet, so there is no premium column on this page.`;
     drawFeedNote();
-    // in time order, the newest call at the top, open or finished alike (the owner's ask, 7 October: an open call
-    // listed above a later one read as if it had been given later); a finished row is greyed, its target cell says how it ended
-    const rows = trades.concat(cancelled || []).sort((a, b) => b.signalTime - a.signalTime);  // the signals cancelled before firing keep a row with the gate's verdict (version 2)
-    table.querySelector("tbody").replaceChildren(...rows.map(t => {
-      const tr = document.createElement("tr");
-      if (t.how === "cancelled") { tr.className = "gated"; tr.innerHTML = cancelledCells(t); return tr; }
-      tr.dataset.key = callKey(t);  // so a live premium finds its row
-      tr.className = (t.exit != null ? "ended" : "") + (t.paper ? " paper" : "");
-      tr.innerHTML = rowCells(t, optionRecords[callKey(t)]);
-      return tr;
-    }));
-    syncOptions(trades);
-    recordCalls(trades);
+    // in time order, the newest call at the top. A signal cancelled before it fired has no row (30 November, the owner: "greyed
+    // rows will be considered as no calls"); until then it kept a grey row reading "Cancelled"
+    const rows = trades.slice().sort((a, b) => b.signalTime - a.signalTime);
+    table.querySelector("tbody").replaceChildren(...rows.map(t => { const tr = document.createElement("tr"); tr.innerHTML = rowCells(t); return tr; }));
   }
 
-  // A call sold at its Sell mark (the owner, 9 October: "if it is sold at 67 then ... it should stop there"): the server
-  // ends its record there and its premium stops; the row ends too, at the moment of the mark, at the index price of the
-  // candle it fell in (its close; the price now for the candle forming), whatever the index rule says
-  function markSold(trades) {
-    const bars = sessionBars();
-    trades.forEach(t => {
-      const r = optionRecords[callKey(t)];
-      if (!r || !r.sold || !r.ended || r.ended.how !== "sold" || t.entry == null) return;
-      const at = Date.parse(r.sold.at) / 1000, bar = [...bars].reverse().find(b => b.time <= at);
-      if (!bar) return;
-      t.how = "sold"; t.exit = bar.close; t.exitTime = Math.floor(at);
-      t.points = Rules.round2(t.side === "CE" ? bar.close - t.entry : t.entry - bar.close);
-    });
-  }
-
-  // Every call this page suggests for today goes to the server as drawn (the owner's ask, 7 October), so the day's
-  // record carries each and every one: sent when the list's shape changes (a call enters, ends or is marked sold),
-  // else at most once a minute, so the points and premiums on the record stay fresh without a flood. Off with the
-  // Study page from 15 October; back on 21 October with the daily save ("bring back the daily save, without study page")
-  let lastShape = "", lastSent = 0;
-  async function recordCalls(trades) {
-    const session = currentSession();
-    if (state.simulated || !trades.length || !session || session === "all" || !isToday(session)) return;
-    const rows = trades.map(t => { const r = optionRecords[callKey(t)], cr = candleRead(t), sp = statusParts(t, r); return {
-      signal_time: t.signalTime, level: t.level, ratio: t.ratio, kind: t.kind, side: t.side, entry_time: t.entryTime ?? null, entry: t.entry ?? null,
-      target: t.target, exit_time: t.exitTime ?? null, exit: t.exit ?? null, points: t.points ?? null, how: t.how,
-      exit_at: t.exitAt ?? null, parallel: !!t.parallel, reason: sp ? sp.why : "",  // the Reason column as the row shows it (19 October)
-      gate: t.gate || "", gate_reason: t.gateWhy || "", gate_check: t.gateCheck || "", gate_advice: t.gateAdvice || "", paper: !!t.paper,
-      lc: t.lc || "", lc_reason: t.lcWhy || "", lc_check: t.lcCheck || "", lc_advice: t.lcAdvice || "", lc_open_same: t.lcOpenSame ?? null,  // the Loss Cutter (24 October)
-      builder: t.builder || "", builder_rules: t.builderWhy || "",  // the rule builder (30 October)
-      premium_low: t.lc && r ? r.premium_low ?? null : null, premium_low_at: t.lc && r ? r.premium_low_at ?? null : null,  // the premium path, where the Loss Cutter runs
-      stop15_at: t.lc && r && r.stop15 ? r.stop15.at : null, stop15_premium: t.lc && r && r.stop15 ? r.stop15.premium : null,  // the Call Gate's verdict on the signal, the check that decided, the parallel advice, a paper-followed call (version 2)
-      ...lockFields(t, r),  // the Profit Lock (24 October)
-      candles_say: cr ? cr.say : "", exit_said_at: cr ? cr.exitAt : null, candles_why: cr ? cr.why : "",
-      contract: r ? `${Math.round(r.strike)} ${r.side} ${r.expiry}` : "", premium_paid: r ? r.premium_paid : null, premium_now: r ? r.premium_now : null,
-      sell_below: r ? r.sell_below : null, sold_at: r && r.sold ? r.sold.premium : null }; });
-    const shape = rows.map(r => `${r.signal_time}${r.side}${r.how}${r.sold_at ?? ""}${r.contract}`).join(",");
-    if (shape === lastShape && Date.now() - lastSent < 60000) return;
-    lastShape = shape; lastSent = Date.now();
-    try {
-      await fetch(`/calls/${encodeURIComponent(name)}`, { method: "POST", headers: { "Content-Type": "application/json", ...withTab().headers },
-        body: JSON.stringify({ interval: state.interval, levels: state.move, signal: state.signal, session, calls: rows }) });
-    } catch (err) { lastShape = ""; }  // the next draw tries again
-  }
-
-  // One row reads left to right, in the owner's format of 7 October: the time, the call with its contract, the signal,
-  // the entry (the strike number bought; the index at entry only where there is no strike), the target level (with
-  // "hit" or "not reached" once the call has ended), the premium paid and now, and what the candles say (off the table on
-  // 7 October evening, back on 8 October: the owner's exit signal).
-  function rowCells(t, r) {
-    const strike = strikeOf(t, r);
+  // One row reads left to right: the time of the signal candle (and when the call fired), the call with its strike, the signal.
+  // The columns after these three (Call Entry, Call Target, Premium, Profit/Loss, Candle status, Reason, Gate, Loss Cutter, Profit
+  // Lock, Builder) were taken off on 30 November (the owner, with all of them marked: "remove every part from the red bbox and to the
+  // right side of the red box", then "remove from everywhere"): the table is a list of signals
+  function rowCells(t) {
+    const strike = strikeOf(t);
     return `<td class="when">${callTime(t.signalTime)}${t.entryTime != null ? `<small>fired ${firedWhen(t)}</small>` : ""}</td>`
-      + `<td class="call">Buy ${t.side}${t.paper ? " · paper, no order" : strike != null ? ` · ${strike} ${t.side}${r ? " " + expiryLabel(r.expiry) : ""}` : ""}</td>`
-      + `<td>${signalWord(t)} ${pctOf(t)} · ${fmt.format(t.level)}</td>`
-      + entryCell(t, strike) + targetCell(t, r) + premiumCell(t, r) + plCell(t, r) + statusCell(t, r) + reasonCell(t, r) + gateCells(t) + lcCells(t, r) + lockCell(t, r) + builderCells(t);
+      + `<td class="call">Buy ${t.side}${strike != null ? ` · ${strike} ${t.side}` : ""}</td>`
+      + `<td>${signalWord(t)} ${pctOf(t)} · ${fmt.format(t.level)}</td>`;
   }
-  // The Call Gate (the owner's document, 22 October night; Rules.GATE): "Gate" TAKE or SKIP, and why. In mode SHADOW a SKIP changes
-  // nothing ("shadow: order placed anyway"); in mode LIVE a SKIP signal gives no order and keeps its row (gatedCells)
-  // Version 2 (23 October): the check that decided is named; a SKIP held by a live check reads "live: no order" (the call is followed on
-  // paper, t.paper), every other SKIP "shadow: order placed anyway"; a signal cancelled before firing keeps a quiet row with its verdict
-  const gateCells = (t) => !t.gate ? `<td class="gate"></td><td class="why"></td>`
-    : `<td class="gate ${t.gate === "SKIP" ? "skip" : "take"}">${t.gate}</td><td class="why">${t.gateWhy || ""}${t.gate === "SKIP" ? (t.paper ? " · live: no order" : " · shadow: order placed anyway") : ""}${t.gateAdvice ? ` · advice: ${t.gateAdvice}` : ""}</td>`;  // the advice on a parallel call (revised version 2): a note, never a block
-  // The Loss Cutter (the owner's Loss_Cutter.docx and Sideways_Zone_v3.docx, 24 October; Rules.LC): its verdict beside the Call Gate's,
-  // why, the advice-only checks (worn line, strict zone, the stack cap in log mode), the calls open the same way when the order was
-  // placed, and from the option's record the premium path: the lowest premium so far and the 15% premium stop (log only, it sells nothing)
-  // The rule builder (30 October; Rules.BUILDER): "KEEP" when one of ULTROAN's surviving rules matches the call's facts (which ones), else "SKIP"; shadow
-  const builderCells = (t) => !t.builder ? `<td class="gate"></td><td class="why"></td>` : `<td class="gate ${t.builder === "SKIP" ? "skip" : "take"}">${t.builder}</td><td class="why">${t.builderWhy || ""}</td>`;
-  const esc = (v) => String(v).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-  const lcLive = (check) => Rules.LC.mode === "LIVE" && Rules.LC.liveChecks.includes(check);
-  function lcCells(t, r) {
-    if (!t.lc) return `<td class="gate"></td><td class="why"></td>`;
-    const notes = [];
-    if (t.lc === "SKIP") notes.push(t.paper && lcLive(t.lcCheck) ? "live: no order" : "shadow: order placed anyway");
-    if (t.lcAdvice) notes.push(`advice: ${t.lcAdvice}`);
-    if (t.lcOpenSame != null) notes.push(`${t.lcOpenSame} open the same way when placed`);
-    if (r && r.premium_low != null && r.premium_paid) notes.push(`lowest premium ${fmt.format(r.premium_low)} (${Math.round((r.premium_low / r.premium_paid - 1) * 100)}%)${r.premium_low_at ? " at " + r.premium_low_at.slice(11, 16) : ""}`);
-    if (r && r.stop15) notes.push(`premium stop 15% (log only): would have sold at ${r.stop15.at.slice(11, 16)} at ${fmt.format(r.stop15.premium)}`);
-    return `<td class="gate ${t.lc === "SKIP" ? "skip" : "take"}">${t.lc}</td><td class="why">${t.lcWhy || ""}${notes.length ? " · " + notes.join(" · ") : ""}</td>`;
-  }
-  // The Profit Lock (the owner's "Profit Lock Exit Rule" document, 24 October; Rules.LOCK, MAX in shadow mode): an extra exit, asked at
-  // every candle close after the call's own exits. The cell says where it stands: not armed yet (best profit under +20 index points),
-  // armed with its floor, or the candle it would have closed the call on, at what index points (best and floor then) and, from the
-  // server's record of the option, the premium at that moment in rupees for one lot beside the call's own result; the 35% Sell mark may
-  // have sold the call before it. Under it, the compared settings (STEADY, RUNNER), in shadow, for the shadow days' report
-  const pts1 = (x) => `${x > 0 ? "+" : x < 0 ? "−" : ""}${Math.abs(x).toFixed(1)}`, rupee = (x) => `₹ ${x > 0 ? "+" : x < 0 ? "−" : ""}${fmt.format(Math.abs(x))}`;
-  function lockCell(t, r) {
-    const lk = t.lock;
-    if (!lk) return `<td class="why lock">${plHere() && !longCandles() && t.entry != null && t.exit != null && t.exitTime === t.entryTime ? "not asked: the call ended on the candle it fired on" : ""}</td>`;
-    const live = Rules.LOCK.mode === "LIVE", parts = [], mine = r && r.lock ? r.lock : {}, lot = lotOf();
-    const rupeesAt = (prem) => r && r.premium_paid != null && prem != null ? Math.round((lot ? (prem - r.premium_paid) * lot : prem - r.premium_paid) * 100) / 100 : null;
-    if (lk.at != null) {
-      const said = mine[Rules.LOCK.name], rs = said ? rupeesAt(said.premium) : null;
-      parts.push(`<b class="said">${live ? "Closed by the lock" : "Would exit"}</b> at the ${callTime(lk.at)} candle's close, ${fmt.format(lk.price)}: ${pts1(lk.points)} points (best ${pts1(lk.peak)}, floor ${pts1(lk.floor)})`);
-      if (said && said.from === "sold") parts.push("the 35% Sell mark sold the call before it");
-      else if (said && said.from === "none") parts.push("premium then: the option had no trade");
-      else if (rs != null) parts.push(`premium then ${fmt.format(said.premium)}: ${rupee(rs)}${lot ? "" : " per unit"}`);
-      else if (r) parts.push("premium then: not noted yet");
-      if (!live) parts.push(t.exit != null ? `shadow: the call's own exit followed, ${pts1(t.points)} points` : "shadow: no order, the call goes on");
-    } else if (lk.floor != null) parts.push(`<b>Armed</b>: best ${pts1(lk.peak)} points, floor ${pts1(lk.floor)}${t.exit != null ? " · the call's own exit came first" : ""}`);
-    else parts.push(`Not armed: best ${pts1(lk.peak)} points (arms at ${pts1(Rules.LOCK.armPts)})`);
-    const also = Object.entries(t.lockAlso || {}).map(([n, a]) => a ? `${n} ${callTime(a.at)} ${pts1(a.points)}${mine[n] && rupeesAt(mine[n].premium) != null ? ` (${rupee(rupeesAt(mine[n].premium))})` : ""}` : `${n} no exit`);
-    return `<td class="why lock">${parts.join(" · ")}${also.length ? `<small>${also.join(" · ")}</small>` : ""}</td>`;
-  }
-  // The Profit Lock's fields for the day's calls CSV, as the server's watcher writes them (main.py lock_fields)
-  function lockFields(t, r) {
-    const lk = t.lock, mine = r && r.lock ? r.lock : {};
-    if (!lk) return { lock: "", lock_at: null, lock_points: null, lock_peak: null, lock_floor: null, lock_premium: null, lock_from: "", lock_also: {} };
-    const main = mine[Rules.LOCK.name] || {}, also = {};
-    for (const [n, a] of Object.entries(t.lockAlso || {})) if (a) also[n] = { at: a.at, points: a.points, premium: mine[n] ? mine[n].premium ?? null : null };
-    return { lock: `${Rules.LOCK.name} ${Rules.LOCK.mode}`, lock_at: lk.at, lock_points: lk.points, lock_peak: lk.peak, lock_floor: lk.floor, lock_premium: main.premium ?? null, lock_from: main.from || "", lock_also: also };
-  }
-  const cancelledCells = (t) => `<td class="when">${callTime(t.signalTime)}</td><td class="call">Buy ${t.side}</td><td>${signalWord(t)} ${pctOf(t)} · ${fmt.format(t.level)}</td>`
-    + `<td class="entry">never fired</td><td>—</td><td class="opt">—</td><td class="opt">—</td><td class="cand">Cancelled</td><td class="why">${callTime(t.cancelTime)} candle closed back across ${pctOf(t)}</td>`
-    + gateCells({ ...t, paper: false }).replace(" · shadow: order placed anyway", "") + lcCells({ ...t, paper: false }, null).replace(" · shadow: order placed anyway", "") + `<td class="why lock"></td>`;
   // The owner's words (12 October): "On the line" for a held signal; a crossed one says which way, "Crossed above" (Buy CE) or
   // "Crossed below" (Buy PE) the Fibonacci level
   const signalWord = (t) => t.kind === "held" ? "On the line" : t.side === "CE" ? "Crossed above" : "Crossed below";
@@ -1243,214 +1096,13 @@
   // SENSEX (8 October): its options trade on BSE in 100-point strikes; the server has no SENSEX option chain yet, so on
   // its page the strike always comes from this rule and there is no expiry and no premium.
   const STRIKE_STEP = { "NIFTY 50": 50, "NIFTY BANK": 100, "SENSEX": 100 };
-  function strikeOf(t, r) {
-    if (r) return Math.round(r.strike);
+  function strikeOf(t) {
     const step = STRIKE_STEP[name];
     if (!step || t.entry == null) return null;
     const k = t.entry / step, on = Number.isInteger(k);  // exactly on a strike: the next one below (CE) or above (PE), as the server does
     return (t.side === "CE" ? (on ? k - 1 : Math.floor(k)) : (on ? k + 1 : Math.ceil(k))) * step;
   }
 
-  // "Call Entry": the strike number of the contract bought (the owner's word: the same number as in the call); the index
-  // price the call entered at only where there is no strike
-  function entryCell(t, strike) {
-    if (t.entry == null) return `<td class="entry wait">buy at next open</td>`;
-    return `<td class="entry">${strike != null ? strike : fmt.format(t.entry)}</td>`;
-  }
-
-  // "Call Target": the next level in the call's direction, and how the call ended once it has, in the owner's plain words
-  // (8 October night: buy, hold, continue, sell). A held break is not sold at its target: once the price has gone past it,
-  // the call continues; the note says what sells it, and once sold, what did
-  // A closed call reads the same whatever closed it (the owner, 9 October: "if both the trades are closed then why the
-  // message format is different. it should be same"): Call Target "sold at <time>", Premium "paid -> at sale",
-  // Candle status "SOLD" with the reason under it, green for a gain and red for a loss: the premium's, the way the Premium
-  // column reads it, when the option is known (the owner, 12 October: NIFTY 50's 9:40 Buy CE read green for +1.13 index
-  // points while its premium went 113.15 -> 90.85), the index points otherwise
-  const gainOf = (t, r) => r && r.premium_paid > 0 && r.premium_now != null ? r.premium_now - r.premium_paid : t.points;
-  const closedTone = (t, r) => { const g = gainOf(t, r); return g > 0 ? "up" : g < 0 ? "down" : ""; };
-  // Every reason that names a line gives its percentage too, the way the Signal column does, and a sale by the premium rule
-  // gives the real fall (the owner, 12 October: "here in the box, also mention the percentage"; "35% is just an example").
-  // A sale at a candle's close names that candle and its close (the owner, 13 October: NIFTY 50's 10:30 Buy PE read "a candle
-  // closed above 61.8%", taken for the 10:30 candle, which closed below it; the candle was the 10:45 one, closed at 22,524.25)
-  const lineLabel = (price) => { const l = (lastLevels.levels || []).find(x => x.price === price); return (l ? Rules.levelName(l.ratio, l.signed) + " · " : "") + fmt.format(price); };  // a line by its price: "-38.2% · 23,013.52"
-  function soldReason(t, r) {
-    const way = t.side === "PE" ? "above" : "below", line = `${pctOf(t)} · ${fmt.format(t.level)}`, target = targetPct(t);
-    const closed = `the ${callTime(t.exitTime)} candle closed at ${fmt.format(t.exit)},`;
-    return t.how === "target" ? (target ? `target hit at ${target} · ${fmt.format(t.target)}` : "target hit") : t.how === "day end" ? "day end"
-      : t.how === "sold" ? (r ? `premium dropped ${-premiumChange(r)}%` : "premium fell 35% of what was paid")
-      : t.how === "back" ? `${closed} ${way} ${line}` : t.how === "retouch" ? `price came back to ${fmt.format(t.c1Open)}, ${way} ${pctOf(t)}`
-      : t.how === "trail" ? `${closed} ${way} ${stopName(t)}`
-      : t.how === "early" ? `3 minutes ${way} ${fmt.format(t.earlyFrom)}, the close before, and crossed ${way} ${lineLabel(t.earlyLine)}`  // the owner's early exit (19 October)
-      : t.how === "candle" ? `${closed} back across ${line}`
-      : t.how === "lock" && t.lock ? `profit lock: ${closed} the call gave back to ${pts1(t.lock.points)} points from a best of ${pts1(t.lock.peak)}` : t.how;  // the Profit Lock live (24 October)
-  }
-  // The target's line: a target follows the lines ("today so far" levels move with each new high or low), so it is looked up
-  // on the lines as they stood at the candle that sold the call; null when no line sits at that price
-  function targetPct(t) {
-    const bars = sessionBars(), i = bars.findIndex(b => b.time === t.exitTime);
-    const lines = linesOfCandle(bars, i);
-    const at = (lines || []).find(l => Math.abs(l.price - t.target) < 0.006);
-    return at ? lineName(at.ratio) : null;
-  }
-  // Rule 2's stop by its line, the way the owner's specification writes it (section 7): "38.2% (24,380.00)"
-  const stopName = (t) => `${lineName(t.trail.stopRatio)} (${fmt.format(t.trail.stop)})`;
-  // A held break's target moves on with the price (the owner, 13 October: NIFTY 50's 9:30 Buy CE stood at 22,570 with its
-  // target still on 61.8%, 22,518.68: "candle is rising, it is in up direction, why still taget at lower level ?"). Once a
-  // candle has closed beyond a further line (Rule 2: t.trail.line, the line the stop moved for), the target shown is the next
-  // line beyond that one, on the lines as they stood at the candle that sold the call (an open call: as the chart draws them
-  // now); with no line beyond it, that line itself. Only the table moves it: a held break is not sold at its target, and the
-  // rule and the server keep the target the call was given
-  function movedTarget(t) {
-    if (!t.hold || !t.trail || t.trail.line == null) return null;
-    const bars = sessionBars(), i = t.exit != null ? bars.findIndex(b => b.time === t.exitTime) : -1;
-    const lines = linesOfCandle(bars, i), d = t.side === "CE" ? 1 : -1;
-    const ahead = (lines || []).filter(l => d * (l.price - t.trail.line) > 0.005);
-    const next = ahead.length ? ahead.reduce((a, b) => (d * (b.price - a.price) < 0 ? b : a)) : null;
-    return { passed: t.trail.ratio, next, price: next ? next.price : t.trail.line, lines: lines || [] };
-  }
-  const pctText = (ratio) => lineName(ratio);
-  // A call past the day's high or low (idea 24, 13 October) has no line beyond it to aim at until the lines move past its
-  // entry: its target reads "no line above" (a Buy PE: "no line below") instead of a price
-  const noLine = (t) => `no line ${t.side === "PE" ? "below" : "above"}`;
-  const targetPrice = (v, t) => v == null ? noLine(t) : fmt.format(v);
-  const newEdge = (t) => `new ${t.side === "PE" ? "low" : "high"} of the day`;
-  function targetCell(t, r) {
-    const moved = movedTarget(t), shown = moved ? moved.price : t.target;
-    if (t.exit != null)
-      return `<td class="target">${targetPrice(shown, t)}<small class="${closedTone(t, r)}">sold at ${callTime(t.exitAt || t.exitTime)}</small></td>`;
-    if (t.hold && t.trail) {  // Rule 2: the stop has moved to a further line; the note always names the stop's line (section 7)
-      // the line passed was the day's high (low) and the price has gone on past it: no line beyond, the target shown is the day's
-      // high (low) itself (13 October, idea 24: it read "target 0.0% passed, next target 0.0%"); "Today so far" lines only, the
-      // previous day's top line is not today's high
-      // and on the previous close's lines once they are drawn again on the day's range (7 lines): their outer line is the day's high
-      // (low) too (the review of 15 October: "target +100.0% passed, next target +100.0%")
-      const edge = (judgedToday() || (state.move === "close" && moved.lines.length === 7)) && (!moved.next || moved.next.ratio === moved.passed);
-      const said = edge ? `day's ${t.side === "PE" ? "low" : "high"} · ${noLine(t)}`
-        : `target ${pctText(moved.passed)} passed, ${moved.next ? `next target ${pctText(moved.next.ratio)}` : "no line beyond it"}`;
-      return `<td class="target">${fmt.format(shown)}<small>${said} · sell if a candle closes ${t.side === "PE" ? "above" : "below"} ${stopName(t)}</small></td>`;
-    }
-    if (t.hold) {
-      const way = t.side === "PE" ? "above" : "below", line = fmt.format(t.level);
-      const past = t.entry != null && t.target != null && sessionBars().some(b => b.time >= t.entryTime && (t.exitTime == null || b.time <= t.exitTime) && (t.side === "CE" ? b.high >= t.target : b.low <= t.target));
-      const note = t.how === "early" ? `sold: 3 minutes ${way} the close before, and one level back crossed` : t.how === "back" ? `sold: a candle closed ${way} ${line}` : t.how === "retouch" ? `sold: price came back to ${fmt.format(t.c1Open)}`
-        : t.how === "day end" ? "sold at day end" : t.entry == null ? (t.target == null ? newEdge(t) : "")
-        : `${t.target == null ? `${newEdge(t)} · hold` : past ? "target passed, continue" : "hold"} · sell if a candle closes ${way} ${line}`;
-      return `<td class="target">${targetPrice(t.target, t)}${note ? `<small${t.exit != null && t.points > 0 ? ' class="up"' : ""}>${note}</small>` : ""}</td>`;
-    }
-    // an open bounce call says what to do and what sells it, as an open break call does (the owner, 12 October: on NIFTY 50
-    // the 11:05 and 11:15 Buy CE bounce calls showed only their target, a blank row beside the 9:30 PE's "continue" note)
-    const open = t.entry == null ? "" : `${t.aimed ? "next line · " : ""}hold · sell at the target or at the day end`;
-    const note = t.how === "target" ? `<small class="up">target hit, sold</small>` : t.how === "day end" ? "<small>sold at day end</small>"
-      : t.how === "candle" ? "<small>sold on SELL</small>" : open ? `<small>${open}</small>` : "";
-    return `<td class="target">${fmt.format(t.target)}${note}</td>`;
-  }
-
-  // The candle verdict (owner's ask, 7 October; Rules.readOf, LOGIC.md layer 3): CARRY or EXIT with its reason. On the
-  // table as "Candle status" (off it on 7 October evening, back on 8 October as the owner's exit signal); the page also
-  // sends it with every call it records (the server's watcher does the same with rule.read_of). It changes nothing
-  // about a call
-  function candleRead(t) {
-    const rd = Rules.readOf({ trade: t, bars: sessionBars(), seconds: SECONDS[state.interval], now: serverNow() });
-    return rd ? { say: rd.word, exitAt: rd.exitAt, why: rd.why } : null;
-  }
-  // "Candle status": one word for every open call, HOLD or SELL (the owner's plain words, 8 October night; CARRY and EXIT
-  // until then), with the reason in words under it; on a finished call, what the word was and when, so the owner can judge
-  // it against the result
-  // Since 18 October (the owner, on the Hypothetical Monday picture) the cell changes in place as the call goes: "Buy CE
-  // (Crossed above 0%)" when it fires, "Hold (Crossed above +23.6%)" once a candle has closed beyond a further line, naming the
-  // furthest one (Rule 2's line), "Can be bought parallelly" on a second call the same way while another is held ("it will be my
-  // decision to buy it or not"), and "Take Exit" with the reason at the end ("Sold wording can be replaced with Take Exit with reason")
-  // When the call ended (the owner, 19 October: "whenever exit is taken ... give the time as well or give the candle on which it
-  // is exited"): the exact time where there is one (the early exit's minute, a sale by the premium rule), else the candle it fell in
-  const exitWhen = (t) => t.exitAt || t.how === "sold" ? callTime(t.exitAt || t.exitTime) : `${callTime(t.exitTime)} candle`;
-  // "Candle status" holds the indicator alone and "Reason" what stood in brackets under it (the owner, 19 October: "candle status
-  // column should only have indicators like hold, take exit, buy ce/pe etc ... in the reason column all that status which are written
-  // in brackets should show"); an exit's reason starts with its time or candle (exitWhen) unless it names the candle itself
-  function statusParts(t, r) {
-    if (t.exit != null) {  // closed: the exit is the last word on the call, the same way for every reason
-      const why = soldReason(t, r);
-      return { tone: { up: "carry", down: "exit" }[closedTone(t, r)] || "", head: "Take Exit", why: /candle closed at/.test(why) ? why : `${exitWhen(t)} · ${why}` };
-    }
-    if (t.entry == null) return { tone: "", head: "—", why: "" };
-    const far = t.trail && t.trail.ratio != null ? pctText(t.trail.ratio) : pctOf(t);  // the furthest line a candle has closed beyond, else the signal's line
-    const what = t.kind === "held" && !t.hold ? `On the line ${pctOf(t)}` : `${t.side === "PE" ? "Crossed below" : "Crossed above"} ${far}`;
-    const head = t.trail ? "Hold" : t.parallel ? "Can be bought parallelly" : `Buy ${t.side}`;
-    const rd = !t.hold ? candleRead(t) : null, w = rd && rd.say === "exit" ? watchNow(t) : null;  // a bounce call: the candles' warning stays a warning (the owner, 9 October)
-    return { tone: w && w.watch ? "watch" : "carry", head, why: `${what}${t.parallel && t.trail ? " · parallel" : ""}${w && w.watch ? ` · watch: ${rd.why}` : ""}` };
-  }
-  const statusCell = (t, r) => { const p = statusParts(t, r); return `<td class="cand ${p.tone}">${p.head}</td>`; };
-  const reasonCell = (t, r) => `<td class="why">${statusParts(t, r).why}</td>`;
-  // "Total Profit/Loss" (the owner, 19 October: "profit/loss should in rupees based on the premium values"): the premium's move
-  // from paid to now (to the sale once the call has ended) for one market lot, the lot from the server's records answer (the OI
-  // chart's lot when that came first); per unit while the lot is not known yet. It moves with every premium tick (applyPremium)
-  const lotOf = () => state.lot || (typeof chain !== "undefined" && chain.data && chain.data.lot) || null;
-  function plCell(t, r) {
-    if (!r || r.premium_paid == null || r.premium_now == null) return `<td class="opt pl">—</td>`;
-    const lot = lotOf(), diff = r.premium_now - r.premium_paid, rupees = Math.round((lot ? diff * lot : diff) * 100) / 100;
-    const tone = rupees > 0 ? "up" : rupees < 0 ? "down" : "";
-    return `<td class="opt pl ${tone}">₹ ${rupees > 0 ? "+" : rupees < 0 ? "−" : ""}${fmt.format(Math.abs(rupees))}<small>${lot ? `1 lot of ${lot}` : "per unit"}${t.exit != null ? ", at sale" : ""}</small></td>`;
-  }
-  // WATCH, not SELL, on an open bounce call (the owner's choice of 9 October, "2"): a bounce call is sold only at its
-  // target, at the day end or by the 35% premium rule, so the candles' "sell" is a warning. It shows WATCH while the last
-  // closed candle is still on the wrong side of the call's line by a quarter of the gap to the target or more (the same
-  // measure as Rules.readOf), and goes back to HOLD when the price returns to the right side
-  function watchNow(t) {
-    const now = serverNow(), gap = Math.abs(t.target - t.level);
-    const done = sessionBars().filter(b => b.time > t.signalTime && endOf(b) <= now);
-    const last = done[done.length - 1];
-    if (!last || !gap) return { watch: true };
-    const went = t.side === "CE" ? t.level - last.close : last.close - t.level;  // back across the line, in points
-    const pct = lineName(t.ratio);
-    if (went >= 0.25 * gap) return { watch: true };
-    return { watch: false, why: went <= 0 ? `price is back ${t.side === "CE" ? "above" : "below"} the ${pct} level` : `price is near the ${pct} level again` };
-  }
-
-  // paid → now while the call is open; paid → at exit once it has ended, with the Sell mark (LOGIC.md, "Exit by premium"):
-  // SELL NOW while the premium sits below the mark, "sold at" once the server has marked it sold. A finished call with no
-  // record was never seen open by a page (no page open at its entry, so no premium could be recorded then): the cell says so.
-  // A record made late (the server restarting, the rule changed during the session) holds the price when it was made; the
-  // cell no longer says so (the owner, 9 October: "remove this message from every row and from future calls, not required").
-  // A finished call says in words what its premium did, with its real fall or rise, and a sale by the premium rule says why
-  // (the owner, 12 October: "mention that price dropped to 35% hence sold"; "35% is just an example")
-  const premiumChange = (r) => Math.round((r.premium_now - r.premium_paid) / r.premium_paid * 100);
-  function premiumCell(t, r) {
-    if (!r) return `<td class="opt prem">${t.exit != null ? "<small>not seen at entry</small>" : "—"}</td>`;
-    const change = premiumChange(r);
-    if (t.exit != null) {
-      const words = change < 0 ? `price dropped ${-change}%` : change > 0 ? `price rose ${change}%` : "price did not change";
-      return `<td class="opt prem">${fmt.format(r.premium_paid)} → ${fmt.format(r.premium_now)}<small class="said ${t.how === "sold" ? "sell" : change > 0 ? "up" : change < 0 ? "down" : ""}">${words}${t.how === "sold" ? ", hence sold" : " at sale"}</small></td>`;
-    }
-    const mark = r.premium_now <= r.sell_below ? ` <small class="sell">SELL NOW</small>` : "";
-    return `<td class="opt prem">${fmt.format(r.premium_paid)} → ${fmt.format(r.premium_now)} <small class="${change > 0 ? "up" : change < 0 ? "down" : ""}">(${change >= 0 ? "+" : ""}${change}%)</small>${mark}</td>`;
-  }
-
-  // ---- the option behind each call: recorded by the server from Dhan (see LOGIC.md, "Exit by premium")
-  // The page tells the server when a call enters (the contract and the premium paid are recorded then)
-  // and when it ends; the server reads the premium now and keeps the Sell mark.
-  let optionRecords = {};          // call key -> the server's record
-  let lastRecordsJson = "";
-  const registered = new Set(), endedSent = new Set();
-  let syncing = false;
-  const callKey = (t) => `${name}|${state.interval}|${t.signalTime}|${t.side}|${state.move}`;  // one candle, one call: the index, the time frame, the signal
-  // candle, the side and the levels mode name it (the index too: NIFTY 50 and NIFTY BANK give calls at the same candle, and the server keeps every record in one place). The level's price is left out (7 October: "today so far" levels moved a few points across a restart, so the same
-  // call got a second record); the levels mode is in, because the same candle and side under "previous day" and "today so far" levels are two
-  // calls with two targets, and the record's end and Sell mark belong to one of them (the server's watcher works in its own setting)
-  const expiryLabel = (d) => new Date(d + "T00:00:00Z").toLocaleDateString("en-IN", { day: "2-digit", month: "short", timeZone: "UTC" });
-
-  // A premium from Dhan's feed (or the once-a-second poll) for one call: the row's premium cell changes in place, tick by
-  // tick, the way the index price does (see main.py push_premium)
-  function applyPremium(p) {
-    const r = optionRecords[p.key];
-    if (!r) return;  // the record arrives with the next refresh; the premium comes again with the next tick
-    Object.assign(r, p);
-    const tr = document.querySelector(`#paper tr[data-key="${CSS.escape(p.key)}"]`);
-    const t = lastPaper.trades.find(x => callKey(x) === p.key);
-    if (!tr || !t) return;
-    const fresh = document.createElement("tr");
-    fresh.innerHTML = premiumCell(t, r) + plCell(t, r);
-    tr.querySelector("td.prem").replaceWith(fresh.children[0]);
-    tr.querySelector("td.pl").replaceWith(fresh.children[0]);  // the profit or loss in rupees moves with the premium
-  }
 
   // The (E) mark (19 November, the owner: "for the expiry of any index, please mark as (E) in front of every index"): an index whose
   // options expire today is written "(E) NIFTY 50" wherever its name stands. The server says which (/expiry-today, from Dhan's
@@ -1481,41 +1133,6 @@
     if (!problems.length) return;
     el.hidden = false;
     el.textContent = problems.join(" ");
-  }
-
-  async function syncOptions(trades) {
-    if (syncing || state.feed !== "dhan") return;
-    syncing = true;
-    try {
-      const post = (path, body) => fetch(path, { method: "POST", headers: { "Content-Type": "application/json", ...withTab().headers }, body: JSON.stringify(body) });
-      for (const t of trades) {
-        const key = callKey(t);
-        if (t.paper) continue;  // a call the Call Gate held (mode LIVE): followed on paper, no option, no order
-        if (t.how === "open" && !registered.has(key) && !optionRecords[key]) {
-          registered.add(key);
-          const r = await post(`/options/${encodeURIComponent(name)}/calls`, { key, side: t.side, index_at_entry: t.entry });
-          if (r.status === 401) { location.href = "/login"; return; }
-          if (!r.ok) registered.delete(key);  // try again next time
-        }
-        if (t.exit != null && optionRecords[key] && !optionRecords[key].ended && !endedSent.has(key)) {
-          endedSent.add(key);
-          await post(`/options/${encodeURIComponent(name)}/calls/ended`, { key, how: t.how });
-        }
-      }
-      const r = await fetch(`/options/${encodeURIComponent(name)}`, withTab());
-      if (r.status === 401) { location.href = "/login"; return; }
-      if (!r.ok) return;
-      const data = await r.json();
-      const json = JSON.stringify(data);
-      state.optionStatus = data.status || "";
-      if (data.lot) state.lot = data.lot;  // the market lot, for the profit or loss in rupees (19 October)
-      optionRecords = Object.fromEntries((data.records || []).map(rec => [rec.key, rec]));
-      if (json !== lastRecordsJson) { lastRecordsJson = json; drawLevels(); }  // the rows show the premiums
-    } catch (err) {
-      // the next refresh tries again
-    } finally {
-      syncing = false;
-    }
   }
 
   // Calls with Signals open (21 October, the owner: the chart "should be plain without any fib levels and without any rules on it ...
@@ -1870,7 +1487,6 @@
     ws.onmessage = event => {
       const data = JSON.parse(event.data); if (newDeploy(data.commit)) return; if (data.page) PAGE = data.page;
       if (data.tick) { applyTick(data.tick); if (Date.now() - wsOpenedAt > 1500) kickWait = KICK_FIRST; }  // not the one price the server sends on connecting: the stream itself
-      if (data.premium) applyPremium(data.premium);
     };
     ws.onclose = () => {
       if (parked || ws !== liveWs) return;  // closed by the page on leaving, or already replaced: nothing to reconnect
