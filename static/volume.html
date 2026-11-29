@@ -1455,8 +1455,20 @@
     if (!pe) { el.hidden = true; return; }
     const wr = $("wrap").getBoundingClientRect(), pr = pe.getBoundingClientRect();
     el.style.top = Math.round(pr.top - wr.top + 4) + "px"; el.style.left = Math.round(pr.left - wr.left + 8) + "px";
+    watchImpPane(pe);
   }
   addEventListener("resize", () => requestAnimationFrame(placeImpStatus));
+  // the status line follows its pane (29 November, the owner: "yes fix it"): it stayed where it was when the chart's room changed
+  // without the window changing (the note under the chart pressed open, a pane added or taken off), 15 px below the pane's top.
+  // Now the chart's box and the Impulse pane's own box are watched, and the line is placed again once the chart has laid itself out
+  const impWatch = typeof ResizeObserver === "function" ? new ResizeObserver(() => requestAnimationFrame(placeImpStatus)) : null;
+  let impWatched = null;
+  function watchImpPane(pe) {
+    if (!impWatch || pe === impWatched) return;
+    if (impWatched) impWatch.unobserve(impWatched);
+    impWatched = pe; impWatch.observe(pe);
+  }
+  if (impWatch) impWatch.observe($("chart"));
 
   // the settings box, laid out as the indicator's own (the owner's screenshots of its Style tab)
   const IMP_TIMES = [["ticks", "Ticks"], ["seconds", "Seconds"], ["minutes", "Minutes"], ["hours", "Hours"], ["days", "Days"], ["weeks", "Weeks"], ["months", "Months"], ["ranges", "Ranges"]];
