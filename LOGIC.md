@@ -938,6 +938,8 @@ Yahoo's delayed prices then).
 this, at what size, and with what daily limit. The score line over many days is
 the evidence for that choice.
 
+> **REMOVED on 30 November 2026** (the owner, with the Trade Plan capsule marked: "remove this page", then "remove it completely"). The capsule, its box, its two columns, its signal box and its marks on the chart are gone from the page; `PLAN`, `planStep` and `planSummary` are gone from `static/rules.js`, `PLAN` and `plan_step` from `rule.py`, and the server marks no call. The calls themselves were never changed by the plan (it was a mark only), so every call is as before. The calls CSV keeps its `plan` and `plan_reason` columns, always empty, so the file's columns stay where every reader expects them. What follows is kept as the record of what it was.
+
 11. **The Trade Plan** (29 October, the owner: "I am expecting you to build this very
    quickly but real thoroughly"; `static/rules.js` PLAN, planStep, planSummary;
    `rule.py` PLAN, plan_step). The one rule of the owner's own settings that passed
@@ -1174,6 +1176,8 @@ leaving out the 23.6% level (a gain on NIFTY BANK only, to watch).
 
 The lab (`lab/replay.js`) replays every idea over the saved days and is the
 record of what was tested.
+
+> **REMOVED on 30 November 2026** with the rest of the Trade Plan (see the note at point 11). Kept as the record.
 
 **The Trade Plan from 15 November** (the owner: "Yes and whatever the changes you have done on paper calls page,
 revoke those changes and apply the same once on the Trade plan page including the message pop up at the top").

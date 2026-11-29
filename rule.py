@@ -635,13 +635,8 @@ LOCK_PRESETS["RUNNER"] = {**LOCK_PRESETS["STEADY"], "minTrailPts": 16}
 LOCK_PRESETS["OFF"] = {**LOCK_PRESETS["MAX"], "armPts": None}
 LOCK = {"mode": "SHADOW", "name": "MAX", **LOCK_PRESETS["MAX"], "compare": ["STEADY", "RUNNER"], "indices": ["NIFTY 50"]}
 
-# The Trade Plan (static/rules.js PLAN, 29 October): on NIFTY 50, the first 3 calls that fired at or after 12:00 and before 15:00, "TAKE"
-# (call 1, 2 or 3 of 3); every other call that fired "SKIP" and why; mode SHADOW: a mark only, every call keeps its row and its order
-# 15 November, the owner's yes: the plan's rule is now the rule builder's "green + after 12:00" (a call fired at or after 12:00 whose
-# signal candle is a clear green candle is "TAKE"; no limit, no end time). PLAN_FIRST3 is the first plan, stopped after 8 forward days
-PLAN_FIRST3 = {"mode": "SHADOW", "name": "afternoon 3", "indices": ["NIFTY 50"], "from": "12:00", "to": "15:00", "maxCalls": 3}
-PLAN = {"mode": "SHADOW", "name": "green after 12:00", "label": "green + after 12:00", "indices": ["NIFTY 50"], "from": "12:00",
-        "facts": [["candle", "green"], ["afterNoon", "after 12:00"]]}
+# The Trade Plan (PLAN, PLAN_FIRST3, plan_step) stood here from 29 October to 30 November 2026: a "TAKE" or "SKIP" mark on every call that fired
+# on NIFTY 50, mode SHADOW (a mark only). Removed at the owner's word (30 November: "remove it completely"), as in static/rules.js.
 # The rule builder (static/rules.js BUILDER, 30 October): the evening builder's survivors, each a list of facts a call must match; mode
 # SHADOW: a mark "KEEP" (which rules) or "SKIP" on every call that fired
 BUILDER = {"mode": "SHADOW", "indices": ["NIFTY 50"], "medianAtr": 20.82269926267992, "rules": [
@@ -726,45 +721,6 @@ def ist_hm(t: float) -> str:
     return f"{s // 3600:02d}:{s % 3600 // 60:02d}"
 
 
-def plan_step(trades: list, p: dict = PLAN, bars: list | None = None, prev_close=None, atr_seed=None) -> int:
-    """The plan's mark on every call that fired (static/rules.js planStep): by the moment fired, the earliest first."""
-    taken = 0
-    fired = sorted((t for t in trades if t.get("entryTime") is not None and t.get("how") != "cancelled"), key=lambda t: (t["entryTime"], t["signalTime"], t["side"]))
-    if p.get("facts"):  # the rule builder's rule as the plan (15 November): TAKE when every fact of the call matches
-        if not bars:
-            return 0
-        atrs = atr_path(bars, atr_seed)
-        for n, t in enumerate(fired):
-            f = call_facts(t, fired, n, bars, atrs, prev_close, atr_seed, BUILDER["medianAtr"])
-            if f is None:
-                continue
-            when = ist_hm(t["entryTime"])
-            miss = next(((k, v) for k, v in p["facts"] if f.get(k) != v), None)
-            if miss is None:
-                taken += 1
-                t["plan"], t["planWhy"] = "TAKE", f"call {taken}: {p['label']}"
-            elif when < p["from"]:
-                t["plan"], t["planWhy"] = "SKIP", f"fired at {when}, before {p['from']}"
-            elif miss[0] == "candle":
-                t["plan"], t["planWhy"] = "SKIP", f"the signal candle is {f['candle']}, not {miss[1]}"
-            else:
-                t["plan"], t["planWhy"] = "SKIP", f"{miss[0]} is {f.get(miss[0])}, not {miss[1]}"
-        return taken
-    for t in fired:
-        when = ist_hm(t["entryTime"])
-        if when < p["from"]:
-            t["plan"], t["planWhy"] = "SKIP", f"fired at {when}, before {p['from']}"
-        elif when >= p["to"]:
-            t["plan"], t["planWhy"] = "SKIP", f"fired at {when}, after {p['to']}"
-        elif taken >= p["maxCalls"]:
-            t["plan"], t["planWhy"] = "SKIP", f"the {p['maxCalls']} calls are taken"
-        else:
-            taken += 1
-            t["plan"], t["planWhy"] = "TAKE", f"call {taken} of {p['maxCalls']}"
-    return taken
-
-
-
 def lock_floor(peak: float, g: dict):
     """The floor in index points of profit; None while the lock is not armed (static/rules.js lockFloor)."""
     if g["armPts"] is None or peak < g["armPts"]:
@@ -811,7 +767,7 @@ TRAIL = {"lines": "all", "buffer": "none", "place": "at"}  # Rule 2 as the index
 
 def paper_trades(bars: list, levels_at, now: float, seconds: int, day_candles: bool, signal: str, ideas: dict | None = None, targets_at=None,
                  hold_breaks: bool = False, trail: dict | None = None, given: dict | None = None, new_high_low: bool = False, prev_close=None,
-                 minutes: list | None = None, gate: dict | None = GATE, atr_seed=None, loss_cutter: dict | None = LC, profit_lock: dict | None = LOCK, trade_plan: dict | None = PLAN,
+                 minutes: list | None = None, gate: dict | None = GATE, atr_seed=None, loss_cutter: dict | None = LC, profit_lock: dict | None = LOCK,
                  builder: dict | None = BUILDER) -> dict:
     """The paper calls (see static/rules.js paperTrades). Since 18 October a call fires when a later candle's price goes past the
     signal candle's high (CE) or low (PE) and enters there, or at the candle's open when it opened past it; any later candle may
@@ -1229,8 +1185,6 @@ def paper_trades(bars: list, levels_at, now: float, seconds: int, day_candles: b
                 end(t, last["close"], last, "day end")
             else:
                 t["points"], t["last"] = gain(t, last["close"]), last["close"]
-    if trade_plan:
-        plan_step(trades, trade_plan, bars, prev_close, atr_seed)  # the Trade Plan's mark on every call that fired (29 October)
     if builder:
         builder_step(trades, bars, prev_close, atr_seed, builder)  # the rule builder's mark on every call that fired (30 October)
     return {"trades": trades, "closed": len(closed), "cancelled": cancelled, "zonesFound": zone["found"], "lcZonesFound": lc_zone["found"], "lcZonesEnded": lc_zone["ended"]}
@@ -1239,7 +1193,7 @@ def paper_trades(bars: list, levels_at, now: float, seconds: int, day_candles: b
 
 def replay_day(bars: list, move: str, previous, seconds: int, signal: str, ideas: dict | None = None, trail: dict | None = TRAIL,
                new_high_low: bool = False, minutes: list | None = None, gate: dict | None = GATE, atr_seed=None, loss_cutter: dict | None = LC,
-               profit_lock: dict | None = LOCK, trade_plan: dict | None = PLAN, builder: dict | None = BUILDER) -> dict:
+               profit_lock: dict | None = LOCK, builder: dict | None = BUILDER) -> dict:
     """A finished day replayed, as the Study page and the research engine do it; Rule 2 as the index page runs it unless another
     setting is given (None: Rule 1 alone); idea 24 when asked for, on "today so far" lines only. The first candle is judged from
     the previous day's close (18 October)."""
@@ -1250,7 +1204,7 @@ def replay_day(bars: list, move: str, previous, seconds: int, signal: str, ideas
         return {"trades": [], "closed": 0}
     levels_at = (lambda i: fixed) if move == "prev" else from_close if move == "close" else today_levels_at(bars)
     return paper_trades(bars, levels_at, INF, seconds, False, signal, ideas, None if own else today_lines_at(bars), True, trail, None,
-                        not own and bool(new_high_low), previous.get("close") if own and previous else None, minutes or None, gate, atr_seed, loss_cutter, profit_lock, trade_plan, builder)
+                        not own and bool(new_high_low), previous.get("close") if own and previous else None, minutes or None, gate, atr_seed, loss_cutter, profit_lock, builder)
 
 
 IDEAS = {"P1": {"closeAt": 15 * 3600}, "P2": {"noNewAfter": 14 * 3600}, "P3": {"minDepth": 0.25}, "P4": {"exitBack": 0.25}, "P5": {"carryOn": 0.25},
