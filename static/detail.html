@@ -9,6 +9,7 @@
 <script src="/static/rules.js"></script>
 <script src="/static/newrule.js"></script>
 <script src="/static/morepat.js"></script>  <!-- the 14 more patterns of the "More Chart Patterns and Rules" document, rules of Calls with Signals like the other 11 (30 October) -->
+<script>try { document.documentElement.dataset.theme = localStorage.getItem("homeTheme") === "dark" ? "dark" : "light"; } catch (e) { document.documentElement.dataset.theme = "light"; }</script>  <!-- white, or dark where it was chosen on this device (30 November); set before the page and the chart are drawn -->
 <style>
   :root {
     color-scheme: light;
@@ -356,17 +357,71 @@
   @media (max-width: 600px) { #chart { height: 300px; } h1 { font-size: 22px; } #last { font-size: 19px; } }
 
   footer { margin-top: 24px; font-size: 12px; color: var(--muted); }
+  /* THE NEW LOOK OF THE INDEX PAGE (30 November, the owner, with this page reached from the home page's Open chart: "now I want to cosmetize this
+     page", then, from pictures: "white with the dark switch, build it"). The home page's look: white first, the moon button turns it dark
+     (the choice kept on the device in "homeTheme", the home page's own key, so both pages agree). ONLY THE LOOK: no rule, level, call, request
+     or drawing changes; the chart is given its colours when the page loads, so the switch loads the page again. Colours are said twice,
+     once for white, once for dark; the candles, the price line and the VWAP keep the colours they had. */
+  :root {
+    color-scheme: light;
+    --page: #ffffff; --surface: #ffffff; --border: rgba(14, 16, 22, 0.10); --border-2: rgba(14, 16, 22, 0.20); --grid: #eceef3;
+    --ink: #0e1016; --ink-2: #4a4f5e; --muted: #6b7080; --up: #0a8f4a; --down: #d92d4b;
+    --up-bg: #e3f6ec; --down-bg: #fdecef; --chip: rgba(14, 16, 22, 0.06);
+    --shadow: 0 1px 2px rgba(14, 16, 22, 0.04), 0 12px 32px -18px rgba(14, 16, 22, 0.22);
+    --glow-1: rgba(99, 102, 241, 0.16); --glow-2: rgba(236, 72, 153, 0.12);
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --page: #07080c; --surface: #15171d; --border: rgba(255, 255, 255, 0.12); --border-2: rgba(255, 255, 255, 0.24); --grid: #23262d;
+    --ink: #f3f4f8; --ink-2: #c9cce0; --muted: #9aa0b5; --up: #34d399; --down: #fb7185;
+    --up-bg: rgba(52, 211, 153, 0.14); --down-bg: rgba(251, 113, 133, 0.14); --chip: rgba(255, 255, 255, 0.08);
+    --shadow: none;
+    --glow-1: rgba(99, 102, 241, 0.35); --glow-2: rgba(236, 72, 153, 0.22);
+  }
+  body { background-color: var(--page); background-image: radial-gradient(900px 480px at 10% -12%, var(--glow-1), transparent 60%), radial-gradient(800px 460px at 96% -4%, var(--glow-2), transparent 60%); background-repeat: no-repeat; font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 1180px; padding: 22px 22px 40px; }
+  .top { align-items: center; gap: 8px 12px; padding-bottom: 14px; border-bottom: 1px solid var(--border); }
+  .top .logo { width: 36px; height: 36px; border-radius: 11px; background: linear-gradient(135deg, #6366f1, #ec4899); display: grid; place-items: center; box-shadow: 0 6px 20px rgba(99, 102, 241, 0.4); flex: none; }
+  .top .brand { font-size: 20px; font-weight: 700; letter-spacing: -0.01em; margin-right: 6px; }
+  #dashboard, #logout { padding: 7px 14px; font-size: 13px; border-color: var(--border-2); }
+  #dashboard::before { content: "\2190\00a0"; }
+  .top-right { flex-direction: row; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px; }
+  #status { order: -1; display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px; border-radius: 999px; background: var(--surface); border: 1px solid var(--border); font-size: 13px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+  #status::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--up); box-shadow: 0 0 0 3px var(--up-bg); flex: none; }
+  #status.error::before { background: var(--down); box-shadow: 0 0 0 3px var(--down-bg); }
+  #theme { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--surface); border: 1px solid var(--border); color: var(--ink-2); cursor: pointer; padding: 0; }
+  #theme:hover { border-color: var(--border-2); }
+  .hero { margin: 20px 0 16px; align-items: center; gap: 6px 14px; }
+  h1 { font-size: 30px; letter-spacing: -0.02em; }
+  #last { font-size: 30px; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+  #delta { font-size: 14px; font-weight: 600; padding: 4px 10px; border-radius: 9px; background: var(--chip); font-variant-numeric: tabular-nums; }
+  #delta:empty { display: none; }
+  #delta.up { background: var(--up-bg); } #delta.down { background: var(--down-bg); }
+  #asof { font-size: 13px; }
+  .stat { border-radius: 16px; padding: 14px 16px; box-shadow: var(--shadow); }
+  .stat .gk { font-weight: 700; color: var(--ink); letter-spacing: 0.06em; }
+  .seg { border-radius: 11px; border-color: var(--border-2); } .seg button { padding: 7px 14px; }
+  select.pick { border-radius: 11px; border-color: var(--border-2); padding-top: 7px; padding-bottom: 7px; background-color: var(--surface); }
+  .chart-wrap { border-radius: 20px; padding: 12px; box-shadow: var(--shadow); }
+  .chart-wrap button { border-radius: 9px; }
+  .pill { padding: 8px 16px; font-size: 13.5px; border-color: var(--border-2); }
+  #paper th, #signals th, #chain th, #dblog th, #morelog th, #stratlog th { font-weight: 700; color: var(--ink); }
+  table { font-variant-numeric: tabular-nums; }
+  @media (max-width: 600px) { main { padding: 16px 14px 32px; } h1, #last { font-size: 24px; } .top .brand { font-size: 18px; } .stat { padding: 12px 11px; } .stat .figs { gap: 6px 9px; } }
 </style>
 </head>
 <body>
 <main>
   <div class="top">
+    <div class="logo" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16l5-5 4 4 7-8"/><path d="M15 7h5v5"/></svg></div>
+    <span class="brand">My-Trade</span>
     <a href="/" id="dashboard">Main Menu</a>
     <!-- The Index capsule (30 October) and the Volume Profile capsule beside the price (19 November) stood here until 29 November, the owner,
          with this page reached from the home page's Open chart: "from the second page remove the Index button and Volume profile button ... for
          all the 3 indices". The home page's cards open each index and its Volume Profile page; Main Menu leads back there. -->
     <span id="mode">SIMULATED DATA</span>
     <div class="top-right">  <!-- the Log out button, and the "Live · updated" line under it (the owner, 16 October) -->
+      <button id="theme" type="button" title="White or dark" aria-label="White or dark"></button>
       <button id="logout" type="button" hidden>Log out</button>
       <span id="status">Loading…</span>
     </div>
@@ -1976,6 +2031,15 @@
   setInterval(() => { if (state.minutesKey.startsWith("today|")) loadMinutes(); }, 60000);  // today's one-minute candles, once a minute (the ticks bring the newest meanwhile)
 
   // ---- controls
+  // White or dark (30 November): the home page's switch and its key. The chart takes its colours when the page loads, so a change loads the
+  // page again; the open capsule comes back (sessionStorage "panel"). Nothing else is read or written here.
+  (() => {
+    const b = document.getElementById("theme"), dark = document.documentElement.dataset.theme === "dark";
+    b.innerHTML = dark ? '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19"/></svg>'
+                       : '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>';
+    b.title = dark ? "Turn the page white" : "Turn the page dark";
+    b.addEventListener("click", () => { try { localStorage.setItem("homeTheme", dark ? "light" : "dark"); } catch (e) {} location.reload(); });
+  })();
   document.getElementById("logout").addEventListener("click", () => {
     fetch("/logout", { method: "POST" }).finally(() => location.href = "/login");
   });
