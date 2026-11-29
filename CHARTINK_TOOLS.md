@@ -341,29 +341,26 @@ The RSI set carries Chartink's suggested 30 and 70 lines as thresholds, switched
 - The server gives 1, 5, 15, 30 minute, day and week candles. The others are built in the page from the smallest of those that
   divides them, counted from 09:15 each session; month, quarter and year from the day candles.
 
-**Range presets** (candles and time frame):
+**Range presets** (changed 29 November, the owner: "I have selected 1M data but it is not showing on 5M time frame. If I sected 3M it
+automatically selects the time as 30M which is wrong"). On Chartink each preset also sets a time frame (1M = 275 candles of 30 minutes, 3M =
+396 of 60 minutes …); on AAA_V2 a preset now chooses only HOW FAR BACK the chart shows, on the time frame you chose, and the time frame stays.
 
-| Preset | Candles | Time frame |
-|---|---|---|
-| 1D | 375 | 1 minute |
-| 2D | 375 | 2 minutes |
-| 3D | 375 | 3 minutes |
-| 5D | 375 | 5 minutes |
-| 10D | 250 | 15 minutes |
-| 1M | 275 | 30 minutes |
-| 2M | 500 | 30 minutes |
-| 3M | 396 | 60 minutes |
-| 4M | 352 | 90 minutes |
-| 6M | 121 | Daily |
-| 9M | 198 | Daily |
-| 1Y | 252 | Daily |
-| 2Y | 504 | Daily |
-| 3Y | 156 | Weekly |
-| 5Y | 256 | Weekly |
-| 8Y | 96 | Monthly |
-| ALL | 5000 | Yearly |
+| Preset | Shows |
+|---|---|
+| 1D, 2D, 3D, 5D, 10D | the last 1, 2, 3, 5 or 10 sessions |
+| 1M, 2M, 3M, 4M, 6M, 9M | the last 1 to 9 months |
+| 1Y, 2Y, 3Y, 5Y, 8Y | the last 1 to 8 years |
+| ALL | all the history the server gives |
 
-Where Dhan's history is shorter, the chart shows what there is.
+- Choosing another time frame keeps the preset: the same period in other candles. Pressing the lit preset again lets it go.
+- With Timeframe sync on in a layout, a preset acts on every chart.
+- **How far back:** minute candles reach back 30 days (1 minute) or 90 days (5, 15, 30 minutes and the time frames built from them);
+  Daily and longer reach years back. When a preset asks for more than there is, the chart shows from the first candle and the note
+  under it says where the history starts.
+- The server: a page asking for more than 10 sessions of minute candles is served by `dhan.intraday_long` (one request of up to 90 days,
+  kept 30 minutes; the last 8 days come from the usual minute fetch every other page reads, which is unchanged). Refused by Dhan, the
+  last 8 days stand in. `python3 lab/check_intraday_long.py` (15 checks; it fails on the old code).
+- The chart can now zoom out far enough for a preset's months of minute candles (the zoom-out button stops at all of them, not at 1,000).
 
 **Layouts** (added 29 November, the owner: "add these three"):
 
@@ -380,7 +377,7 @@ Where Dhan's history is shorter, the chart shows what there is.
   |---|---|---|
   | Symbol | off | an index chosen on one chart is shown on all |
   | Timeframe | off | a time frame chosen on one chart is used by all |
-  | Mouse crosshair | on | the crosshair stands at the same time on every chart |
+  | Mouse crosshair | on | the crosshair stands at the same time on every chart, and each chart's legend and indicator values show that candle |
   | Zoom in/out | off | the charts show the same stretch of time |
 
 - **The first chart** shows the index page's index. Two charts of one index share its drawings.

@@ -680,6 +680,31 @@ def intraday(name: str, minutes: int, days_back: int = 8) -> list:
     return cached(("intraday", name, minutes, days_back), 10, lambda: _intraday(name, minutes, days_back))
 
 
+# The longer views on minute candles (29 November, AAA_V2's range presets, the owner: "I have selected 1M data but it is not showing on 5M
+# time frame"): intraday() reaches 16 days back at most. Dhan gives at most 90 days of minute candles in one request; 1-minute candles are
+# kept to 30 days (about 8,000 candles), the others to 90. Only a page asking for more than 10 sessions of minute candles comes here.
+LONG_INTRADAY_DAYS = {1: 30}  # calendar days back by candle size (minutes); any other size: LONG_INTRADAY_MAX
+LONG_INTRADAY_MAX = 90
+LONG_INTRADAY_SECONDS = 1800  # the old part is asked of Dhan at most every 30 minutes
+
+
+def intraday_long(name: str, minutes: int, days_back: int) -> list:
+    """Minute candles further back than intraday() gives, oldest first: the old part from one request kept for 30 minutes, the last
+    8 days from intraday() (refreshed every 10 s, shared with the other pages). When Dhan refuses the long request, the last 8 days alone."""
+    days_back = min(days_back, LONG_INTRADAY_DAYS.get(minutes, LONG_INTRADAY_MAX))
+    if minutes == 30:
+        return fold(intraday_long(name, 15, days_back), 1800)  # as intraday(): two 15-minute candles make one, from 9:15
+    recent = intraday(name, minutes, 8)
+    try:
+        old = cached(("intraday_long", name, minutes, days_back), LONG_INTRADAY_SECONDS,
+                     lambda: [b for b in _chart("/charts/intraday", name, {"interval": str(minutes)}, days_back) if in_session(b)])
+    except DhanError as exc:
+        log.warning("Dhan's longer minute candles for %s refused, the last 8 days stand in: %s", name, exc.message)
+        return recent
+    cut = recent[0]["time"] if recent else float("inf")
+    return [b for b in old if b["time"] < cut] + recent
+
+
 def _intraday(name: str, minutes: int, days_back: int) -> list:
     problem = _intraday_problem.get(name)
     if not (problem and time.time() - problem["at"] < 60):  # a refusal is remembered for a minute: no flood of refused requests
@@ -842,7 +867,11 @@ def fetch_detail(name: str, range_key: str, interval_key: str, intervals: dict, 
     shares Dhan's one-a-second allowance with the price poll."""
     seconds = intervals[interval_key]["bar_seconds"]
     minutes = 5 if seconds >= 86400 else seconds // 60  # day candles come from the daily list; 5-minute candles fill in today
-    all_candles = intraday(name, minutes, 16 if ranges[range_key]["days"] > 5 else 8)  # two weeks of days for the "2w" range (15 October)
+    span = ranges[range_key]["days"]
+    if seconds < 86400 and span > 10:  # a longer view on minute candles (29 November, AAA_V2's range presets): up to 90 days back
+        all_candles = intraday_long(name, minutes, int(span * 1.45) + 5)
+    else:
+        all_candles = intraday(name, minutes, 16 if span > 5 else 8)  # two weeks of days for the "2w" range (15 October)
     today = today_ist()
     bar_date = lambda bar: datetime.fromtimestamp(bar["time"], IST).date()
     sessions = sorted({bar_date(b) for b in all_candles})

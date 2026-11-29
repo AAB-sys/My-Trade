@@ -650,6 +650,10 @@ branch from `main`.
   drawing layer per pane, `syncPanes` after each build of the indicators).
   The zoom preview column was then taken off ("remove the red box area, i dont need it": `ZOOM_PREVIEW = false`, code kept), and the AAA_V2
   frame fits the window (`fitAaa2` in detail.html: from its top edge to the window's bottom), so the time axis is in view without scrolling.
+  The range presets choose only how far back the chart shows, on the time frame chosen (the owner: "If I sected 3M it automatically selects the
+  time as 30M which is wrong"; `PRESETS`, `setPreset`, `applyPreset`); a time frame change keeps the preset. For them `dhan.fetch_detail` serves
+  a range of more than 10 sessions on minute candles from `dhan.intraday_long` (up to 90 days, 30 for 1-minute, the old part kept 30 minutes;
+  every other range reads `intraday()` as before; `lab/check_intraday_long.py`). Sync in layout's crosshair also moves the other charts' legends.
   Where Chartink draws a tool more simply than its name (Long/Short Position with no stop or target, pattern tools with no letters),
   AAA_V2 does the same: the owner asked for the same chart. It has NO rule and gives no call; no other page reads or writes it.
 - The server's own Dhan token (19 November, the owner: "what about TOTP option on Dhan ?", "yes, build it"): with `DHAN_PIN` and
