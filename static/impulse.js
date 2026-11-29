@@ -12,11 +12,12 @@
 //   colour   of each md bar: (h+l+c)/3 above mi: "lime" when also above hi, else "green"; not above mi: "red" when below lo, else "orange"
 // The averages run on through the days, as on a chart; the page gives them the last five days of candles.
 //
-// THE SETTINGS (29 November, the owner: "add the same settings which IMACD lazy bear has"): the script's own three inputs, with
-// its own names and defaults: lengthMA = input(34), lengthSignal = input(9), ebc = input(false, title="Enable bar colors")
-// (barcolor(ebc ? mdc : na): each price candle painted in the colour of its md bar). They are set in the page's Impulse MACD gear
-// and change the pane and the candles' paint only. The Impulse calls below keep CFG's 34 and 9, the lengths they were tested
-// with (and are not shown on the page since 16 November).
+// THE SETTINGS (29 November, the owner: "add the same settings which IMACD lazy bear has", then "add the style and visibility
+// settings as well"): Inputs, the script's own three, with its own names and defaults: lengthMA = input(34), lengthSignal =
+// input(9), ebc = input(false, title="Enable bar colors") (barcolor(ebc ? mdc : na): each price candle painted in the colour of
+// its md bar); Style, its four plots (MidLine, ImpulseMACD, ImpulseHisto, ImpulseMACDCDSignal); Visibility, the candle sizes.
+// They are set in the page's Impulse MACD gear and change the pane and the candles' paint only. The Impulse calls below keep
+// CFG's 34 and 9, the lengths they were tested with (and are not shown on the page since 16 November).
 //
 // THE CALLS (my own rule). The Impulse MACD alone gave no rule that held on two years of NIFTY 50 5-minute candles (11 Nov 2024
 // to 9 Nov 2026): every start of an impulse, every cross of its signal, with every exit tried, lost or held on one year only.
@@ -49,14 +50,49 @@
   const CFG = { lengthMA: 34, lengthSignal: 9, from: "09:15", to: "15:05", minBars: 3,  // the calls' day: no time cap (the owner, 15 November)
                 chopBars: 24, chopMax: 4, pauseBars: 3 };  // the sideways filter
   const IST = 19800;
-  // the script's inputs and their defaults; settings() turns what a settings box gave into a clean set (whole numbers 1 to 1000;
-  // the bar colours on only when they were ticked); anything unreadable takes the script's default
-  const SETTINGS = { lengthMA: 34, lengthSignal: 9, barColors: false }, MAX_LENGTH = 1000;
+  // The settings box's three tabs and their defaults, all from LazyBear's indicator (29 November, the owner: "the style and
+  // visibility settings should also come from Lazy bear indicator settings"):
+  //   Inputs      the script's three inputs: lengthMA = input(34), lengthSignal = input(9), ebc = input(false, title="Enable bar
+  //               colors") (barColors)
+  //   Style       the script's four plots, under their own titles, in their own order, with their own colours and thicknesses:
+  //                 plot(0, color=gray, linewidth=1, title="MidLine")                                    mid
+  //                 plot(md, color=mdc, linewidth=4, title="ImpulseMACD", style=histogram)                md: mdc is lime, green,
+  //                                                                                                         orange or red
+  //                 plot(sh, color=blue, linewidth=4, title="ImpulseHisto", style=histogram)              hist
+  //                 plot(sb, color=maroon, linewidth=2, title="ImpulseMACDCDSignal")                       sig
+  //               each shown or not, its colour (Pine's values of the script's colour names) and opacity, the lines' thickness
+  //               (1 to 4); the histograms' 4 is not a setting here: the chart draws a histogram bar one candle wide. Then the
+  //               figures' precision (null: Default, the index's 2 decimals) and the labels on the price scale
+  //   Visibility  the indicator's time frames: of its rows only Minutes has candles on this page (1, 5, 15): ticked, from 1 to 59
+  // settings() turns what a settings box gave into a clean set: lengths whole numbers 1 to 1000, opacities 0 to 100, colours
+  // "#rrggbb", thicknesses one of WIDTHS, precision 0 to 8, minutes 1 to 59 (from never above to); anything unreadable takes
+  // its default; a tick only a true or a false
+  const SETTINGS = { lengthMA: 34, lengthSignal: 9, barColors: false,
+    midShow: true, midColor: "#808080", midOpacity: 100, midWidth: 1,
+    mdShow: true, limeColor: "#00ff00", limeOpacity: 100, greenColor: "#008000", greenOpacity: 100, orangeColor: "#ff7f00", orangeOpacity: 100, redColor: "#ff0000", redOpacity: 100,
+    histShow: true, histColor: "#0000ff", histOpacity: 100,
+    sigShow: true, sigColor: "#800000", sigOpacity: 100, sigWidth: 2,
+    precision: null, labels: true,
+    minutes: true, minutesFrom: 1, minutesTo: 59 };
+  const MAX_LENGTH = 1000, WIDTHS = [1, 2, 3, 4];
   function settings(x) {
-    const whole = (v, d) => { const n = Number(v); return Number.isFinite(n) && n >= 1 ? Math.min(MAX_LENGTH, Math.round(n)) : d; };
     x = x && typeof x === "object" ? x : {};
-    return { lengthMA: whole(x.lengthMA, SETTINGS.lengthMA), lengthSignal: whole(x.lengthSignal, SETTINGS.lengthSignal), barColors: x.barColors === true };
+    const out = {}, given = (v) => v !== "" && v != null && typeof v !== "boolean" && Number.isFinite(Number(v));
+    for (const [k, d] of Object.entries(SETTINGS)) {
+      const v = x[k], n = Number(v);
+      if (k === "lengthMA" || k === "lengthSignal") out[k] = given(v) && n >= 1 ? Math.min(MAX_LENGTH, Math.round(n)) : d;
+      else if (typeof d === "boolean") out[k] = typeof v === "boolean" ? v : d;
+      else if (k.endsWith("Color")) out[k] = typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v) ? v.toLowerCase() : d;
+      else if (k.endsWith("Opacity")) out[k] = given(v) ? Math.max(0, Math.min(100, Math.round(n))) : d;
+      else if (k.endsWith("Width")) out[k] = given(v) && WIDTHS.includes(n) ? n : d;
+      else if (k === "precision") out[k] = given(v) && Number.isInteger(n) && n >= 0 && n <= 8 ? n : null;
+      else if (k === "minutesFrom" || k === "minutesTo") out[k] = given(v) ? Math.max(1, Math.min(59, Math.round(n))) : d;
+    }
+    if (out.minutesFrom > out.minutesTo) [out.minutesFrom, out.minutesTo] = [out.minutesTo, out.minutesFrom];
+    return out;
   }
+  // is the indicator drawn on candles of this many minutes? (the Visibility tab)
+  const visibleOn = (s, minutes) => !!s.minutes && minutes >= s.minutesFrom && minutes <= s.minutesTo;
 
   // bars: [{time, open, high, low, close}] oldest first. Returns one entry a candle: {time, hi, lo, mi, md, sb, sh, colour}
   // (hi, lo, colour null for the first 33 candles; sb, sh null for the first 41)
@@ -100,6 +136,6 @@
     return { calls: list, values };
   }
 
-  const api = { CFG, SETTINGS, MAX_LENGTH, settings, compute, agrees, crossings, calls };
+  const api = { CFG, SETTINGS, MAX_LENGTH, WIDTHS, settings, visibleOn, compute, agrees, crossings, calls };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.Impulse = api;
 })(typeof window !== "undefined" ? window : globalThis);

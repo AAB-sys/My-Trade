@@ -309,17 +309,28 @@ their own logic. Read this before touching the code.
   a stopped Impulse call (`Impulse.CFG.chopBars`, `chopMax`, `pauseBars`). About 80 ways were tried; asking more of the impulse
   itself did not help. With the filter the all-day calls made +899 (634 calls, 32% won; first year +89, second +810), at the
   window of 18 to 36 candles between +797 and +1,520. The Impulse lines show the count of crossings and say when calls are held. Time in place of volume, NIFTY 50 only:
-  paper only. `lab/check_impulse.js` (37 checks; with a candles file it replays it).
-  Its settings (29 November, the owner: "see check IMACD by Lazy bears and add the same settings which IMACD lazy bear has"): a gear
-  beside the "Impulse MACD" tick box (shown while it is ticked) opens a box with the script's own three inputs under its own names
-  and defaults: lengthMA 34, lengthSignal 9, "Enable bar colors" off (`Impulse.SETTINGS`, `Impulse.settings()`: whole numbers 1 to
-  1000, anything else the script's default; Defaults, Cancel, Ok; kept on the device as `volumeProfileImpulseSettings`). The lengths
-  change the pane; "Enable bar colors" (the script's `barcolor(ebc ? mdc : na)`) paints each price candle, body, border and wick, in
-  the colour of its md bar on the candle size shown (`impPaint`, `candlePoint`, `paintCandles` in volume.html; a candle with no colour
-  yet keeps its own). With the defaults the page is exactly as it was (unticking gives the chart back pixel for pixel). A lengthMA
-  longer than the candles the page holds draws nothing, and the row above the chart says so. The Impulse calls keep `CFG`'s 34 and 9,
-  the lengths they were tested with (hidden since 16 November): the settings never reach a call. TradingView's page could not be read
-  from the cloud session; the three inputs are the script's as `static/impulse.js` follows it.
+  paper only. `lab/check_impulse.js` (45 checks; with a candles file it replays it).
+  Its settings (29 November, the owner: "see check IMACD by Lazy bears and add the same settings which IMACD lazy bear has", then "add
+  the style and visibility settings as well" and "the style and visibility settings should also come from Lazy bear indicator
+  settings"): a gear beside the "Impulse MACD" tick box (shown while it is ticked) opens a box with three tabs, laid out as the
+  page's other tabbed box (static/vptool.js), every setting and default LazyBear's indicator's (`Impulse.SETTINGS`, cleaned by
+  `Impulse.settings()`, kept on the device as `volumeProfileImpulseSettings`; a set saved with the three inputs only keeps them):
+  INPUTS, the script's three: lengthMA 34, lengthSignal 9, "Enable bar colors" off (`barcolor(ebc ? mdc : na)`: each price candle,
+  body, border and wick, in the colour of its ImpulseMACD bar; a candle with no colour yet keeps its own). STYLE, the script's four
+  plots under their own titles, in its own order (each drawn over the one before), with its colours (Pine's values of its colour
+  names) and thicknesses: MidLine gray #808080 1 px (plot(0), a line on every candle), ImpulseMACD lime #00ff00 / green #008000 /
+  orange #ff7f00 / red #ff0000, ImpulseHisto blue #0000ff, ImpulseMACDCDSignal maroon #800000 2 px; each with its show tick, colour
+  and opacity, the lines' thickness 1 to 4; the histograms' 4 is not a setting (the chart draws a histogram bar one candle wide);
+  Precision (Default = 2 decimals, or 0 to 8) and Labels on price scale (one label per plot). The same colours in light and dark.
+  The candles' paint takes the ImpulseMACD colours without their opacity, so a candle always matches its bar. VISIBILITY, the
+  indicator's time frames: only Minutes has candles on this page: ticked, 1 to 59 (`Impulse.visibleOn`); a candle size outside it
+  draws no pane and no paint, and the row above the chart says so. Every change shows at once; Cancel, Escape or a tap outside puts
+  all back, Ok (or Enter in a figure) keeps it, Defaults puts LazyBear's back. With the box unticked the chart is as before, pixel for
+  pixel; ticked, the pane now wears the script's colours (until 29 November the page's own: softer greens and reds, the blue at 55%,
+  the signal 1.5 px, one label). A lengthMA longer than the candles the page holds draws nothing, and the row above the chart says so.
+  The Impulse calls keep `CFG`'s 34 and 9, the lengths they were tested with (hidden since 16 November): the settings never reach a
+  call. TradingView could not be reached from the cloud session: the script's plots and inputs are as `static/impulse.js` follows
+  it; the dialog's rows of TradingView's Style and Visibility tabs were not seen there and await the owner's screenshots.
   Where the calls stand (15 November, the owner, with the signal lines marked: "move all the calls below the chart ... whatever
   the call page fires, move it all below the chart"): the document's Signal, the Shape signal and the Impulse calls are one block
   (`#calls`) BELOW the chart, above the note; it scrolls inside itself when it is long (at most about a third of the screen). Two round
