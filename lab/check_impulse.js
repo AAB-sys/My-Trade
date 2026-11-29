@@ -33,20 +33,43 @@ const pick3 = (x) => ({ lengthMA: x.lengthMA, lengthSignal: x.lengthSignal, barC
 check("Inputs: the defaults are the script's: lengthMA 34, lengthSignal 9, Enable bar colors off", [pick3(I.SETTINGS), pick3(I.settings(null)), pick3(I.settings(undefined)), pick3(I.settings("junk"))], [D3, D3, D3, D3]);
 check("a settings box's text is read as whole numbers; the bar colours only when ticked", [pick3(I.settings({ lengthMA: "21", lengthSignal: "5", barColors: true })), pick3(I.settings({ lengthMA: 20.6, lengthSignal: 3.2, barColors: "yes" }))], [{ lengthMA: 21, lengthSignal: 5, barColors: true }, { lengthMA: 21, lengthSignal: 3, barColors: false }]);
 check("a length below 1, blank or unreadable takes the script's default; above 1000 is held at 1000", [pick3(I.settings({ lengthMA: 0, lengthSignal: -4 })), pick3(I.settings({ lengthMA: "", lengthSignal: "abc" })), pick3(I.settings({ lengthMA: 5000, lengthSignal: 1e9 })), pick3(I.settings({ lengthMA: 1, lengthSignal: 1 }))], [D3, D3, { lengthMA: 1000, lengthSignal: 1000, barColors: false }, { lengthMA: 1, lengthSignal: 1, barColors: false }]);
-// Style and Visibility (the owner: "the style and visibility settings should also come from Lazy bear indicator settings"): the script's
-// plot(0, color=gray, linewidth=1), plot(md, color=mdc (lime/green/orange/red), linewidth=4, histogram), plot(sh, color=blue, linewidth=4,
-// histogram), plot(sb, color=maroon, linewidth=2), in Pine's values of those colour names
+// Style and Visibility, as the indicator's own box shows them (the owner, 29 November, with its Style tab: "It is very important to
+// have the same settings"): the script's plots plot(0, gray, 1), plot(md, mdc, 4, histogram), plot(sh, blue, 4, histogram),
+// plot(sb, maroon, 2), barcolor(mdc); its swatches read from the screenshot: the plots' colours at 65% opacity, the bar colours solid
 {
   const s = I.settings(null);
-  check("Style: the script's colours by default: gray, lime, green, orange, red, blue, maroon", [s.midColor, s.limeColor, s.greenColor, s.orangeColor, s.redColor, s.histColor, s.sigColor], ["#808080", "#00ff00", "#008000", "#ff7f00", "#ff0000", "#0000ff", "#800000"]);
-  check("Style: the lines' thickness is the script's (MidLine 1, ImpulseMACDCDSignal 2); every plot shown at full strength", [s.midWidth, s.sigWidth, s.midShow && s.mdShow && s.histShow && s.sigShow, [s.midOpacity, s.limeOpacity, s.greenOpacity, s.orangeOpacity, s.redOpacity, s.histOpacity, s.sigOpacity].every(x => x === 100)], [1, 2, true, true]);
-  check("Style: precision Default, labels on the price scale on; Visibility: Minutes ticked, 1 to 59", [s.precision, s.labels, s.minutes, s.minutesFrom, s.minutesTo], [null, true, true, 1, 59]);
+  check("Style: the plots' colours are the script's (gray; lime, green, red, orange as Color 0 to 3; blue; maroon), each at 65% opacity", [s.midColor, s.mdColor0, s.mdColor1, s.mdColor2, s.mdColor3, s.histColor, s.sigColor, [s.midOpacity, s.mdOpacity0, s.mdOpacity1, s.mdOpacity2, s.mdOpacity3, s.histOpacity, s.sigOpacity].every(x => x === 65)], ["#808080", "#00ff00", "#008000", "#ff0000", "#ff7f00", "#0000ff", "#800000", true]);
+  check("Style: Bar Color's Color 0 to 3 are mdc's colours, solid; Bar Color ticked", [s.barColor0, s.barColor1, s.barColor2, s.barColor3, [s.barOpacity0, s.barOpacity1, s.barOpacity2, s.barOpacity3].every(x => x === 100), s.barShow], ["#00ff00", "#008000", "#ff0000", "#ff7f00", true, true]);
+  check("Style: the thicknesses and plot types are the script's: MidLine 1 line, ImpulseMACD 4 histogram, ImpulseHisto 4 histogram, ImpulseMACDCDSignal 2 line", [s.midWidth, s.midStyle, s.mdWidth, s.mdStyle, s.histWidth, s.histStyle, s.sigWidth, s.sigStyle, s.midShow && s.mdShow && s.histShow && s.sigShow], [1, "line", 4, "histogram", 4, "histogram", 2, "line", true]);
+  check("Style: Output values (Precision Default, Labels on price scale, Values in status line) and Input values (Inputs in status line)", [s.precision, s.labels, s.values, s.inputsLine], [null, true, true, true]);
+  check("mdc's colours are numbered in the script's order: lime 0, green 1, red 2, orange 3", I.COLOUR_INDEX, { lime: 0, green: 1, red: 2, orange: 3 });
+  check("the plot types of the Style tab, 11", I.STYLES.map(x => x[1]), ["Line", "Line with breaks", "Step line", "Step line with breaks", "Step line with diamonds", "Histogram", "Cross", "Area", "Area with breaks", "Columns", "Circles"]);
+  check("Visibility: every time frame ticked, with its whole range", [s.ticks, s.seconds, s.secondsFrom, s.secondsTo, s.minutes, s.minutesFrom, s.minutesTo, s.hours, s.hoursFrom, s.hoursTo, s.days, s.daysFrom, s.daysTo, s.weeks, s.weeksFrom, s.weeksTo, s.months, s.monthsFrom, s.monthsTo, s.ranges], [true, true, 1, 59, true, 1, 59, true, 1, 24, true, 1, 366, true, 1, 52, true, 1, 12, true]);
   check("Visibility: by default drawn on the page's 1, 5 and 15 minute candles", [1, 5, 15].map(m => I.visibleOn(s, m)), [true, true, true]);
   check("Visibility: Minutes 5 to 59 hides it on 1-minute candles only; Minutes unticked hides it everywhere", [[1, 5, 15].map(m => I.visibleOn(I.settings({ minutesFrom: 5 }), m)), [1, 5, 15].map(m => I.visibleOn(I.settings({ minutes: false }), m))], [[false, true, true], [false, false, false]]);
-  const t = I.settings({ limeColor: "#ABCDEF", redColor: "red", histOpacity: 150, sigOpacity: -5, limeOpacity: "", sigWidth: 1.5, midWidth: "3", precision: "4", minutesFrom: 30, minutesTo: 10, mdShow: "false", labels: false });
-  check("Style's text is cleaned: a colour only as #rrggbb (else the script's), opacity 0 to 100, a thickness of 1 to 4, precision 0 to 8", [t.limeColor, t.redColor, t.histOpacity, t.sigOpacity, t.limeOpacity, t.sigWidth, t.midWidth, t.precision, I.settings({ precision: 9 }).precision, I.settings({ precision: "" }).precision], ["#abcdef", "#ff0000", 100, 0, 100, 2, 3, 4, null, null]);
-  check("a tick only a true or a false; Minutes from above to is turned round; 0 and 99 held to 1 and 59", [t.mdShow, t.labels, t.minutesFrom, t.minutesTo, I.settings({ minutesFrom: 0, minutesTo: 99 }).minutesFrom, I.settings({ minutesFrom: 0, minutesTo: 99 }).minutesTo], [true, false, 10, 30, 1, 59]);
-  check("a set saved before Style and Visibility came (three inputs only) keeps them and takes the rest from the script", (() => { const o = I.settings({ lengthMA: 21, lengthSignal: 5, barColors: true }); return JSON.stringify(o) === JSON.stringify({ ...I.SETTINGS, lengthMA: 21, lengthSignal: 5, barColors: true }); })(), true);
+  const t = I.settings({ mdColor0: "#ABCDEF", mdColor2: "red", histOpacity: 150, sigOpacity: -5, barOpacity1: "", sigWidth: 1.5, midWidth: "3", midStyle: "circles", histStyle: "bogus", precision: "4", hoursFrom: 30, hoursTo: 2, daysTo: 999, mdShow: "false", values: false });
+  check("Style's text is cleaned: a colour only as #rrggbb (else the script's), opacity 0 to 100, thickness 1 to 4, a known plot type, precision 0 to 8", [t.mdColor0, t.mdColor2, t.histOpacity, t.sigOpacity, t.barOpacity1, t.sigWidth, t.midWidth, t.midStyle, t.histStyle, t.precision, I.settings({ precision: 9 }).precision], ["#abcdef", "#ff0000", 100, 0, 100, 2, 3, "circles", "histogram", 4, null]);
+  check("a tick only a true or a false; a range held to its limits and turned round when from is above to", [t.mdShow, t.values, t.hoursFrom, t.hoursTo, t.daysTo], [true, false, 2, 24, 366]);
+  check("a set saved with the three inputs only keeps them and takes the rest from the script", JSON.stringify(I.settings({ lengthMA: 21, lengthSignal: 5, barColors: true })) === JSON.stringify({ ...I.SETTINGS, lengthMA: 21, lengthSignal: 5, barColors: true }), true);
+}
+// the plots on the chart: the custom series' builder and its drawing, on a canvas that writes down what it is asked to draw
+{
+  const view = I.plotView();
+  check("a plot drawn from 0 keeps 0 on the scale; a line only its value; a candle with no value is empty", [view.priceValueBuilder({ value: 5, base: true }), view.priceValueBuilder({ value: 5 }), view.isWhitespace({}), view.isWhitespace({ value: 0 }), view.defaultOptions().style], [[0, 5], [5], true, false, "line"]);
+  const run = (style, width, values) => {
+    const log = [], ctx = new Proxy({}, { get: (o, k) => k in o ? o[k] : (...a) => log.push([k, ...a.map(x => typeof x === "number" ? Math.round(x * 10) / 10 : x)]), set: (o, k, v) => { o[k] = v; log.push(["=" + String(k), v]); return true; } });
+    const bars = values.map((v, i) => ({ x: 10 + i * 10, barColor: "#00ff00", originalData: v == null ? {} : { value: v, alpha: 0.65 } }));
+    I.drawPlot(ctx, 1, 1, bars, 10, { style, width }, (price) => 100 - price);
+    return log;
+  };
+  const hist = run("histogram", 4, [5, -5]);
+  check("Histogram: a bar 4 pixels wide (the script's linewidth) from 0, at 65% opacity", [hist.filter(x => x[0] === "fillRect").map(x => x.slice(1)), hist.some(x => x[0] === "=globalAlpha" && x[1] === 0.65)], [[[8, 95, 4, 5], [18, 100, 4, 5]], true]);
+  check("Columns: a bar as wide as the candle's room", run("columns", 4, [5]).filter(x => x[0] === "fillRect").map(x => x[3]), [8]);
+  const steps = run("stepline", 2, [0, 10]);
+  check("Step line: across at the old value, then up to the new one", steps.filter(x => x[0] === "lineTo").map(x => x.slice(1)), [[20, 100], [20, 90]]);
+  check("Line with breaks stops at a candle without a value; Line joins over it", [run("linebr", 1, [1, null, 3]).filter(x => x[0] === "stroke").length, run("line", 1, [1, null, 3]).filter(x => x[0] === "lineTo").map(x => x.slice(1))], [0, [[30, 97]]]);
+  check("Area fills down to 0; Circles, Cross and diamonds mark each candle", [run("area", 1, [1, 2]).filter(x => x[0] === "fill").length, run("circles", 1, [1, 2]).filter(x => x[0] === "arc").length, run("cross", 1, [1, 2]).filter(x => x[0] === "stroke").length, run("steplinediamond", 1, [1, 2]).filter(x => x[0] === "fill").length], [1, 2, 2, 2]);
+  check("a line wears its thickness", run("line", 3, [1, 2]).some(x => x[0] === "=lineWidth" && x[1] === 3), true);
 }
 { // the lengths reach the indicator, the bar colours do not touch its numbers
   const walk = Array.from({ length: 120 }, (_, i) => { const p = 100 + 10 * Math.sin(i / 7) + i * 0.2; return bar(i, p, p + 2, p - 2, p + 0.5); });
