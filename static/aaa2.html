@@ -151,9 +151,12 @@
   const secOf = (t) => typeof t.k === "number" ? BASE_SEC[t.base] * t.k : t.k === "month" ? 30 * 86400 : t.k === "quarter" ? 91 * 86400 : 365 * 86400;
   const SHORT = { "1h": "H", "2h": "2H", "3h": "3H", "4h": "4H", "1D": "D", "1W": "W", "1M": "M", "1Q": "Q", "1Y": "Y" };
   const shortOf = (k) => SHORT[k] || k.replace("m", "M").toUpperCase();
-  // the range presets: a time frame and how many candles to show (Chartink's), and the history asked of the server
-  const PRESETS = [["1D", "1m", 375, "5d"], ["2D", "2m", 375, "5d"], ["3D", "3m", 375, "5d"], ["5D", "5m", 375, "5d"], ["10D", "15m", 250, "2w"], ["1M", "30m", 275, "3mo"], ["2M", "30m", 500, "3mo"],
-    ["3M", "1h", 396, "3mo"], ["4M", "90m", 352, "3mo"], ["6M", "1D", 121, "1y"], ["9M", "1D", 198, "1y"], ["1Y", "1D", 252, "1y"], ["2Y", "1D", 504, "2y"], ["3Y", "1W", 156, "3y"], ["5Y", "1W", 256, "5y"], ["8Y", "1M", 96, "5y"], ["ALL", "1Y", 5000, "5y"]];
+  // the range presets choose HOW FAR BACK the chart shows, on the time frame chosen (29 November, the owner: "I have selected 1M data but it is
+  // not showing on 5M time frame. If I sected 3M it automatically selects the time as 30M which is wrong"; until then each preset also set a
+  // time frame of its own): [label, "s" = the last n sessions / "m" = the last n months / "all", n, the history asked of the server]. Minute
+  // candles reach back 30 days (1 minute) or 90 days (the others) at most: past that the chart shows what there is and the note says so.
+  const PRESETS = [["1D", "s", 1, "5d"], ["2D", "s", 2, "5d"], ["3D", "s", 3, "5d"], ["5D", "s", 5, "5d"], ["10D", "s", 10, "2w"], ["1M", "m", 1, "3mo"], ["2M", "m", 2, "3mo"],
+    ["3M", "m", 3, "3mo"], ["4M", "m", 4, "6mo"], ["6M", "m", 6, "6mo"], ["9M", "m", 9, "1y"], ["1Y", "m", 12, "1y"], ["2Y", "m", 24, "2y"], ["3Y", "m", 36, "3y"], ["5Y", "m", 60, "5y"], ["8Y", "m", 96, "5y"], ["ALL", "all", 0, "5y"]];
   const DEFAULT_RANGE = { "1d": "1y", "1w": "2y" };
   const CHART_TYPES = ["Candlestick", "Bar OHLC", "Bar HLC", "Line", "Line with markers", "Step line", "Hollow Candles"];
   const APPEAR_DEFAULT = { upBody: "#23a95c", downBody: "#e83c4c", upWick: "#23a95c88", downWick: "#e83c4c88", rule: "open", hShow: true, hWidth: 1, hStyle: "solid", vShow: true, vWidth: 1, vStyle: "solid" };
@@ -241,7 +244,7 @@
   let syncing = false, syncingZoom = false;
   function Cell(k, init) {
     const c = { k, name: init.name, tf: TFK[init.tf] ? init.tf : "5m", range: init.range || null, preset: init.preset || null, ctype: CHART_TYPES.includes(init.ctype) ? init.ctype : "Candlestick",
-      log: !!init.log, volume: init.volume !== false, raw: [], bars: [], vol: new Map(), summary: null, alive: true, pendingView: null, shownKey: "", seq: 0, hover: null };
+      log: !!init.log, volume: init.volume !== false, raw: [], bars: [], vol: new Map(), summary: null, alive: true, shownKey: "", seq: 0, hover: null, presetShort: null };
     const el = document.createElement("div"); el.className = "cell"; el.dataset.k = k;
     el.innerHTML = `<div class="wrap"><div class="legend"><div class="row"><select class="ix" aria-label="Index">${NAMES.map(n => `<option>${n}</option>`).join("")}</select><span class="k tfl"></span><span class="vals" style="display:contents"></span>`
       + `<button type="button" class="ap" title="Appearance for all charts" aria-label="Appearance for all charts"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="2.6"/><path d="M10 2.5v2M10 15.5v2M2.5 10h2M15.5 10h2M4.7 4.7l1.4 1.4M13.9 13.9l1.4 1.4M4.7 15.3l1.4-1.4M13.9 6.1l1.4-1.4"/></svg></button></div></div>`
@@ -256,7 +259,7 @@
       autoSize: true,
       layout: { attributionLogo: false, fontSize: 12, fontFamily: getComputedStyle(document.body).fontFamily, panes: { enableResize: true, separatorColor: css("--border") } },
       rightPriceScale: { scaleMargins: { top: 0.15, bottom: 0.15 } },
-      timeScale: { timeVisible: true, secondsVisible: false, rightOffset: 8, barSpacing: 9, minBarSpacing: 0.3 },
+      timeScale: { timeVisible: true, secondsVisible: false, rightOffset: 8, barSpacing: 9, minBarSpacing: 0.05 },  // thin enough for a preset's months of minute candles to fit
       crosshair: { mode: LC.CrosshairMode.Normal },
       localization: { priceFormatter: (p) => num(p), timeFormatter: (t) => { const d = new Date(t * 1000); return d.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "2-digit", timeZone: "UTC" }) + (c.intraday() ? "  " + d.toISOString().slice(11, 16) : ""); } },
     });
@@ -327,8 +330,8 @@
       if (syncing || !page.sync.crosshair || cells.length < 2) return;  // Sync in layout: the mouse crosshair on every chart
       syncing = true;
       for (const o of cells) { if (o === c || !o.bars.length) continue; try {
-        if (c.hover == null) o.chart.clearCrosshairPosition();
-        else { let a = 0, z = o.bars.length - 1; if (o.bars[0].time > c.hover) { o.chart.clearCrosshairPosition(); continue; } while (a < z) { const m = (a + z + 1) >> 1; if (o.bars[m].time <= c.hover) a = m; else z = m - 1; } o.chart.setCrosshairPosition(o.bars[a].close, o.bars[a].time + IST, o.anchor); }
+        if (c.hover == null) { o.chart.clearCrosshairPosition(); o.hover = null; o.drawLegend(); if (o.ind) o.ind.setHover(null); }
+        else { let a = 0, z = o.bars.length - 1; if (o.bars[0].time > c.hover) { o.chart.clearCrosshairPosition(); continue; } while (a < z) { const m = (a + z + 1) >> 1; if (o.bars[m].time <= c.hover) a = m; else z = m - 1; } o.chart.setCrosshairPosition(o.bars[a].close, o.bars[a].time + IST, o.anchor); o.hover = o.bars[a].time; o.drawLegend(); if (o.ind) o.ind.setHover(o.hover); }  // its legend shows that candle too
       } catch (e) {} }
       syncing = false;
     });
@@ -347,18 +350,29 @@
         c.summary = detail.summary; c.raw = (detail.candles || []).map(b => Object.assign({}, b));
         c.vol = new Map(((vol && vol.bars) || []).map(([tt, x]) => [tt, x]));
         c.bars = aggregate(withVolume(c.raw, c.vol, BASE_SEC[t.base]), t);
-        const key = name + c.tf + range, fresh = key !== c.shownKey; c.shownKey = key;
+        const key = name + c.tf + range + (c.preset || ""), fresh = key !== c.shownKey; c.shownKey = key;
         c.setMain();
         if (c.ind) c.ind.setBars(c.bars);
-        if (fresh) { if (c.pendingView) { const n = c.pendingView; c.pendingView = null; const last = c.bars.length - 1; chart.timeScale().setVisibleLogicalRange({ from: Math.max(-2, last - n), to: last + 4 }); } else chart.timeScale().scrollToRealTime(); }
+        if (fresh) { if (c.preset) c.applyPreset(); else { c.presetShort = null; chart.timeScale().scrollToRealTime(); } }
         if (c.tools) c.tools.redraw();
         c.drawLegend(); c.placeScale(); drawZoomPreview(c);
         status(detail.summary && detail.summary.open ? "Live · updated " + new Date().toLocaleTimeString("en-GB") : "Market closed · updated " + new Date().toLocaleTimeString("en-GB"));
-        if (c === cells[active]) note(!c.bars.length ? "No candles for this time frame yet." : c.volume && c.intraday() && !c.vol.size ? "Volume: the futures' volume is not available now." : !c.intraday() && c.volume ? "Volume is shown on intraday time frames (the futures' minute volume)." : "");
+        if (c === cells[active]) note(!c.bars.length ? "No candles for this time frame yet." : c.presetShort ? c.presetShort : c.volume && c.intraday() && !c.vol.size ? "Volume: the futures' volume is not available now." : !c.intraday() && c.volume ? "Volume is shown on intraday time frames (the futures' minute volume)." : "");
       } catch (e) {
         if (seq !== c.seq) return;
         status("Couldn't load (" + e.message + "). Retrying…", true); if (!c.bars.length && c === cells[active]) note(String(e.message), true);
       }
+    };
+    // a range preset: the view from the start of its period (the n-th last session, or n months back) to the last candle, on this time frame
+    c.applyPreset = () => {
+      const p = PRESETS.find(x => x[0] === c.preset), bars = c.bars; if (!p || !bars.length) return;
+      const last = bars[bars.length - 1].time; let from = -Infinity;
+      if (p[1] === "s") { const day = (s) => Math.floor((s + IST) / 86400), days = [...new Set(bars.map(b => day(b.time)))]; from = days[Math.max(0, days.length - p[2])] * 86400 - IST; }
+      else if (p[1] === "m") { const d = new Date((last + IST) * 1000); d.setUTCMonth(d.getUTCMonth() - p[2]); from = d.getTime() / 1000 - IST; }
+      let i = bars.findIndex(b => b.time >= from); if (i < 0) i = 0;
+      chart.timeScale().setVisibleLogicalRange({ from: i - 0.5, to: bars.length - 1 + 3 });
+      const short = p[1] === "m" && bars[0].time > from + 3 * 86400, startDay = new Date((bars[0].time + IST) * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+      c.presetShort = !short ? null : c.intraday() ? `${c.preset}: these candles go back to ${startDay}, so the chart shows from there (minute candles reach back 30 days for 1 minute, 90 days for the others; choose Daily or longer to see further).` : `${c.preset}: the history goes back to ${startDay}, so the chart shows from there.`;
     };
     let redrawAt = 0;
     c.applyTick = (tick) => {  // a live price: the candle forming now follows it at once
@@ -476,16 +490,21 @@
       + `<h4>Sync in layout</h4>${[["symbol", "Symbol"], ["tf", "Timeframe"], ["crosshair", "Mouse crosshair"], ["zoom", "Zoom in/out"]].map(([k, l]) => `<label class="chk"><input type="checkbox" data-sync="${k}" ${page.sync[k] ? "checked" : ""}> ${l}</label>`).join("")}`
       + `<div class="btns"><button type="button" class="ok" data-a="cancel">Close</button></div>`, true);
     w.addEventListener("click", (e) => { const b = e.target.closest("[data-l]"); if (!b) return; page.layout = b.dataset.l; applyLayout(); for (const x of w.querySelectorAll("[data-l]")) x.classList.toggle("on", x === b); });
-    w.addEventListener("change", (e) => { const k = e.target.dataset.sync; if (!k) return; page.sync[k] = e.target.checked; save(); if (k === "symbol" && page.sync.symbol) setName(cells[active], cells[active].name); if (k === "tf" && page.sync.tf) { const c = cells[active]; setTf(c.tf, c.range, null, c.preset); } });
+    w.addEventListener("change", (e) => { const k = e.target.dataset.sync; if (!k) return; page.sync[k] = e.target.checked; save(); if (k === "symbol" && page.sync.symbol) setName(cells[active], cells[active].name); if (k === "tf" && page.sync.tf) { const a = cells[active]; for (const c of cells) { c.preset = a.preset; c.range = a.range; } setTf(a.tf); } });
   });
 
   // ---------------------------------------------------------------- the top bar acts on the chart in use (and on all of them where synced)
   const status = (s, bad) => { $("status").className = bad ? "error" : ""; $("status").textContent = s; };
   const note = (s, bad) => { $("note").className = bad ? "warn" : ""; $("note").textContent = s; };
   function setName(c, name) { for (const o of page.sync.symbol ? cells : [c]) { if (o.name === name && o.raw.length) continue; o.name = name; o.raw = []; o.bars = []; if (o.tools) o.tools.reload(); o.drawLegend(); o.load(); } wantSockets(); save(); }
-  function setTf(key, range, view, preset) {
-    for (const c of page.sync.tf ? cells : [cells[active]]) { c.tf = key; c.range = range || null; c.preset = preset || null; c.pendingView = view || null; c.bars = []; c.load(); c.drawLegend(); }
+  function setTf(key) {  // a new time frame keeps the range preset chosen: the same period, in other candles
+    for (const c of page.sync.tf ? cells : [cells[active]]) { c.tf = key; c.bars = []; c.load(); c.drawLegend(); }
     $("tf").textContent = shortOf(key); paintPresets(); save();
+  }
+  function setPreset(label) {  // a preset changes only how far back the chart shows; pressed again, it is let go (the time frame's usual view)
+    const off = cells[active].preset === label, p = PRESETS.find(x => x[0] === label);
+    for (const c of page.sync.tf ? cells : [cells[active]]) { c.preset = off ? null : label; c.range = off ? null : p[3]; c.load(); }
+    paintPresets(); save();
   }
   let menu2 = null; const closeMenu2 = () => { if (menu2) { menu2.remove(); menu2 = null; } };
   document.addEventListener("pointerdown", (e) => { if (menu2 && !menu2.contains(e.target) && !e.target.closest("#tf, #ctype")) closeMenu2(); }, true);
@@ -502,7 +521,7 @@
     (k) => { if (k === "appear") return appearance(); const c = cells[active]; c.ctype = k; save(); c.makeMain(); if (c.tools) c.tools.redraw(); }));
   $("ind-open").addEventListener("click", () => { const c = cells[active]; if (c.ind) c.ind.openPicker(); });
   function paintPresets() { const c = cells[active]; $("presets").innerHTML = PRESETS.map(([l]) => `<button type="button" data-p="${l}" aria-pressed="${!!c && c.preset === l}">${l}</button>`).join(""); }
-  $("presets").addEventListener("click", (e) => { const b = e.target.closest("[data-p]"); if (!b) return; const p = PRESETS.find(x => x[0] === b.dataset.p); setTf(p[1], p[3], p[2], p[0]); });
+  $("presets").addEventListener("click", (e) => { const b = e.target.closest("[data-p]"); if (!b) return; setPreset(b.dataset.p); });
   document.addEventListener("keydown", (e) => {
     if (e.target.closest && e.target.closest("input, textarea, select") || e.ctrlKey || e.metaKey || e.altKey) return;
     if (/^[0-9]$/.test(e.key)) { e.preventDefault(); changeTimeframe(e.key); }
@@ -514,7 +533,7 @@
     const go = () => { const v = inp.value.trim().toUpperCase(); let k = null; const m = v.match(/^(\d+)\s*(H)?$/); if (m) k = m[2] ? m[1] + "h" : m[1] + "m"; else if (v === "H") k = "1h"; else if (/^[DWMQY]$/.test(v)) k = "1" + v; if (k && TFK[k] && !TFK[k].hidden) { w.remove(); setTf(k); } else inp.style.borderColor = "var(--down)"; };
     w.querySelector("[data-a=ok]").addEventListener("click", go); inp.addEventListener("keydown", (e) => { if (e.key === "Enter") go(); });
   }
-  const zoom = (f) => { const ts = cells[active].chart.timeScale(), r = ts.getVisibleLogicalRange(); if (!r) return; const n = Math.max(25, Math.min(1000, (r.to - r.from) * f)); ts.setVisibleLogicalRange({ from: r.to - n, to: r.to }); };  // 25 to 1000 candles in view
+  const zoom = (f) => { const ts = cells[active].chart.timeScale(), r = ts.getVisibleLogicalRange(); if (!r) return; const n = Math.max(25, Math.min(Math.max(1000, cells[active].bars.length + 10), (r.to - r.from) * f)); ts.setVisibleLogicalRange({ from: r.to - n, to: r.to }); };  // 25 candles in view at least; at most 1000, or all the candles a preset brought
   $("zoom-in").addEventListener("click", () => zoom(0.7));
   $("zoom-out").addEventListener("click", () => zoom(1 / 0.7));
   const key = (k, shift) => document.dispatchEvent(new KeyboardEvent("keydown", { key: k, ctrlKey: true, shiftKey: !!shift, bubbles: true }));

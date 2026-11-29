@@ -514,6 +514,7 @@
     return {
       setBars(b) { bars = b || []; build(); },
       openPicker: () => picker(),
+      setHover(time) { hoverT = time; paintLegend(); },  // another chart's crosshair (Sync in layout) shows this candle's values
       legend: () => "",
       rebuild: build,
       magnetValues(t, key) { const i = bars.findIndex(b => b.time === t); if (i < 0) return []; return built.filter(b => (key && key !== "price" ? sets[b.set].id === key : !paneOf[b.set])).map(b => b.vals[i - (b.offset || 0)]).filter(v => v != null); },
