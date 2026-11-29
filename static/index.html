@@ -210,10 +210,8 @@
   <section id="cards" aria-label="The three indices"></section>
 
   <section class="tools">
-    <a id="vp-link" class="tool" href="/volume-profile" target="_blank" rel="noopener" title="Open the Volume Profile page in a new tab">
-      <span class="ic"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 5h9M4 10h15M4 15h11M4 20h6"/></svg></span>
-      <span class="tx"><b>Volume Profile</b><span>POC, value area and the day's signal</span></span><span class="go" aria-hidden="true">→</span>
-    </a>
+    <!-- The Volume Profile card stood here until 29 November (the owner, with the card marked: "i dont want seperate volume profile button since it
+         is already available on every index pane. remove it"): each index card's Volume Profile button opens that page -->
     <!-- The Download candles capsule (1 November): a file of an index's 5-minute candles between two days, from Dhan with the server's
          own token, for a replay of the rules; nothing is kept on the server -->
     <div id="dl">
@@ -396,8 +394,7 @@
     ws.onerror = () => ws.close();
   }
 
-  // The Volume Profile capsule (12 November): its link carries the tab's current note, like a tile's
-  (() => { const a = document.getElementById("vp-link"), set = () => { a.href = "/volume-profile#t=" + encodeURIComponent(TAB); }; a.addEventListener("pointerdown", set); a.addEventListener("focus", set); a.addEventListener("click", set); })();
+
 
   // The Index capsule (30 October to 29 November) opened the three index pages from a menu; the three cards open the same pages now (makeCard below).
 
