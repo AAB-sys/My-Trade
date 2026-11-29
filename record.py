@@ -11,8 +11,8 @@ back at start, so a restart of the host does not lose an open call's premium pai
 
 This was study.py until 15 October, when the owner took the Study page off with everything under it. On
 21 October the owner asked for the save back ("bring back the daily save, without study page"): the save,
-the CSV and the records backup are as they were; there is no page over them. The lab (lab/) and check_rule.py
-read the saved days from the data branch.
+the CSV and the records backup are as they were; there is no page over them. The lab (lab/)
+reads the saved days from the data branch.
 
 The host's files do not last, so each file is also pushed to a branch of the owner's own repository, which
 needs one more secret in the host's environment, never in the repo:
@@ -62,10 +62,14 @@ state = {"github": bool(TOKEN), "repo": REPO, "branch": BRANCH, "problem": None,
          "checked": None}  # checked: the day the final save was tried and Dhan had no candle for it (a holiday)
 _lock = threading.Lock()
 
-# ---------------------------------------------------------------- the calls the index page suggested
-# The page works the calls out from the candles and tells the server the list it shows (POST /calls/{name}) each
-# time it draws it; the server keeps the latest state of every call it has ever been told about that day, keyed
-# by the setting that gave it and the call itself, and writes them out as the day's CSV.
+# ---------------------------------------------------------------- the day's Paper calls
+# The server's watcher works the calls out from the candles (main.watch_levels) and hands the list over each time; the server
+# keeps every call it has been told about that day, keyed by the setting that gave it and the call itself, and writes them out
+# as the day's CSV. Since 30 November a call is its signal and its entry (the owner, of every column from Call Entry to the
+# right: "remove from everywhere"): the columns of the target, the exit, the points, the option and its premium, the candle
+# verdict, the Call Gate, the Loss Cutter, the Trade Plan, the Builder and the Profit Lock stay in the file, EMPTY, so the
+# file's columns stand where every reader expects them. Filled: date, index, time_frame, levels, signal_mode, first_seen_ist,
+# signal_time_ist, level_pct, level_price, kind, option_side, entry_time_ist, index_at_entry.
 CALL_FIELDS = ("date", "index", "time_frame", "levels", "signal_mode", "first_seen_ist", "signal_time_ist", "level_pct", "level_price", "kind",
                "option_side", "entry_time_ist", "index_at_entry", "target", "exit_time_ist", "index_at_exit", "points", "ended_by",
                "contract", "premium_paid", "premium_now", "sell_below", "sold_at_premium",
@@ -93,20 +97,6 @@ def _stamp(epoch) -> str:
         return ""
 
 
-def _lock_also(also) -> str:
-    """The Profit Lock's compared settings for the CSV: "STEADY 10:15 +0.0 at 112.40 · RUNNER 10:20 +3.1"."""
-    if not isinstance(also, dict):
-        return ""
-    out = []
-    for n, a in sorted(also.items()):
-        try:
-            prem = f" at {float(a['premium']):.2f}" if a.get("premium") is not None else ""
-            out.append(f"{str(n)[:10]} {_stamp(a['at'])[11:]} {float(a['points']):+.1f}{prem}")
-        except (KeyError, TypeError, ValueError, AttributeError):
-            continue
-    return " · ".join(out)[:160]
-
-
 def _num(value):
     try:
         return round(float(value), 2) if value is not None and value != "" else ""
@@ -114,10 +104,8 @@ def _num(value):
         return ""
 
 
-HURRY = ("ended_by", "contract", "sold_at_premium", "candles_say")  # with a new row: the only changes that hurry the partial copy (a call entered, ended, got
-# its contract or its Sell mark). Everything else in a row can drift on every resend without anything having happened: the points
-# and the premium move with the price, and the level, target and entry shift by a few paise when Dhan's own candle replaces the
-# one built from the ticks (7 October: those drifts kept the partial copy going every two minutes instead of every ten)
+HURRY = ("entry_time_ist",)  # with a new row, the only change that hurries the partial copy; the level and the entry shift by a few paise when
+# Dhan's own candle replaces the one built from the ticks, and that is no news
 
 
 def record_calls(index: str, interval: str, levels: str, signal: str, session: str, calls: list) -> int:
@@ -137,32 +125,15 @@ def record_calls(index: str, interval: str, levels: str, signal: str, session: s
                 new += 1
             before = None if key not in day else tuple(row.get(k) for k in HURRY)
             ratio = float(c.get("ratio") or 0)  # the previous close's lines (15 October) are named +23.6% above the close, -23.6% below it
+            row.update({k: "" for k in CALL_FIELDS if k not in ("date", "index", "time_frame", "levels", "signal_mode", "first_seen_ist")})  # every column of the file; the removed ones stay empty, also on a row made before 30 November
             row.update({"signal_time_ist": _stamp(c.get("signal_time")), "level_pct": ("+" if levels == "close" and ratio > 0 else "") + f"{ratio * 100:.1f}%", "level_price": _num(c.get("level")),
                         "kind": str(c.get("kind") or "")[:10], "option_side": str(c.get("side") or "")[:2], "entry_time_ist": _stamp(c.get("entry_time")) if c.get("entry_time") else "",
-                        "index_at_entry": _num(c.get("entry")), "target": _num(c.get("target")), "exit_time_ist": _stamp(c.get("exit_time")) if c.get("exit_time") else "",
-                        "index_at_exit": _num(c.get("exit")), "points": _num(c.get("points")), "ended_by": str(c.get("how") or "")[:12],
-                        "contract": str(c.get("contract") or "")[:40], "premium_paid": _num(c.get("premium_paid")), "premium_now": _num(c.get("premium_now")),
-                        "sell_below": _num(c.get("sell_below")), "sold_at_premium": _num(c.get("sold_at")),
-                        "candles_say": str(c.get("candles_say") or "")[:5], "exit_said_at_ist": _stamp(c.get("exit_said_at")) if c.get("exit_said_at") else "",
-                        "candles_why": str(c.get("candles_why") or "")[:60],
-                        "carry_deep": str(c.get("carry_deep") or "")[:3], "beyond_level": _num(c.get("beyond_level")), "beyond_reached": str(c.get("beyond_reached") or "")[:3],
-                        "exit_at_ist": _stamp(c.get("exit_at")) if c.get("exit_at") else "", "parallel": "yes" if c.get("parallel") else "",
-                        "reason": str(c.get("reason") or "")[:120] or row.get("reason", ""),  # the page's Reason column; the watcher's rows carry none, so they never blank it
-                        "gate": str(c.get("gate") or "")[:5], "gate_reason": str(c.get("gate_reason") or "")[:140],  # the Call Gate (version 2, 23 October)
-                        "gate_check": str(c.get("gate_check") or "")[:10], "gate_advice": str(c.get("gate_advice") or "")[:100], "paper": "yes" if c.get("paper") else "",
-                        "lc": str(c.get("lc") or "")[:5], "lc_reason": str(c.get("lc_reason") or "")[:160], "lc_check": str(c.get("lc_check") or "")[:12],  # the Loss Cutter (24 October)
-                        "lc_advice": str(c.get("lc_advice") or "")[:240], "lc_open_same": "" if c.get("lc_open_same") is None else str(int(c["lc_open_same"])),
-                        "plan": "", "plan_reason": "", "builder": str(c.get("builder") or "")[:5], "builder_rules": str(c.get("builder_rules") or "")[:120],  # the Trade Plan (29 October)
-                        "premium_low": _num(c.get("premium_low")), "premium_low_at_ist": str(c.get("premium_low_at") or "")[11:16],  # the premium path: the lowest premium and when,
-                        "stop15_at_ist": str(c.get("stop15_at") or "")[11:16], "stop15_premium": _num(c.get("stop15_premium")),  # and the 15% premium stop (log only)
-                        "lock": str(c.get("lock") or "")[:20], "lock_at_ist": _stamp(c["lock_at"])[11:] if c.get("lock_at") else "",  # the Profit Lock (24 October)
-                        "lock_points": _num(c.get("lock_points")), "lock_peak": _num(c.get("lock_peak")), "lock_floor": _num(c.get("lock_floor")),
-                        "lock_premium": _num(c.get("lock_premium")), "lock_from": str(c.get("lock_from") or "")[:8], "lock_also": _lock_also(c.get("lock_also"))})
+                        "index_at_entry": _num(c.get("entry"))})
             day[key] = row
             if before is None or tuple(row.get(k) for k in HURRY) != before:
                 changed = True
-        if changed:  # the page sends its list every minute, and an open call's points move with every tick: only a call entering,
-            _calls_version += 1  # ending, getting its contract or its Sell mark (not its points or premium moving) hurries the partial copy
+        if changed:  # a new call hurries the partial copy
+            _calls_version += 1
             try:  # the working file on disk follows real changes (the server's watcher sends the list every few seconds)
                 CALLS.mkdir(parents=True, exist_ok=True)
                 (CALLS / f"{session}.json").write_text(json.dumps(list(day.values()), indent=1))

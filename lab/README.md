@@ -4,14 +4,11 @@ Research only. Nothing in this folder is loaded by any page, and nothing here ch
 index page does. The rule the pages run lives in `static/rules.js`; the lab checks its own base
 line against it on every run.
 
-`node lab/replay.js` replays the owner's rule and every idea in the list over the finished days
-in `data/sessions` (or a folder given as the first argument), for each index on 5- and 15-minute
-candles, and prints them side by side: calls, won, lost, net points, points per call, calls that
-ended at the day's end, the worst call, days up and the worst day.
-
-`node lab/check.js` runs the checks that need no browser: the owner's rule on a hand-made day with
-the calls worked out by hand, the candle facts, and the ideas under test. A research round runs it
-before it proposes anything.
+`node lab/check_paper_signals.js` and `python3 lab/check_paper_signals.py` prove the Paper calls signals of
+`static/rules.js` and `rule.py` against `lab/paper-signals-ref.json`: what the engine gave on saved days before
+30 November, when the owner took the exits, the Call Gate, the Loss Cutter, the Profit Lock and the Builder out
+("remove from everywhere"). `lab/replay.js`, `lab/check.js` and `check_rule.py` tested those parts and went with them.
+`PYTHONPATH=. python3 lab/check_calls_lean.py` checks the server side: the calls file's columns and what is gone.
 
 `node lab/morepat_check.js` proves `static/morepat.js` (the 14 more patterns of the owner's "More Chart Patterns and Rules" document, in shadow under Calls with Signals) against the owner's reference more_patterns_reference.py: its 113 test scans, its shared tests C-1 to C-10, the 4 real days of the document and 40 random days (400 in the study copy), every field of every signal the same. `lab/morepat_fixtures.json` holds the reference's answers, made by its own tests and run_day.
 
