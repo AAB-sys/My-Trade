@@ -1352,7 +1352,7 @@ def feed_state() -> dict:
             "tick_rate": tick_rate_report(),  # how many ticks a minute each index gets from Dhan, and the longest wait between two (12 November)
             "watch": {"setting": WATCH_SETTING, **watch_state},
             "ids": dhan.id_problem(),  # null, or what Dhan's instrument list says differs from the index ids this code uses
-            "volume_profile": {"page_file": (STATIC / "volume.html").is_file() and (STATIC / "volprofile.js").is_file(), **dhan.volume_report()}, "volume_history": VOLUME_HISTORY, "oi_walls": dhan.oi_report(),  # the Volume Profile page's check (13 November)
+            "volume_profile": {"page_file": (STATIC / "volume.html").is_file() and (STATIC / "volprofile.js").is_file(), **dhan.volume_report()}, "volume_history": VOLUME_HISTORY, "oi_walls": dhan.oi_report(), "deep_history": dhan.deep_report(),  # the Volume Profile page's check (13 November)
             "option_list": dhan.list_report()}  # what Dhan's instrument list gave (9 October, SENSEX): option ids per underlying, SENSEX's expiries and rows
 
 
@@ -1471,6 +1471,25 @@ def aaa_v2_page(request: Request):
 
 
 VOLUME_MINUTES = {"1m": 1, "5m": 5, "15m": 15}  # the candle sizes of the Volume Profile page
+
+
+@app.get("/indices/{name}/history")
+async def index_history(name: str, interval_key: str = Query("5m", alias="interval"), days: int = Query(0, ge=0, le=20000)):
+    """The old candles behind AAA_V2's range presets (29 November, the owner: "it should always show the all data for that time frame"): the
+    candles of the last `days` calendar days before today (0: all Dhan has), today left out, asked once by the page (the recent days come from
+    /detail every 20 s as ever). 200: the candles (compressed, see dhan._deep_answer); 202 {"done", "of"}: Dhan is being asked, piece by piece,
+    ask again; 503: Dhan refused and nothing is kept, with the reason."""
+    key = known_index(name)
+    if interval_key not in dhan.DEEP_SIZES:
+        raise HTTPException(status_code=400, detail=f"interval must be one of: {', '.join(dhan.DEEP_SIZES)}")
+    if not (DHAN_ON and key in dhan.QUOTE_IDS):
+        raise HTTPException(status_code=503, detail="The longer history comes from Dhan, which is not set up here.")
+    state, value = await asyncio.to_thread(dhan.deep_history, key, interval_key, days)
+    if state == "ready":
+        return Response(content=value, media_type="application/json", headers={"Content-Encoding": "gzip", "Cache-Control": "no-store", "Vary": "Accept-Encoding"})
+    if state == "pending":
+        return JSONResponse(value, status_code=202, headers={"Cache-Control": "no-store"})
+    raise HTTPException(status_code=503, detail=f"Dhan refused the longer history: {value}")
 
 
 @app.get("/indices/{name}/volume")

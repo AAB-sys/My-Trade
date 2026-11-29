@@ -246,6 +246,7 @@
       built = [];
       for (let i = chart.panes().length - 1; i >= 1; i--) { const p = chart.panes()[i]; if (!p.getSeries().length) try { chart.removePane(i); } catch (e) {} }
     }
+    let shownN = 0, shownFirst = null;  // the candles the series were last built or refreshed with (refreshLast)
     function build() {
       teardown(); cache.clear();
       if (!bars.length) { paintLegend(); return; }
@@ -284,13 +285,51 @@
             series.attachPrimitive(fillPrimitive(() => { const above = [], below = []; above.color = rgbaA(th.above, 0.25); below.color = rgbaA(th.below, 0.25); const yl = series.priceToCoordinate(Number(th.value)); if (yl == null) return [];
               for (const d of data) { const x = chart.timeScale().timeToCoordinate(d.time), y = series.priceToCoordinate(d.value); if (x == null || y == null) continue; above.push({ x, y1: Math.min(y, yl), y2: yl }); below.push({ x, y1: yl, y2: Math.max(y, yl) }); } return [above, below]; }));
           }
-          built.push({ series, set: si, layer: li, vals, offset: off });
+          built.push({ series, set: si, layer: li, vals, offset: off, data });
         });
       });
       // the panes under the price share what is left of the height
       const panes = chart.panes(); panes.forEach((p, i) => { try { p.setStretchFactor(i === 0 ? 3 : 1); } catch (e) {} });
       paintLegend();
+      shownN = bars.length; shownFirst = bars.length ? bars[0].time : null;
       requestAnimationFrame(() => { legendKey = ""; paintLegend(); if (A.onBuilt) A.onBuilt(); });  // once the panes have their heights
+    }
+    // A live price on a long history (29 November: years of candles behind AAA_V2's presets): only the last values are computed again and set
+    // on the series. Rebuilding every pane from years of candles each second made one price take seconds. Anything more than the last few
+    // candles changing (another time frame, index or preset) is a whole build, as before.
+    // On more than TAIL_FROM candles the values are computed on the last TAIL candles only, and used when they give the very value the whole
+    // computation gave at the candle where the two meet (RSI, MACD and the averages do: what lies further back no longer counts); a measure that
+    // does not (a running total from the first candle) is computed on every candle, at most every 30 s.
+    const TAIL_FROM = 50000, TAIL = 10000;
+    let wholeAt = 0;
+    function valuesOn(arr, m, params) { const keep = bars; bars = arr; cache.clear(); try { return values(m, params); } finally { bars = keep; cache.clear(); } }
+    function refreshLast(b) {
+      const n = b.length;
+      if (!built.length || !n || n < shownN || n > shownN + 3 || b[0].time !== shownFirst) { bars = b; build(); return; }
+      bars = b; cache.clear();
+      const from = Math.max(0, shownN - 1), tail = n > TAIL_FROM ? n - TAIL : 0, sub = tail ? b.slice(tail) : null;
+      let whole = false;
+      for (const x of built) {
+        const l = sets[x.set].layers[x.layer], m = x.part === "upper" ? l.upper : x.part === "lower" ? l.lower : l;
+        let nv;
+        if (sub) {
+          const tv = valuesOn(sub, m.measure, m.params), j = from - 1, a = x.vals[j], t2 = tv[j - tail];
+          const same = j >= tail && ((a == null && t2 == null) || (a != null && t2 != null && Math.abs(a - t2) <= 1e-9 * Math.max(1, Math.abs(a))));
+          if (same) nv = { length: n, at: (i) => tv[i - tail] };
+          else if (Date.now() - wholeAt > 30000) { whole = true; const v = values(m.measure, m.params); nv = { length: n, at: (i) => v[i] }; }
+          else continue;
+        } else { const v = x.part === "upper" ? values(l.upper.measure, l.upper.params) : x.part === "lower" ? values(l.lower.measure, l.lower.params) : values(l.measure, l.params); nv = { length: n, at: (i) => v[i] }; }
+        const off = x.part ? (l.offset || 0) : (x.offset || 0);
+        for (let i = from; i < nv.length; i++) x.vals[i] = nv.at(i);  // in place: the fills and the legend read these
+        for (let i = from; i < nv.length; i++) {
+          const v = x.vals[i], t = timeAt(i + off); if (v == null || t == null) continue;
+          const pt = x.part ? { time: t, value: v } : { time: t, value: v, color: colorAt(l, v, i, x.vals) };
+          try { x.series.update(pt); } catch (e) {}
+          if (x.data) { const last = x.data[x.data.length - 1]; if (last && last.time === t) x.data[x.data.length - 1] = pt; else if (!last || last.time < t) x.data.push(pt); }
+        }
+      }
+      if (whole) wholeAt = Date.now();
+      shownN = n; paintLegend();
     }
     const rgbaA = (c, a) => { const s = String(c); if (s.startsWith("rgb")) return s; const h = s.replace("#", "").slice(0, 6), n = parseInt(h, 16); return `rgba(${n >> 16 & 255}, ${n >> 8 & 255}, ${n & 255}, ${a})`; };
 
@@ -513,6 +552,7 @@
 
     return {
       setBars(b) { bars = b || []; build(); },
+      refreshLast: (b) => refreshLast(b || []),
       openPicker: () => picker(),
       setHover(time) { hoverT = time; paintLegend(); },  // another chart's crosshair (Sync in layout) shows this candle's values
       legend: () => "",

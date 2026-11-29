@@ -777,6 +777,252 @@ def history(name: str, minutes: int, first: date, last: date) -> list:
     return out
 
 
+# ---------------------------------------------------------------- the whole history behind AAA_V2's range presets
+# 29 November, the owner, with 3Y chosen on 5-minute candles that began only on 31 August: "If i select any time frame from the rectangular red
+# marked box, it should always show the all data for that time frame including days, years and time as minutes to weeks". The page asks for the
+# OLD candles once (deep_history) and keeps refreshing only the recent days every 20 s (fetch_detail, as ever), so a long view costs no more on
+# each refresh than a short one. Then: "see 5 years and also all time data is also present on Dhan and we have dhan API to get the data": no limit
+# of this server's own on how far back, for minute candles or day candles; Dhan answers at most about 90 days of minute candles a request, so the
+# span is asked newest piece first, back to the day asked for or until Dhan has nothing older (an empty piece, or a refusal), in a thread of its own:
+# the page is told how far it got and asks again until the candles are there. They are kept as whole numbers (paise), 24 bytes a candle (five
+# years of 1-minute candles: about 11 MB), at most DEEP_MAX_BARS candles in all, the least used dropped first; the last few answers are kept
+# compressed, ready to send.
+DEEP_SIZES = {"1m": 1, "5m": 5, "15m": 15, "30m": 15, "1d": 0, "1w": 0}  # the page's candle size -> the Dhan candles it is made of (0: day candles)
+DEEP_PIECE_DAYS = {True: HISTORY_PIECE_DAYS, False: 1800}  # calendar days a request: minute candles (as history()), day candles (as daily(name, 1860))
+DEEP_FIRST_DAY = date(1980, 1, 1)  # ALL: asked back to here, or until Dhan has nothing older (minute candles and day candles alike)
+DEEP_MAX_BARS = int(os.environ.get("DEEP_MAX_BARS", "1600000"))  # every deep history kept, together (about 40 MB)
+DEEP_OUT_KEEP = 6                 # compressed answers kept
+DEEP_RECHECK_SECONDS = 6 * 3600   # a beginning found by a refusal (not by an empty answer) is asked again after this
+DEEP_RETRY_SECONDS = 60           # a failed fetch is not started again before this (no flood of refused requests)
+_deep_lock = threading.Lock()
+_deep: dict = {}                  # (name, minutes) -> its entry (_deep_entry)
+_deep_out: dict = {}              # answer key -> gzip bytes, oldest first (insertion order)
+
+
+def _deep_entry() -> dict:
+    from array import array
+    return {"t": array("q"), "o": array("i"), "h": array("i"), "l": array("i"), "c": array("i"), "lo": None, "hi": None,
+            "start": None, "start_refused": None, "job": None, "error": None, "error_at": 0.0, "used": time.monotonic()}
+
+
+def _daily_piece(name: str, first: date, last: date) -> list:
+    """Day candles of an index from first to last, both included, each stamped at its day's 9:15 (as daily())."""
+    base = {"securityId": str(QUOTE_IDS[name]), "exchangeSegment": SEGMENT, "instrument": "INDEX", "expiryCode": 0, "oi": False}
+    refusal = None
+    for to in ((last + timedelta(days=1)).isoformat(), last.isoformat()):  # Dhan's toDate has been exclusive in some versions (_chart)
+        try:
+            bars = _bars(call("POST", "/charts/historical", {**base, "fromDate": first.isoformat(), "toDate": to}))
+        except DhanError as exc:
+            if exc.kind != "other":
+                raise
+            refusal = exc
+            continue
+        out = {}
+        for b in bars:
+            if first <= datetime.fromtimestamp(b["time"], IST).date() <= last:
+                stamp = bucket_start(b["time"], 86400)
+                out[stamp] = {**b, "time": stamp}
+        return [out[k] for k in sorted(out)]
+    raise refusal
+
+
+def _deep_piece(name: str, minutes: int, first: date, last: date) -> list:
+    """One request's candles. Dhan's rate limit or a network fault: waited out and asked again, three times at most."""
+    for attempt in range(4):
+        try:
+            return history(name, minutes, first, last) if minutes else _daily_piece(name, first, last)
+        except DhanError as exc:
+            if exc.kind not in ("rate", "network") or attempt == 3:
+                raise
+            time.sleep(_hold["seconds"] + 1 if exc.kind == "rate" else 5)
+    return []
+
+
+def _spans(newest: date, oldest: date, days: int) -> list:
+    """(first, last) day pairs of at most `days` days covering oldest..newest, the newest first."""
+    out, end = [], newest
+    while end >= oldest:
+        start = max(oldest, end - timedelta(days=days - 1))
+        out.append((start, end))
+        end = start - timedelta(days=1)
+    return out
+
+
+def _deep_fetch(key: tuple, want_lo: date, want_hi: date) -> None:
+    """The thread that brings an entry to cover want_lo..want_hi: the days after it first (each new day, the day before), then the days before
+    it, newest piece first, until want_lo or until Dhan has nothing older (an empty piece: Dhan keeps nothing that old; a refusal of an older
+    piece: taken as the same, asked again after DEEP_RECHECK_SECONDS). What was fetched before a fault is kept: the days before the entry from
+    the newest piece down to the last one that came, the days after it only whole."""
+    name, minutes = key
+    entry = _deep[key]
+    size = DEEP_PIECE_DAYS[bool(minutes)]
+    empty = not entry["t"]
+    newer, older = [], []
+    if empty:
+        older = _spans(want_hi, want_lo, size)
+    else:
+        if entry["hi"] < want_hi:
+            newer = _spans(want_hi, entry["hi"] + timedelta(days=1), size)
+        if want_lo < entry["lo"] and not _start_known(entry):
+            older = _spans(entry["lo"] - timedelta(days=1), want_lo, size)
+    job = entry["job"] = {"done": 0, "of": len(newer) + len(older)}
+    newer_bars, older_bars, newer_done = _deep_entry(), [], 0  # each piece packed into whole numbers as it comes (as Python objects five years
+    # of 1-minute candles took about 150 MB until the end of the fetch)
+    reached = start_refused = lo_done = problem = None
+    what = f"{minutes}-minute" if minutes else "day"
+    try:
+        for first, last in newer:
+            _pack(newer_bars, _deep_piece(name, minutes, first, last))
+            newer_done += 1
+            job["done"] += 1
+        for k, (first, last) in enumerate(older):
+            try:
+                bars = _deep_piece(name, minutes, first, last)
+            except DhanError as exc:
+                if exc.kind != "other" or (empty and k == 0):
+                    raise
+                reached, start_refused = last + timedelta(days=1), time.monotonic()  # Dhan refuses this far back: nothing older to have
+                log.warning("Dhan's %s candles of %s before %s refused, taken as the beginning: %s", what, name, reached, exc.message)
+                break
+            job["done"] += 1
+            if not bars:
+                if empty and k == 0:
+                    raise DhanError("other", f"Dhan gave no {what} candles of {name} from {first} to {last}")
+                reached = last + timedelta(days=1)  # nothing in a whole piece: Dhan keeps nothing that old
+                break
+            older_bars.append(_pack(_deep_entry(), bars))
+            del bars
+            lo_done = first
+    except DhanError as exc:
+        problem = exc.message
+        log.warning("The %s history of %s stopped: %s", what, name, problem)
+    with _deep_lock:
+        add_old = list(reversed(older_bars))
+        add_new = [newer_bars] if newer and newer_done == len(newer) and newer_bars["t"] else []
+        if add_old or add_new:
+            fresh = _deep_entry()
+            for part in add_old + [entry] + add_new:
+                for col in ("t", "o", "h", "l", "c"):
+                    fresh[col].extend(part[col])
+            for col in ("t", "o", "h", "l", "c"):
+                entry[col] = fresh[col]
+        if (empty and add_old) or (newer and newer_done == len(newer)):  # (add_new may be empty: days with no candle, a weekend)
+            entry["hi"] = want_hi  # the newest piece came (it is asked first)
+        if lo_done is not None:
+            entry["lo"] = lo_done  # down to the last piece that came: want_lo when every piece came
+        if reached is not None and entry["t"]:
+            entry["start"], entry["start_refused"], entry["lo"] = reached, start_refused, min(want_lo, entry["lo"] or want_lo)
+        if not entry["t"]:
+            entry["lo"] = entry["hi"] = None
+        entry["error"], entry["error_at"] = (problem, time.monotonic()) if problem else (None, 0.0)
+        entry["job"] = None
+        _deep_trim(key)
+
+
+def _pack(into: dict, bars: list) -> dict:
+    """Candles added to an entry's columns as whole numbers (paise for the prices)."""
+    for b in bars:
+        into["t"].append(int(b["time"]))
+        into["o"].append(round(b["open"] * 100)); into["h"].append(round(b["high"] * 100))
+        into["l"].append(round(b["low"] * 100)); into["c"].append(round(b["close"] * 100))
+    return into
+
+
+def _start_known(entry: dict) -> bool:
+    return entry["start"] is not None and (entry["start_refused"] is None or time.monotonic() - entry["start_refused"] < DEEP_RECHECK_SECONDS)
+
+
+def _deep_trim(keep: tuple) -> None:
+    """At most DEEP_MAX_BARS candles kept in all: the least used entries go first (never the one just made, never one being fetched)."""
+    total = sum(len(e["t"]) for e in _deep.values())
+    for k in sorted(_deep, key=lambda k: _deep[k]["used"]):
+        if total <= DEEP_MAX_BARS:
+            break
+        if k == keep or _deep[k]["job"]:
+            continue
+        total -= len(_deep[k]["t"])
+        del _deep[k]
+
+
+def _deep_answer(name: str, size: str, cols: tuple, want_lo: date, hi: date, start, problem) -> bytes:
+    """The answer the page reads, compressed: the candles from want_lo as columns of whole numbers, each a step from the one before (the time
+    in seconds; open, high, low and close in paise from the previous close), so five years of 1-minute candles travel in a few megabytes."""
+    import bisect, gzip
+    t, o, h, l, c = cols
+    i = bisect.bisect_left(t, int(datetime(want_lo.year, want_lo.month, want_lo.day, tzinfo=IST).timestamp()))
+    rows = range(i, len(t))
+    if size in ("30m", "1w"):  # as intraday() and fetch_detail(): two 15-minute candles make a 30-minute one, from 9:15; day candles a week
+        bars = fold([{"time": t[k], "open": o[k], "high": h[k], "low": l[k], "close": c[k]} for k in rows], 1800 if size == "30m" else 7 * 86400)
+        t, o, h, l, c = ([b[f] for b in bars] for f in ("time", "open", "high", "low", "close"))
+        rows = range(len(t))
+    from array import array
+    dt, do, dh, dl, dc = (array("q") for _ in range(5))  # whole numbers in place, not a list of objects: five years of 1-minute candles stay small
+    pt = pc = 0
+    for k in rows:
+        dt.append(t[k] - pt); pt = t[k]
+        do.append(o[k] - pc); dh.append(h[k] - pc); dl.append(l[k] - pc); dc.append(c[k] - pc); pc = c[k]
+    first = datetime.fromtimestamp(t[rows[0]], IST).date().isoformat() if len(rows) else None
+    head = {"name": name, "interval": size, "from": first, "to": hi.isoformat() if hi else None, "asked_from": want_lo.isoformat(),
+            "start": start.isoformat() if start else None, "count": len(dt), "problem": problem}
+    import zlib  # the text written a column at a time into one compressor
+    out = zlib.compressobj(6, zlib.DEFLATED, 31)  # 31: the gzip wrapper
+    parts = [out.compress(json.dumps(head, separators=(",", ":"))[:-1].encode())]
+    for key, col in (("t", dt), ("o", do), ("h", dh), ("l", dl), ("c", dc)):
+        parts.append(out.compress(f',"{key}":['.encode()))
+        for a in range(0, len(col), 50000):
+            parts.append(out.compress(((',' if a else '') + ",".join(map(str, col[a:a + 50000]))).encode()))
+        parts.append(out.compress(b"]"))
+    parts.append(out.compress(b"}")); parts.append(out.flush())
+    return b"".join(parts)
+
+
+def deep_history(name: str, size: str, days: int) -> tuple:
+    """The candles of size ("1m" ... "1w") of the last `days` calendar days before today (0: all Dhan has), today left out (the page has it):
+    ("ready", gzip bytes of the answer), ("pending", {"done", "of"}) while Dhan is being asked (a thread does it; ask again), or
+    ("failed", the reason) when Dhan refused and nothing is kept."""
+    minutes = DEEP_SIZES[size]
+    today = today_ist()
+    want_hi = today - timedelta(days=1)
+    want_lo = max(DEEP_FIRST_DAY, today - timedelta(days=days)) if days > 0 else DEEP_FIRST_DAY
+    key = (name, minutes)
+    with _deep_lock:
+        entry = _deep.setdefault(key, _deep_entry())
+        entry["used"] = time.monotonic()
+        if entry["job"]:
+            return "pending", dict(entry["job"])
+        has = bool(entry["t"])
+        covered = has and entry["hi"] is not None and entry["hi"] >= want_hi and entry["lo"] is not None and (entry["lo"] <= want_lo or _start_known(entry))
+        if not covered:
+            if entry["error"] and time.monotonic() - entry["error_at"] < DEEP_RETRY_SECONDS:
+                if not has:
+                    return "failed", entry["error"]
+            else:
+                entry["job"] = {"done": 0, "of": 1}
+                threading.Thread(target=_deep_fetch, args=(key, want_lo, want_hi), name=f"deep {name} {size}", daemon=True).start()
+                return "pending", dict(entry["job"])
+        cols = tuple(entry[k] for k in ("t", "o", "h", "l", "c"))
+        hi, start = entry["hi"], entry["start"] if _start_known(entry) else None
+        problem = None if covered else entry["error"]
+        out_key = (name, size, want_lo, hi, len(cols[0]), start, problem)
+        hit = _deep_out.get(out_key)
+    if hit is not None:
+        return "ready", hit
+    gz = _deep_answer(name, size, cols, want_lo, hi, start, problem)
+    with _deep_lock:
+        _deep_out[out_key] = gz
+        while len(_deep_out) > DEEP_OUT_KEEP:
+            _deep_out.pop(next(iter(_deep_out)))
+    return "ready", gz
+
+
+def deep_report() -> dict:
+    """For /health: each deep history kept (days covered, candles, where Dhan's history begins, the last problem)."""
+    with _deep_lock:
+        return {f"{n} {f'{m}m' if m else '1d'}": {"from": e["lo"].isoformat() if e["lo"] else None, "to": e["hi"].isoformat() if e["hi"] else None,
+                "candles": len(e["t"]), "begins": e["start"].isoformat() if e["start"] else None, "fetching": dict(e["job"]) if e["job"] else None,
+                "problem": e["error"]} for (n, m), e in _deep.items()}
+
+
 def intraday_problem(name: str | None = None) -> str | None:
     """What Dhan said when it refused the minute candles within the last 5 minutes (for /health and the page's note;
     for one index with name), else None."""
