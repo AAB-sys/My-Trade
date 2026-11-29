@@ -525,7 +525,7 @@ def cached(key: tuple, ttl: float, make):
         try:
             value = make()
             with _cache_lock:
-                _cache[key] = (time.monotonic() + ttl, value)
+                _cache[key] = (time.monotonic() + (ttl() if callable(ttl) else ttl), value)  # a function: decided once the value is made
             return value
         finally:
             with _cache_lock:
@@ -540,6 +540,34 @@ def _clock() -> datetime:
 
 def today_ist() -> date:
     return _clock().date()
+
+
+# Kept longer while the market rests (29 November, the owner, opening an index page and the Volume Profile page on a Sunday evening:
+# "it takes more than 5 seconds to load the page. so reduce the page loading time"). A page that opens asks for candles, and candles were
+# kept 10 seconds: in the evening and on a weekend nobody else had asked within 10 seconds, so every open waited for Dhan's answers one after
+# another. While nothing can trade, a candle, a quote, a futures volume and an option chain do not change, so they are kept
+# CLOSED_KEEP_SECONDS (10 minutes) instead. RESTING: Saturday and Sunday, and a weekday before 09:00 or from 16:00 IST (the day's final save
+# at 15:40 and the minutes after the close are NOT resting: nothing is different there). A value never outlives the next 09:00. In
+# market hours every time is as it was: no page, rule, signal or saved file sees an older candle than before.
+CLOSED_KEEP_SECONDS = float(os.environ.get("DHAN_CLOSED_KEEP_SECONDS", "600"))  # 0 = keep nothing longer
+REST_FROM, REST_UNTIL = (16, 0), (9, 0)
+
+
+def market_resting(now: datetime | None = None) -> bool:
+    now = now or _clock()
+    return now.weekday() >= 5 or not (REST_UNTIL <= (now.hour, now.minute) < REST_FROM)
+
+
+def keep_for(seconds: float, now: datetime | None = None) -> float:
+    """How long a Dhan answer is kept: `seconds` while the market can trade; while it rests, CLOSED_KEEP_SECONDS, but never past the next
+    weekday 09:00 (so nothing asked at 08:59 stands in the way at 09:00)."""
+    now = now or _clock()
+    if CLOSED_KEEP_SECONDS <= seconds or not market_resting(now):
+        return seconds
+    left = CLOSED_KEEP_SECONDS
+    if now.weekday() < 5 and (now.hour, now.minute) < REST_UNTIL:
+        left = (now.replace(hour=REST_UNTIL[0], minute=REST_UNTIL[1], second=0, microsecond=0) - now).total_seconds()
+    return max(seconds, min(CLOSED_KEEP_SECONDS, left))
 
 
 # ---------------------------------------------------------------- index candles and quotes
@@ -677,7 +705,8 @@ def intraday(name: str, minutes: int, days_back: int = 8) -> list:
     day's save go on with those. Dhan is asked again a minute later, and its candles take over the moment it answers."""
     if minutes == 30:
         return cached(("intraday", name, 30, days_back), 10, lambda: fold(intraday(name, 15, days_back), 1800))
-    return cached(("intraday", name, minutes, days_back), 10, lambda: _intraday(name, minutes, days_back))
+    # kept longer while the market rests (keep_for), but not while Dhan refuses these candles and the live ticks' candles stand in for them
+    return cached(("intraday", name, minutes, days_back), lambda: 10 if name in _intraday_problem else keep_for(10), lambda: _intraday(name, minutes, days_back))
 
 
 # The longer views on minute candles (29 November, AAA_V2's range presets, the owner: "I have selected 1M data but it is not showing on 5M
@@ -1086,7 +1115,7 @@ def quote(name: str) -> dict:
             return body["data"][SEGMENT][str(QUOTE_IDS[name])]
         except (KeyError, TypeError) as exc:
             raise DhanError("other", f"unexpected quote answer from Dhan: {str(body)[:160]}") from exc
-    return cached(("quote", name), 3, make)
+    return cached(("quote", name), keep_for(3), make)
 
 
 def previous_day(name: str, all_candles: list) -> dict | None:
@@ -1529,7 +1558,7 @@ def future_volume(name: str, minutes: int, days_back: int = 8) -> dict:
                         contract = listed[1]
                     rolled = f"{listed[1]['name']} traded more than {near['name']} on {len(moved)} day{'s' if len(moved) != 1 else ''} (from {moved[0]}): its volume is used on those days"
         return {"contract": {"name": contract["name"], "expiry": contract["expiry"]}, "bars": bars, "rolled": rolled}
-    return cached(("future volume", name, minutes, days_back), 20, make)
+    return cached(("future volume", name, minutes, days_back), keep_for(20), make)
 
 
 def future_history(name: str, minutes: int, first: date, last: date) -> dict:
@@ -1664,7 +1693,7 @@ def chain(name: str, expiry: str) -> dict:
         if not strikes:
             raise DhanError("other", f"unexpected option chain answer from Dhan: {str(body)[:160]}")
         return {"underlying": float(data.get("last_price") or 0), "strikes": strikes, "legs": legs, "expiry": expiry, "time": datetime.now(IST).isoformat(timespec="seconds")}
-    result = cached(("chain", name, expiry), 3, make)  # 3 s, Dhan's own pace for the chain (5 s until 21 October: the OI chart reads it every 5 s now)
+    result = cached(("chain", name, expiry), keep_for(3), make)  # 3 s, Dhan's own pace for the chain (5 s until 21 October: the OI chart reads it every 5 s now)
     if isinstance(result, DhanError):
         raise result
     return result
@@ -1933,7 +1962,7 @@ def option_minutes(name: str, security_id: int) -> list:
                     raise
                 last = exc
         raise last
-    return cached(("option minutes", name, security_id), 30, make)
+    return cached(("option minutes", name, security_id), keep_for(30), make)
 
 
 def late_prices(name: str, rec: dict, entry_time: int | None, sale: dict | None) -> bool:
