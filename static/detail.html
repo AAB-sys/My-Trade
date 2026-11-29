@@ -210,23 +210,7 @@
   #paper td.cand.exit, #paper tr.ended td.cand.exit { color: var(--down); }
   #paper td.why { text-align: left; color: var(--ink-2); }  /* "Reason" (19 October): what stood in brackets under the status */
   #paper.no-lc th:nth-child(12), #paper.no-lc td:nth-child(12), #paper.no-lc th:nth-child(13), #paper.no-lc td:nth-child(13) { display: none; }  /* the Loss Cutter's columns: NIFTY 50 only (24 October) */
-  #paper.no-plan th:nth-child(15), #paper.no-plan td:nth-child(15), #paper.no-plan th:nth-child(16), #paper.no-plan td:nth-child(16) { display: none; }
-  #paper.no-builder th:nth-child(17), #paper.no-builder td:nth-child(17), #paper.no-builder th:nth-child(18), #paper.no-builder td:nth-child(18) { display: none; }  /* the rule builder's columns: NIFTY 50 only (30 October) */  /* the Trade Plan's columns: NIFTY 50 only (29 October) */
-  #paper.plan-only tr.off-plan { display: none; }  /* the Trade Plan only view: the plan's calls alone */
-  #plan-box { margin: 6px 0 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); }
-  #rule-signal { margin: 0 0 14px; padding: 12px 14px; border: 2px solid var(--border); border-radius: 12px; background: var(--surface); }
-  #rule-signal .tag { font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
-  #rule-signal .big { font-size: 22px; font-weight: 700; line-height: 1.25; margin-top: 2px; }
-  #rule-signal .more { margin-top: 2px; color: var(--ink-2); }
-  #rule-signal .pts.up { color: var(--up); font-weight: 600; } #rule-signal .pts.down { color: var(--down); font-weight: 600; }
-  #rule-signal.on { border-color: var(--up); background: color-mix(in srgb, var(--up) 12%, var(--surface)); }
-  #rule-signal.on .tag, #rule-signal.on .big { color: var(--up); }
-  #rule-signal.on .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--up); margin-right: 6px; animation: rule-signal-blink 1s ease-in-out infinite; }
-  @keyframes rule-signal-blink { 50% { opacity: 0.2; } }
-  @media (prefers-reduced-motion: reduce) { #rule-signal.on .dot { animation: none; } }
-  @media (max-width: 600px) { #rule-signal .big { font-size: 19px; } }
-  #plan-key { margin-top: 4px; font-size: 13px; color: var(--ink-2); }
-  #plan-line { margin-top: 6px; font-weight: 600; } #plan-line .pts.up { color: var(--up); } #plan-line .pts.down { color: var(--down); }
+  #paper.no-builder th:nth-child(15), #paper.no-builder td:nth-child(15), #paper.no-builder th:nth-child(16), #paper.no-builder td:nth-child(16) { display: none; }  /* the rule builder's columns: NIFTY 50 only (30 October); columns 15 and 16 since the Trade Plan's two went (30 November) */
   #paper.no-pl th:nth-child(14), #paper.no-pl td:nth-child(14) { display: none; }  /* the Profit Lock's column: NIFTY 50 only (24 October) */
   #paper td.lock b { font-weight: 600; } #paper td.lock b.said { color: var(--watch); } #paper td.lock small { display: block; color: var(--muted); }
   #paper td.gate { font-weight: 600; } #paper td.gate.take, #paper tr.ended td.gate.take { color: var(--up); } #paper td.gate.skip, #paper tr.ended td.gate.skip { color: var(--down); }  /* the Call Gate's verdict (22 October night) */
@@ -252,7 +236,7 @@
   #panels[data-panel="chain"] #paper-box, #panels[data-panel="signals"] #paper-box, #panels[data-panel="aaa"] #paper-box, #panels[data-panel="aaa2"] #paper-box { display: none; }
   /* AAA_V1 (19 November): the Volume Profile page's chart in place of this page's own chart and its Chart, Time frame, Levels and
      Session rows, which that chart carries itself; the Trade Plan's box and table under the capsules, empty */
-  main.aaa > .controls.levels, main.aaa > .chart-wrap, main.aaa > #redraw-note, main.aaa > #rule-signal { display: none !important; }
+  main.aaa > .controls.levels, main.aaa > .chart-wrap, main.aaa > #redraw-note { display: none !important; }
   main.aaa > #summary { display: none; }  /* 19 November, the owner, with the three boxes marked on AAA_V1: "remove this": the Previous session, Today and 52 weeks boxes are not shown while AAA_V1 is open (its chart carries the previous day's and today's figures) */
   #aaa-chart { margin: 0 0 14px; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: var(--surface); }
   #aaa-chart iframe { display: block; width: 100%; height: min(88vh, 900px); min-height: 480px; border: 0; }
@@ -266,7 +250,7 @@
   /* AAA_V2 (29 November, the owner: "build it on new page, Page name should be AAA_V2. Put this new page to the right side to the page AAA_V1.
      No existing logic of any other page should be touched"): its own chart page (static/aaa2.html, the Chartink tools) in place of this page's
      chart and rows while its capsule is open, laid out as AAA_V1's; nothing of AAA_V1 or of any other capsule changes */
-  main.aaa2 > .controls.levels, main.aaa2 > .chart-wrap, main.aaa2 > #redraw-note, main.aaa2 > #rule-signal, main.aaa2 > #summary { display: none !important; }
+  main.aaa2 > .controls.levels, main.aaa2 > .chart-wrap, main.aaa2 > #redraw-note, main.aaa2 > #summary { display: none !important; }
   main.aaa2 { max-width: none; }
   #aaa2-chart { margin: 0 0 14px; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: var(--surface); }
   /* 29 November, the owner: "why time frames are not visible in standard fit of chart, i have to always scroll down from the right to see the
@@ -396,11 +380,6 @@
     <span id="live-note" hidden></span>
   </div>
 
-  <!-- The Trade Plan's signal box (15 November, the owner: "need some other space for these signal message other than this existing
-       table ... which can be recognized easily", then "apply the same once on the Trade plan page including the message pop up at the
-       top"; then "have you moved it to Trade plan page at the same placce"): NIFTY 50, today, while the Trade Plan capsule is open -->
-  <div id="rule-signal" role="status" aria-live="polite" hidden></div>
-
   <section class="summary" id="summary" aria-label="Summary"></section>
 
   <div class="controls levels">
@@ -483,8 +462,7 @@
        is just a start of it"). The Fibonacci rule never writes to it -->
   <div id="panel-tabs">
     <button class="pill on" id="tab-calls" type="button">Paper calls</button>
-    <!-- 30 October, the owner: "i need a new capsule in between the marked two capsules": Trade Plan, the same table showing the plan's calls alone -->
-    <button class="pill" id="tab-plan" type="button">Trade Plan</button>
+    <!-- The Trade Plan capsule stood here from 30 October to 30 November (the owner, with it marked: "remove this page", "remove it completely") -->
     <button class="pill" id="tab-signals" type="button">Calls with Signals</button>
     <button class="pill" id="tab-chain" type="button">Open OI chart</button>
     <!-- 19 November, the owner: "there is a page called trade plan ... make a replica of it, dont keep any rules on the new chart, and
@@ -500,11 +478,9 @@
          line, Crossed and Both choices and the Download CSV button are gone; Both is the signal setting, without a button -->
     <div id="paper-note"></div>
     <div id="feed-note" hidden></div>
-    <!-- The Trade Plan (29 October): NIFTY 50, from 15 November the rule "green + after 12:00" (before: the first 3 calls fired between 12:00 and 15:00). Its own pill (30 October) shows the plan's calls alone -->
-    <div id="plan-box" hidden><b>Trade Plan</b> · NIFTY 50 · rule "green + after 12:00": calls fired after 12:00 with a clear green signal candle<div id="plan-key">On the chart: <b>S</b> signal candle · <b>B</b> buy · <b>X</b> exit · the number is the call's number</div><div id="plan-line"></div></div>
     <div class="scroll">
       <table id="paper">
-        <thead><tr><th>Time</th><th>Call (CE/PE)</th><th>Signal</th><th>Call Entry</th><th>Call Target</th><th class="opt">Premium Paid -> Now</th><th class="opt">Total Profit/Loss</th><th>Candle status</th><th>Reason</th><th>Gate</th><th>Gate reason</th><th>Loss Cutter</th><th>Loss Cutter reason</th><th>Profit Lock</th><th>Trade Plan</th><th>Plan reason</th><th>Builder</th><th>Builder rules</th></tr></thead>
+        <thead><tr><th>Time</th><th>Call (CE/PE)</th><th>Signal</th><th>Call Entry</th><th>Call Target</th><th class="opt">Premium Paid -> Now</th><th class="opt">Total Profit/Loss</th><th>Candle status</th><th>Reason</th><th>Gate</th><th>Gate reason</th><th>Loss Cutter</th><th>Loss Cutter reason</th><th>Profit Lock</th><th>Builder</th><th>Builder rules</th></tr></thead>
         <tbody></tbody>
       </table>
     </div>
@@ -1048,10 +1024,9 @@
                                minutes: longCandles() ? null : sessionMinutes(),  // the session's one-minute candles: the owner's early exit of a held break (19 October)
                                lossCutter: lcHere() ? Rules.LC : null,  // the Loss Cutter on NIFTY 50 only (the owner, 24 October: "built it for nifty 50 only")
                                profitLock: plHere() && !longCandles() ? Rules.LOCK : null,  // the Profit Lock (24 October), NIFTY 50 only as the Loss Cutter, shadow mode
-                               tradePlan: planHere() ? Rules.PLAN : null,  // the Trade Plan (29 October), NIFTY 50 only: a mark on every call that fired
                                builder: builderHere() ? Rules.BUILDER : null });  // the rule builder (30 October), NIFTY 50 only: a mark on every call that fired
   }
-  const lcHere = () => Rules.LC.indices.includes(name), plHere = () => Rules.LOCK.indices.includes(name), planHere = () => Rules.PLAN.indices.includes(name), builderHere = () => Rules.BUILDER.indices.includes(name);
+  const lcHere = () => Rules.LC.indices.includes(name), plHere = () => Rules.LOCK.indices.includes(name), builderHere = () => Rules.BUILDER.indices.includes(name);
   // The Call Gate's ATR seed: Wilder's ATR over the candles of the sessions loaded before the one shown (the page loads the last five
   // days), as the server's watcher carries it in from the days before; null when fewer than 14 candles came before
   const gateSeed = () => { const key = currentSession(); return key && key !== "all" ? Rules.atrSeedOf(state.candles.filter(b => sessionOf(b) < key), Rules.GATE.atrPeriod) : null; };
@@ -1100,7 +1075,7 @@
 
   function drawPaper(levels) {
     const box = document.getElementById("paper-box");
-    if (!levels.length) { box.hidden = true; lastPaper = { trades: [], levels: [] }; drawRuleSignal([]); return; }
+    if (!levels.length) { box.hidden = true; lastPaper = { trades: [], levels: [] }; return; }
     box.hidden = false;
     const table = document.getElementById("paper"), note = document.getElementById("paper-note");
     // the score line and the no-call notes (idea 13, ideas 8 and 5) stood here until 16 October: the owner took them off
@@ -1108,16 +1083,12 @@
     const { trades, cancelled } = paperTrades(levels);
     markSold(trades);
     lastPaper = { trades, levels };
-    drawRuleSignal(trades);
     note.textContent = "";  // the rule itself is written in LOGIC.md; the owner wants the box without it
     table.hidden = !trades.length;
     table.classList.toggle("no-lc", !lcHere());  // the Loss Cutter's two columns only where it runs (NIFTY 50)
     table.classList.toggle("no-pl", !plHere() || longCandles());  // and the Profit Lock's
-    // 15 November, the owner: "whatever the changes you have done on paper calls page, revoke those changes and apply the same once on
-    // the Trade plan page": the Trade Plan's two columns show in the Trade Plan view alone (applyPlanView), the rule builder's two are
-    // off the page (its marks still go to the day's record for the evening builder)
+    // the rule builder's two columns are off the page (15 November; its marks still go to the day's record for the evening builder)
     table.classList.add("no-builder");
-    applyPlanView(trades);
     const withOptions = !!(state.dhan && state.dhan.configured) && DHAN_INDICES.includes(name);  // the indices whose option prices the server reads
     table.classList.toggle("no-options", !withOptions);
     if (!withOptions && STRIKE_STEP[name] && state.dhan && state.dhan.configured)  // SENSEX, 8 October: say why there is no premium column
@@ -1128,9 +1099,9 @@
     const rows = trades.concat(cancelled || []).sort((a, b) => b.signalTime - a.signalTime);  // the signals cancelled before firing keep a row with the gate's verdict (version 2)
     table.querySelector("tbody").replaceChildren(...rows.map(t => {
       const tr = document.createElement("tr");
-      if (t.how === "cancelled") { tr.className = "gated off-plan"; tr.innerHTML = cancelledCells(t); return tr; }
+      if (t.how === "cancelled") { tr.className = "gated"; tr.innerHTML = cancelledCells(t); return tr; }
       tr.dataset.key = callKey(t);  // so a live premium finds its row
-      tr.className = (t.exit != null ? "ended" : "") + (t.paper ? " paper" : "") + (t.plan !== "TAKE" ? " off-plan" : "");  // off-plan: hidden in the Trade Plan only view (a call not fired yet has no verdict, so it is hidden too)
+      tr.className = (t.exit != null ? "ended" : "") + (t.paper ? " paper" : "");
       tr.innerHTML = rowCells(t, optionRecords[callKey(t)]);
       return tr;
     }));
@@ -1167,7 +1138,6 @@
       exit_at: t.exitAt ?? null, parallel: !!t.parallel, reason: sp ? sp.why : "",  // the Reason column as the row shows it (19 October)
       gate: t.gate || "", gate_reason: t.gateWhy || "", gate_check: t.gateCheck || "", gate_advice: t.gateAdvice || "", paper: !!t.paper,
       lc: t.lc || "", lc_reason: t.lcWhy || "", lc_check: t.lcCheck || "", lc_advice: t.lcAdvice || "", lc_open_same: t.lcOpenSame ?? null,  // the Loss Cutter (24 October)
-      plan: t.plan || "", plan_reason: t.planWhy || "",  // the Trade Plan (29 October)
       builder: t.builder || "", builder_rules: t.builderWhy || "",  // the rule builder (30 October)
       premium_low: t.lc && r ? r.premium_low ?? null : null, premium_low_at: t.lc && r ? r.premium_low_at ?? null : null,  // the premium path, where the Loss Cutter runs
       stop15_at: t.lc && r && r.stop15 ? r.stop15.at : null, stop15_premium: t.lc && r && r.stop15 ? r.stop15.premium : null,  // the Call Gate's verdict on the signal, the check that decided, the parallel advice, a paper-followed call (version 2)
@@ -1193,7 +1163,7 @@
     return `<td class="when">${callTime(t.signalTime)}${t.entryTime != null ? `<small>fired ${firedWhen(t)}</small>` : ""}</td>`
       + `<td class="call">Buy ${t.side}${t.paper ? " · paper, no order" : strike != null ? ` · ${strike} ${t.side}${r ? " " + expiryLabel(r.expiry) : ""}` : ""}</td>`
       + `<td>${signalWord(t)} ${pctOf(t)} · ${fmt.format(t.level)}</td>`
-      + entryCell(t, strike) + targetCell(t, r) + premiumCell(t, r) + plCell(t, r) + statusCell(t, r) + reasonCell(t, r) + gateCells(t) + lcCells(t, r) + lockCell(t, r) + planCells(t) + builderCells(t);
+      + entryCell(t, strike) + targetCell(t, r) + premiumCell(t, r) + plCell(t, r) + statusCell(t, r) + reasonCell(t, r) + gateCells(t) + lcCells(t, r) + lockCell(t, r) + builderCells(t);
   }
   // The Call Gate (the owner's document, 22 October night; Rules.GATE): "Gate" TAKE or SKIP, and why. In mode SHADOW a SKIP changes
   // nothing ("shadow: order placed anyway"); in mode LIVE a SKIP signal gives no order and keeps its row (gatedCells)
@@ -1204,83 +1174,9 @@
   // The Loss Cutter (the owner's Loss_Cutter.docx and Sideways_Zone_v3.docx, 24 October; Rules.LC): its verdict beside the Call Gate's,
   // why, the advice-only checks (worn line, strict zone, the stack cap in log mode), the calls open the same way when the order was
   // placed, and from the option's record the premium path: the lowest premium so far and the 15% premium stop (log only, it sells nothing)
-  // The Trade Plan (29 October; Rules.PLAN): "TAKE" on the first 3 calls fired between 12:00 and 15:00, "SKIP" on the others, and why; a
-  // call not fired yet has no verdict. The Trade Plan pill (30 October, the owner: "a new capsule in between" Paper calls and Calls with
-  // Signals) shows the same table with the plan's calls alone, under the plan's line: how many taken, where the day stands, their points
-  // and, when every one has a premium, their rupees at 1 lot. Paper calls keeps every call, the plan's verdict in its two columns
   // The rule builder (30 October; Rules.BUILDER): "KEEP" when one of ULTROAN's surviving rules matches the call's facts (which ones), else "SKIP"; shadow
   const builderCells = (t) => !t.builder ? `<td class="gate"></td><td class="why"></td>` : `<td class="gate ${t.builder === "SKIP" ? "skip" : "take"}">${t.builder}</td><td class="why">${t.builderWhy || ""}</td>`;
-  // The Trade Plan's signal box above the chart (15 November, the owner: "need some other space for these signal message other than
-  // this existing table", then "apply the same once on the Trade plan page including the message pop up at the top"): the calls the
-  // Trade Plan takes (Rules.PLAN, the rule "green + after 12:00"), on NIFTY 50, today only. Green and blinking while such a call is
-  // open, then the last one with its points, "Waiting" before 12:00, else "no signal yet". It reads the plan's mark, nothing more
-  const READY_RULE = Rules.PLAN.label, READY_FROM = Rules.PLAN.from;
   const esc = (v) => String(v).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-  function drawRuleSignal(trades) {
-    const box = document.getElementById("rule-signal"), session = currentSession();
-    box.hidden = !planShown() || !planHere() || longCandles() || !session || session === "all" || !isToday(session);
-    if (box.hidden) return;
-    const mine = trades.filter(t => t.plan === "TAKE").sort((a, b) => a.entryTime - b.entryTime);
-    const open = mine.filter(t => t.exit == null), last = mine[mine.length - 1];
-    const what = (t) => { const r = optionRecords[callKey(t)], k = strikeOf(t, r); return `Buy ${k != null ? k + " " : ""}${t.side}${r ? " " + expiryLabel(r.expiry) : ""}`; };
-    const where = (t) => `Fired ${firedWhen(t)} at ${fmt.format(t.entry)}`;
-    const head = `<div class="tag">Trade Plan signal · rule "${esc(READY_RULE)}" · ${esc(name)}</div>`;
-    box.classList.toggle("on", open.length > 0);
-    if (open.length) {
-      box.innerHTML = head + open.slice().reverse().map(t => `<div class="big"><span class="dot" aria-hidden="true"></span>SIGNAL NOW: ${esc(what(t))}</div><div class="more">${esc(where(t))} · target ${fmt.format(t.target)} · the call is open</div>`).join("");
-    } else if (last) {
-      const p = last.points, tone = p > 0 ? "up" : p < 0 ? "down" : "";
-      box.innerHTML = head + `<div class="big">No open signal now</div><div class="more">Last signal: ${esc(what(last))} · ${esc(where(last))} · ended ${esc(callTime(last.exitTime))}${p != null ? ` · <span class="pts ${tone}">${p > 0 ? "+" : p < 0 ? "−" : ""}${fmt.format(Math.abs(p))} points</span>` : ""} · ${mine.length} signal${mine.length === 1 ? "" : "s"} today</div>`;
-    } else {
-      const early = new Date((serverNow() + 19800) * 1000).toISOString().slice(11, 16) < READY_FROM;
-      box.innerHTML = head + `<div class="big">${early ? "Waiting" : "No signal yet today"}</div><div class="more">${early ? `This rule gives signals only after ${READY_FROM}.` : "A signal shows here in green the moment the rule keeps a call."}</div>`;
-    }
-  }
-  const planCells = (t) => !t.plan ? `<td class="gate"></td><td class="why"></td>` : `<td class="gate ${t.plan === "SKIP" ? "skip" : "take"}">${t.plan}</td><td class="why">${t.planWhy || ""}</td>`;
-  const planShown = () => document.getElementById("panels").dataset.panel === "plan";  // the Trade Plan pill is the one open
-  function applyPlanView(trades) {  // Trade Plan open: the plan's calls alone (none yet: no table, the line says where the day stands); Paper calls: every call
-    const table = document.getElementById("paper"), plan = planShown();
-    table.classList.toggle("plan-only", plan && planHere());
-    table.classList.toggle("no-plan", !(plan && planHere()));  // the plan's columns: in the Trade Plan view only (15 November)
-    drawPlanMarks(trades);
-    table.hidden = !trades.length || (plan && (!planHere() || !trades.some(t => t.plan === "TAKE")));
-    drawPlanLine(trades);
-  }
-  // The Trade Plan's calls on the chart (15 November, the owner, with the picture of the rule on two days: "add these signals to the
-  // Trade plan page, same as you did in the attacched screenshot"): while the Trade Plan capsule is open, each call the plan takes is
-  // marked on its candles: S the signal candle, B the buy (the candle it fired on), X the exit, with the call's number (the table's
-  // "call 1", "call 2"). A marker set of its own on the series, so the Calls with Signals marks are not touched. Marks only
-  let planMarkers = null;
-  function drawPlanMarks(trades) {
-    if (!series || typeof LightweightCharts.createSeriesMarkers !== "function") return;
-    const marks = [];
-    if (planShown() && planHere() && !longCandles()) {
-      const bars = shownBars(), seconds = SECONDS[state.interval];
-      const at = (t) => { const b = bars.find(b => t >= b.time && t < b.time + seconds); return b ? b.time + IST_OFFSET : null; };  // the candle on the chart that holds this moment
-      const blue = cssVar("--line"), grey = cssVar("--muted");
-      trades.filter(t => t.plan === "TAKE").sort((a, b) => a.entryTime - b.entryTime || a.signalTime - b.signalTime).forEach((t, i) => {
-        const n = i + 1, up = t.side === "CE", side = cssVar(up ? "--candle-up" : "--candle-down"), near = up ? "belowBar" : "aboveBar", far = up ? "aboveBar" : "belowBar";
-        const s = at(t.signalTime), b = at(t.entryTime), x = t.exitTime != null ? at(t.exitTime) : null;
-        if (s != null) marks.push({ time: s, position: near, color: blue, shape: up ? "arrowUp" : "arrowDown", text: "S" + n });
-        if (b != null) marks.push({ time: b, position: near, color: side, shape: up ? "arrowUp" : "arrowDown", text: "B" + n });
-        if (x != null) marks.push({ time: x, position: far, color: grey, shape: up ? "arrowDown" : "arrowUp", text: "X" + n });
-      });
-    }
-    if (!planMarkers || planMarkers.series !== series) { if (!marks.length) return; planMarkers = { series, set: LightweightCharts.createSeriesMarkers(series, []) }; }
-    planMarkers.set.setMarkers(marks.sort((a, b) => a.time - b.time));
-  }
-  function drawPlanLine(trades) {
-    const box = document.getElementById("plan-box"), line = document.getElementById("plan-line");
-    box.hidden = !planShown() || longCandles();
-    if (box.hidden) return;
-    if (!planHere()) { line.textContent = `The Trade Plan runs on NIFTY 50 only. Nothing here for ${name}.`; return; }
-    const session = currentSession(), s = Rules.planSummary(trades, Rules.PLAN, session && isToday(session) ? serverNow() : null);
-    const take = trades.filter(t => t.plan === "TAKE"), lot = lotOf();
-    const recs = take.map(t => optionRecords[callKey(t)]), priced = take.length && recs.every(r => r && r.premium_paid != null && (r.premium_now != null || (r.sold && r.sold.premium != null)));
-    const rupees = priced ? Math.round(recs.reduce((sum, r) => sum + ((r.sold && r.sold.premium != null ? r.sold.premium : r.premium_now) - r.premium_paid) * (lot || 1), 0)) : null;
-    const tone = (x) => x > 0 ? "up" : x < 0 ? "down" : "";
-    line.innerHTML = `${s.text}${take.length ? ` Plan calls so far: <span class="pts ${tone(s.points)}">${s.points > 0 ? "+" : ""}${fmt.format(s.points)} points</span>${rupees != null ? ` · <span class="pts ${tone(rupees)}">₹ ${rupees > 0 ? "+" : rupees < 0 ? "−" : ""}${fmt.format(Math.abs(rupees))}</span> at 1 lot${lot ? ` of ${lot}` : ""}` : ""}${s.open ? ` · ${s.open} still open` : ""}` : ""}`;
-  }
   const lcLive = (check) => Rules.LC.mode === "LIVE" && Rules.LC.liveChecks.includes(check);
   function lcCells(t, r) {
     if (!t.lc) return `<td class="gate"></td><td class="why"></td>`;
@@ -2258,7 +2154,6 @@
     try { sessionStorage.setItem("panel", which); } catch (e) {}  // kept across this tab's reloads (17 October, the owner: an open OI chart came back on Paper calls after a deploy)
     document.getElementById("panels").dataset.panel = which;
     document.getElementById("tab-calls").classList.toggle("on", which === "calls");
-    document.getElementById("tab-plan").classList.toggle("on", which === "plan");
     document.getElementById("tab-aaa").classList.toggle("on", which === "aaa");
     showAaa(which === "aaa");
     document.getElementById("tab-aaa2").classList.toggle("on", which === "aaa2");
@@ -2276,17 +2171,14 @@
     wasSignals = which === "signals";
     if (series) drawLevels();  // the chart: plain with Calls with Signals open, its lines back with Paper calls or the OI chart
     if (which === "chain") { drawChain(); loadChain(); }
-    if (lastPaper) drawRuleSignal(lastPaper.trades);  // the signal box shows with the Trade Plan alone (the owner, 15 November)
-    if (lastPaper) applyPlanView(lastPaper.trades);  // Paper calls or Trade Plan: the same table, every call or the plan's alone
   }
   document.getElementById("tab-calls").addEventListener("click", () => showPanel("calls"));
-  document.getElementById("tab-plan").addEventListener("click", () => showPanel("plan"));
   document.getElementById("tab-aaa").addEventListener("click", () => showPanel("aaa"));
   document.getElementById("tab-aaa2").addEventListener("click", () => showPanel("aaa2"));
   document.getElementById("tab-signals").addEventListener("click", () => showPanel("signals"));
   document.getElementById("tab-chain").addEventListener("click", () => showPanel("chain"));
   document.getElementById("chain-expiry").addEventListener("change", e => { chain.expiry = e.target.value; try { sessionStorage.setItem("chainExpiry", chain.expiry); } catch (err) {} chain.data = null; drawChain(); loadChain(); });
-  try { const was = sessionStorage.getItem("panel"); if (was === "chain" || was === "signals" || was === "plan" || was === "aaa" || was === "aaa2") showPanel(was); } catch (e) {}  // the panel open before the reload: open again
+  try { const was = sessionStorage.getItem("panel"); if (was === "chain" || was === "signals" || was === "aaa" || was === "aaa2") showPanel(was); } catch (e) {}  // the panel open before the reload: open again
   setInterval(loadChain, 5000);  // every 5 s (the owner, 21 October: "why OI chart is not getting updated every 5 seconds?"); 15 s until then
   (() => {  // Settings > Change layout (17 October, the owner: "click on setting button, it will open change layout pop up and it would have
     // check boxes of all the column headers. If i untick the check box that column will be removed from that OI chart table")
