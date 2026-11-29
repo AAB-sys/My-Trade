@@ -271,7 +271,7 @@
   .pill:hover { border-color: var(--ink-2); }
   .pill.on { background: var(--ink); color: var(--page); border-color: var(--ink); }
   #panel-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 10px; }  /* four pills since 30 October: on a phone they go to two lines */
-  #panels[data-panel="chain"] #paper-box, #panels[data-panel="signals"] #paper-box, #panels[data-panel="aaa"] #paper-box { display: none; }
+  #panels[data-panel="chain"] #paper-box, #panels[data-panel="signals"] #paper-box, #panels[data-panel="aaa"] #paper-box, #panels[data-panel="aaa2"] #paper-box { display: none; }
   /* AAA_V1 (19 November): the Volume Profile page's chart in place of this page's own chart and its Chart, Time frame, Levels and
      Session rows, which that chart carries itself; the Trade Plan's box and table under the capsules, empty */
   main.aaa > .controls.levels, main.aaa > .chart-wrap, main.aaa > #redraw-note, main.aaa > #rule-signal { display: none !important; }
@@ -285,6 +285,14 @@
   /* 22 November, the owner: "remove the red marked table ... and once it is removed increase the shape of the chart and make it fit into that area as
      well": on a wide window the frame is taller by the height the table's box had (about 170 pixels); a phone keeps its height */
   @media (min-width: 900px) { #aaa-chart iframe { height: min(calc(88vh + 170px), 1100px); } }
+  /* AAA_V2 (29 November, the owner: "build it on new page, Page name should be AAA_V2. Put this new page to the right side to the page AAA_V1.
+     No existing logic of any other page should be touched"): its own chart page (static/aaa2.html, the Chartink tools) in place of this page's
+     chart and rows while its capsule is open, laid out as AAA_V1's; nothing of AAA_V1 or of any other capsule changes */
+  main.aaa2 > .controls.levels, main.aaa2 > .chart-wrap, main.aaa2 > #redraw-note, main.aaa2 > #rule-signal, main.aaa2 > #summary { display: none !important; }
+  main.aaa2 { max-width: none; }
+  #aaa2-chart { margin: 0 0 14px; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: var(--surface); }
+  #aaa2-chart iframe { display: block; width: 100%; height: min(88vh, 900px); min-height: 480px; border: 0; }
+  @media (min-width: 900px) { #aaa2-chart iframe { height: min(calc(88vh + 170px), 1100px); } }
   /* The OI chart: Dhan's option chain, its rows and columns (17 October). The header stays while the table scrolls both ways;
      the columns can be dragged into any order */
   #chain-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 22px; margin: 0 0 10px; font-size: 13px; }
@@ -486,6 +494,8 @@
   <!-- AAA_V1's chart: the Volume Profile page's own chart of this index (static/volume.html?embed=aaa), with no rule box on it;
        loaded when the capsule is opened, taken away when it is closed -->
   <div id="aaa-chart" hidden></div>
+  <!-- AAA_V2's chart (29 November): static/aaa2.html, the Chartink tools; loaded when its capsule is first opened -->
+  <div id="aaa2-chart" hidden></div>
 
   <!-- 17 October, the owner: two pills in the Main Menu's format, "Paper calls" opens the paper calls table, "Open OI chart" the OI chart -->
   <!-- 21 October, the owner: a third pill, "Calls with Signals", after Paper calls: the same calls table, with no rule on it yet
@@ -501,6 +511,8 @@
          make a chart format same as volume profile page chart. Name it AAA_V1": the Trade Plan's place and table with no rule on it,
          and the Volume Profile page's chart in place of this page's own while it is open; then "move it to after OI chart capsule" -->
     <button class="pill" id="tab-aaa" type="button">AAA_V1</button>
+    <!-- 29 November, the owner: "build it on new page, Page name should be AAA_V2. Put this new page to the right side to the page AAA_V1" -->
+    <button class="pill" id="tab-aaa2" type="button">AAA_V2</button>
   </div>
   <div id="panels" data-panel="calls">
   <section id="paper-box" aria-label="Paper calls" hidden>
@@ -2248,6 +2260,19 @@
   // AAA_V1 on a phone (26 November): the chart's page flows and says how tall it is; the frame takes that height, so nothing in it is cut and the index page scrolls over it
   window.addEventListener("message", (e) => { if (e.origin !== location.origin || !e.data || typeof e.data.aaaHeight !== "number") return;
     const f = document.querySelector("#aaa-chart iframe"); if (f && e.source === f.contentWindow && e.data.aaaHeight > 200) f.style.height = Math.min(e.data.aaaHeight, 6000) + "px"; });
+  // AAA_V2 (29 November): open -> this page's own chart and rows make room for AAA_V2's chart page of this index (static/aaa2.html);
+  // another capsule -> it rests (no live connection, nothing asked) and is kept, as AAA_V1's is. It reads and writes nothing of this page.
+  function showAaa2(on) {
+    const frameBox = document.getElementById("aaa2-chart");
+    document.querySelector("main").classList.toggle("aaa2", on);
+    frameBox.hidden = !on;
+    if (on && !frameBox.firstChild) {
+      const f = document.createElement("iframe"); f.title = "AAA_V2 chart: " + name; f.src = "/aaa-v2?index=" + encodeURIComponent(name) + (TAB ? "#t=" + encodeURIComponent(TAB) : "");
+      frameBox.appendChild(f);
+    }
+    const f = frameBox.firstChild;
+    if (f && f.contentWindow) { try { f.contentWindow.postMessage({ aaa2Shown: on }, location.origin); } catch (e) {} }
+  }
   function showPanel(which) {
     try { sessionStorage.setItem("panel", which); } catch (e) {}  // kept across this tab's reloads (17 October, the owner: an open OI chart came back on Paper calls after a deploy)
     document.getElementById("panels").dataset.panel = which;
@@ -2255,6 +2280,8 @@
     document.getElementById("tab-plan").classList.toggle("on", which === "plan");
     document.getElementById("tab-aaa").classList.toggle("on", which === "aaa");
     showAaa(which === "aaa");
+    document.getElementById("tab-aaa2").classList.toggle("on", which === "aaa2");
+    showAaa2(which === "aaa2");
     document.getElementById("tab-signals").classList.toggle("on", which === "signals");
     document.getElementById("tab-chain").classList.toggle("on", which === "chain");
     document.getElementById("chain-box").hidden = which !== "chain";
@@ -2274,10 +2301,11 @@
   document.getElementById("tab-calls").addEventListener("click", () => showPanel("calls"));
   document.getElementById("tab-plan").addEventListener("click", () => showPanel("plan"));
   document.getElementById("tab-aaa").addEventListener("click", () => showPanel("aaa"));
+  document.getElementById("tab-aaa2").addEventListener("click", () => showPanel("aaa2"));
   document.getElementById("tab-signals").addEventListener("click", () => showPanel("signals"));
   document.getElementById("tab-chain").addEventListener("click", () => showPanel("chain"));
   document.getElementById("chain-expiry").addEventListener("change", e => { chain.expiry = e.target.value; try { sessionStorage.setItem("chainExpiry", chain.expiry); } catch (err) {} chain.data = null; drawChain(); loadChain(); });
-  try { const was = sessionStorage.getItem("panel"); if (was === "chain" || was === "signals" || was === "plan" || was === "aaa") showPanel(was); } catch (e) {}  // the panel open before the reload: open again
+  try { const was = sessionStorage.getItem("panel"); if (was === "chain" || was === "signals" || was === "plan" || was === "aaa" || was === "aaa2") showPanel(was); } catch (e) {}  // the panel open before the reload: open again
   setInterval(loadChain, 5000);  // every 5 s (the owner, 21 October: "why OI chart is not getting updated every 5 seconds?"); 15 s until then
   (() => {  // Settings > Change layout (17 October, the owner: "click on setting button, it will open change layout pop up and it would have
     // check boxes of all the column headers. If i untick the check box that column will be removed from that OI chart table")

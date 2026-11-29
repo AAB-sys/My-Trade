@@ -588,6 +588,19 @@ branch from `main`.
   (the same `parked` flag as `pagehide`: live connection closed, the four polls skip) and, when shown again, does what a page coming back does (beat, then
   everything fetched at once, a fresh connection). Measured with 350 ms on every request: back to AAA_V1 in 90 ms instead of 1.5 s, no request while
   away, the same nine data requests on return, FVG and signal boxes and the chart's width as before. The other tabs were already local (under 90 ms).
+- AAA_V2 (29 November, the owner: "reverse engineer the chart from the chartink. Collect all the tools from the chart with all the
+  settings which are included in the tools"; "build it on new page, Page name should be AAA_V2. Put this new page to the right side
+  to the page AAA_V1. No existing logic of any other page should be touched"; "AAA_V2 should be having chart and all the tools from
+  the chart which you have done in reverse enginnering from chartink"): a work family of its own, pull requests titled "AAA_V2_".
+  The capsule after AAA_V1 on every index page (`static/detail.html`: `tab-aaa2`, `showAaa2`, `#aaa2-chart`, resting like AAA_V1's
+  through `aaa2Shown`) opens `/aaa-v2?index=<name>` (`main.py` `aaa_v2_page`, in `PAGE_EXACT`), the page `static/aaa2.html`: the
+  index's candles in Chartink's chart types, time frames (those the server lacks built in the page from its candles, from 09:15),
+  range presets, scale, theme, appearance, the futures' volume and templates; `static/aaa2draw.js` the 90 drawing tools, the cursor
+  modes, magnet, lock, hide, stay in drawing mode, undo and the floating settings bar; `static/aaa2ind.js` the indicator sets (layers
+  of the catalogue's measures with Chartink's numbers, their look, colour rules, thresholds, bands; RSI and MACD on an empty chart).
+  `CHARTINK_TOOLS.md` is the description it is written from (no Chartink code or pictures in it), with what was not built and why.
+  Where Chartink draws a tool more simply than its name (Long/Short Position with no stop or target, pattern tools with no letters),
+  AAA_V2 does the same: the owner asked for the same chart. It has NO rule and gives no call; no other page reads or writes it.
 - The server's own Dhan token (19 November, the owner: "what about TOTP option on Dhan ?", "yes, build it"): with `DHAN_PIN` and
   `DHAN_TOTP_SECRET` set in the host's settings (never in the repo or a chat), `dhan.py` makes a 24-hour token itself
   (`renew_token`: POST `auth.dhan.co/app/generateAccessToken` with the client id, the PIN and the 6-digit code, `totp_code`): each
