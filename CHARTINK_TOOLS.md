@@ -45,6 +45,10 @@ pictures are copied.** Where Chartink draws a tool more simply than its name sug
   - Strong: always to the nearest open, high, low or close (or an indicator's value at that candle).
   - Weak: only when the price is within 1% of it.
 - **Kept by time and price**, so a drawing stays on its candles on every time frame.
+- **On any pane** (added 29 November, the owner: "add these three"). A drawing sits on the pane where it was started: the price
+  chart, or the pane of an indicator under it (RSI, MACD …). There it reads that pane's scale, the magnet holds it to that
+  indicator's values, and it belongs to that indicator: hidden with it. If the indicator is removed, the drawing is no longer shown;
+  "Organize items" still lists it ("on a closed indicator's pane") with its bin.
 
 ### Trend line tools
 
@@ -262,7 +266,7 @@ A change also becomes that tool's setting for its next drawing.
 - "/" opens the indicators.
 - A digit opens "Change Timeframe".
 
-**The right-click menu:** Copy value, Appearance for all charts, Hide/Show volume, Reset chart, Save template, Organize items
+**The right-click menu:** Copy value, Appearance for all charts, Hide/Show volume, Hide/Show zoom preview (one chart), Reset chart, Save template, Organize items
 (the drawings and the indicators, each with its bin), Save image (a PNG), Remove N drawings, Remove N indicators.
 
 ## Indicators
@@ -361,6 +365,32 @@ The RSI set carries Chartink's suggested 30 and 70 lines as thresholds, switched
 
 Where Dhan's history is shorter, the chart shows what there is.
 
+**Layouts** (added 29 November, the owner: "add these three"):
+
+- **The Layout button** (four squares) lists 63 arrangements under their number of charts: 1 to 10, 12, 14 and 16.
+  - For each number: side by side, one above another, a grid, one large on the left or on top, two rows, two columns.
+- **Every chart in a layout is a full chart of its own:** its index (the box in its legend), its time frame, chart type, scale,
+  indicators and drawings.
+- **The chart in use** is outlined: tap a chart to use it. The top bar and the drawing toolbar act on it.
+- **Columns are made wider or narrower** by dragging the line between them; the page remembers the widths of each layout.
+- **Gap:** 8 px.
+- **Sync in layout** (in the Layout window):
+
+  | Sync | Start | What it does |
+  |---|---|---|
+  | Symbol | off | an index chosen on one chart is shown on all |
+  | Timeframe | off | a time frame chosen on one chart is used by all |
+  | Mouse crosshair | on | the crosshair stands at the same time on every chart |
+  | Zoom in/out | off | the charts show the same stretch of time |
+
+- **The first chart** shows the index page's index. Two charts of one index share its drawings.
+- **One live connection for each index shown** (at most three); the candles are asked once for all the charts that show them.
+
+**Zoom preview** (added 29 November): a column at the right of the chart, 118 to 170 px wide (12% of the chart). It shows the
+candle under the pointer and its two neighbours large, with that candle's date, time, open, high, low and close; with no pointer,
+the last three. It shows on one chart that is 760 px wide or more (not in a layout, not on a phone). "Hide zoom preview" / "Show zoom
+preview" in the right-click menu; it starts shown.
+
 **Other controls:**
 
 - **Scale:** A (auto fit), L (logarithmic).
@@ -382,11 +412,7 @@ Where Dhan's history is shorter, the chart shows what there is.
 - **The scanner:** formulas and inputs mixing measures, a measure on another time frame, the Trade Book, Order Book and
   fundamentals fields, Find similar stocks, Extract filter from area, scan-linked colour rules.
 - **Watchlists and symbol search:** the page has the three indices of the index page.
-- **Not added in this round:**
-  - multi-chart layouts (1 to 16 charts) with their sync;
-  - the zoom preview;
-  - drawings on an indicator's pane (Chartink allows them; here drawings go on the price chart).
-  Ask and they can be added.
+- Multi-chart layouts, the zoom preview and drawings on an indicator's pane, not built at first, were added on 29 November.
 
 ## Checks
 
@@ -398,6 +424,11 @@ The page was driven in a browser on the server's demo prices:
 - every chart type and time frame;
 - a typed time frame, the appearance box, a template, the theme, a preset;
 - the AAA_V1 and AAA_V2 capsules switched;
-- the phone layout.
+- the phone layout;
+- (29 November) a trend line drawn on the RSI pane, picked there, and still there after a reload;
+- the zoom preview shown, hidden and shown again;
+- the 63 layouts offered; 4 charts with three indices, the time frame changed on one chart, then on all with Timeframe sync;
+- the crosshair followed on the other charts; a drawing made with another chart's toolbar;
+- 16 charts all with candles; back to one chart.
 
 No page errors.

@@ -540,10 +540,10 @@
       const keep = {}; for (const k of ["color", "fillColor", "lineWidth", "fontSize", "imageSize", "alpha"]) if (d.s[k] != null) keep[k] = d.s[k];
       toolDefaults[d.type] = keep; try { localStorage.setItem(TOOL_DEFAULTS, JSON.stringify(toolDefaults)); } catch (e) {}
     }
-    const clean = (d) => ({ type: d.type, pts: d.pts, s: d.s, locked: !!d.locked, hidden: !!d.hidden });
+    const clean = (d) => Object.assign({ type: d.type, pts: d.pts, s: d.s, locked: !!d.locked, hidden: !!d.hidden }, d.pane ? { pane: d.pane } : {});
     function load() {
       st.items = []; st.picked = null; st.placing = null; st.undo = []; st.redo = [];
-      try { const saved = JSON.parse(localStorage.getItem(STORE()) || "[]"); if (Array.isArray(saved)) for (const d of saved) if (d && TOOLS[d.type] && Array.isArray(d.pts)) st.items.push({ id: st.seq++, type: d.type, pts: d.pts.filter(p => p && isFinite(p.t) && isFinite(p.p)), s: Object.assign(baseDefaults(d.type), d.s || {}), locked: !!d.locked, hidden: !!d.hidden }); } catch (e) {}
+      try { const saved = JSON.parse(localStorage.getItem(STORE()) || "[]"); if (Array.isArray(saved)) for (const d of saved) if (d && TOOLS[d.type] && Array.isArray(d.pts)) st.items.push({ id: st.seq++, type: d.type, pts: d.pts.filter(p => p && isFinite(p.t) && isFinite(p.p)), s: Object.assign(baseDefaults(d.type), d.s || {}), locked: !!d.locked, hidden: !!d.hidden, pane: d.pane || undefined }); } catch (e) {}
       st.lastSnap = snapshot();
     }
     const snapshot = () => JSON.stringify(st.items.map(clean));
@@ -553,7 +553,10 @@
       st.lastSnap = snap;
       try { localStorage.setItem(STORE(), snap); } catch (e) {}
       paintToolbar(); placeBar(); redraw();
+      window.dispatchEvent(new CustomEvent("aaa2-drawings", { detail: { name: A.name(), src: uid } }));
     }
+    const uid = Math.random().toString(36).slice(2);
+    window.addEventListener("aaa2-drawings", (e) => { if (A.isAlive && !A.isAlive()) return; if (e.detail.src !== uid && e.detail.name === A.name() && !st.placing && !st.drag) { load(); paintToolbar(); placeBar(); redraw(); } });
     function restore(snap) { st.items = JSON.parse(snap).map(d => Object.assign({ id: st.seq++ }, d)); st.picked = null; st.lastSnap = snap; try { localStorage.setItem(STORE(), snap); } catch (e) {} paintToolbar(); placeBar(); redraw(); }
     load();
 
@@ -574,8 +577,10 @@
       const i = Math.floor(place); return b[i].time + (place - i) * sec;
     }
     const xOf = (t) => { const pl = placeOf(t); return pl == null ? null : chart.timeScale().logicalToCoordinate(pl); };
-    const yOf = (p) => series.priceToCoordinate(p);
-    const priceAt = (y) => series.coordinateToPrice(y);
+    let paneSeries = series, curKey = "price";  // the pane being drawn or touched, and its series (it gives the prices there)
+    const yOf = (p) => paneSeries.priceToCoordinate(p);
+    const priceAt = (y) => paneSeries.coordinateToPrice(y);
+    const paneKey = (d) => d.pane || "price";
     const scr = (pt) => { if (!pt) return null; const x = xOf(pt.t), y = yOf(pt.p); return x == null || y == null ? null : { x, y }; };
     const barAt = (t) => { const b = bars(); if (!b.length) return null; const pl = Math.round(placeOf(t)); return pl >= 0 && pl < b.length ? b[pl] : null; };
     let tickCache = { n: -1, v: 0 };
@@ -593,7 +598,7 @@
       if (st.magnet && !opts.freehand && !opts.noMagnet) {
         const b = barAt(t);
         if (b) {
-          const vals = [b.open, b.high, b.low, b.close].concat(A.magnetValues ? (A.magnetValues(b.time) || []) : []);
+          const own = A.magnetValues ? (A.magnetValues(b.time, curKey) || []) : [], vals = curKey === "price" ? [b.open, b.high, b.low, b.close].concat(own) : own;
           let best = null, bd = Infinity; for (const v of vals) { if (v == null || !isFinite(v)) continue; const dd = Math.abs(v - p); if (dd < bd) { bd = dd; best = v; } }
           if (best != null && (st.magnet === "MagnetStrong" || bd <= Math.abs(best) * 0.01)) p = best;
         }
@@ -602,19 +607,29 @@
     }
 
     // ---------------------------------------------------------------- painting
-    let lastG = null, size = { w: 0, h: 0 };
-    const view = { zOrder: () => "top", renderer: () => ({ draw: (target) => target.useMediaCoordinateSpace(({ context, mediaSize }) => paint(context, mediaSize.width, mediaSize.height)) }) };
-    const prim = { attached(p) { this.requestUpdate = p.requestUpdate; }, detached() { this.requestUpdate = null; }, updateAllViews() {}, paneViews() { return [view]; } };
-    series.attachPrimitive(prim);
-    function redraw() { if (prim.requestUpdate) prim.requestUpdate(); }
+    let size = { w: 0, h: 0 };
+    // a drawing layer for each pane: "price" (the candles) and each indicator's pane under it (its set's id): a drawing sits on one
+    const panes = new Map();  // key -> { key, series, index, prim, g, size }
+    function makePrim(key) {
+      const view = { zOrder: () => "top", renderer: () => ({ draw: (target) => target.useMediaCoordinateSpace(({ context, mediaSize }) => paint(context, mediaSize.width, mediaSize.height, key)) }) };
+      return { attached(p) { this.requestUpdate = p.requestUpdate; }, detached() { this.requestUpdate = null; }, updateAllViews() {}, paneViews() { return [view]; } };
+    }
+    function syncPanes() {  // after the indicators are built again: a layer on each new pane; a pane gone takes its layer with it
+      const want = [{ key: "price", series, index: 0, label: "price" }].concat(A.panes ? A.panes() : []);
+      for (const [k, p] of panes) if (!want.some(w => w.key === k && w.series === p.series)) panes.delete(k);
+      for (const w of want) { const have = panes.get(w.key); if (have) { have.index = w.index; have.label = w.label; continue; } const prim = makePrim(w.key); w.series.attachPrimitive(prim); panes.set(w.key, Object.assign({}, w, { prim, g: null, size: { w: 0, h: 0 } })); }
+      redraw();
+    }
+    function redraw() { for (const p of panes.values()) if (p.prim.requestUpdate) p.prim.requestUpdate(); }
+    const usePane = (key) => { const p = panes.get(key) || panes.get("price"); paneSeries = p.series; size = p.size; curKey = p.key; return p; };
     const C = { chart, get W() { return size.w; }, get H() { return size.h; }, num: (v, dd = 2) => A.num(v, dd), xOf, yOf, priceAt, timeOf, placeOf, scr, bars, barAt, tick,
       ink: () => A.css("--ink") || "#131722", surface: () => A.css("--surface") || "#ffffff", cross: () => A.css("--muted") || "#787b86" };
     const handleR = () => PHONE() ? 7.5 : 5.5;
     const showsHandles = (d) => !d.locked && !(TOOLS[d.type].points === 0) && !(TOOLS[d.type].points === 1 && (TOOLS[d.type].kind === "text" || TOOLS[d.type].kind === "image"));
-    function paint(ctx, W, H) {
-      size = { w: W, h: H };
+    function paint(ctx, W, H, key) {
+      const pn = panes.get(key); if (!pn) return; pn.size = { w: W, h: H }; usePane(key);
       const g = Graphics(ctx, W, H, font);
-      const list = st.placing ? st.items.concat([st.placing]) : st.items;
+      const list = (st.placing ? st.items.concat([st.placing]) : st.items).filter(d => paneKey(d) === key);
       for (const d of list) {
         if (d.hidden) continue;
         const P = d.pts.map(scr); if (!P.length || P.some(p => !p)) continue;
@@ -624,7 +639,7 @@
         ctx.restore();
       }
       g.cur = null;
-      if (st.temp && st.temp.pts.length === 2) { const P = st.temp.pts.map(scr); if (P.every(Boolean)) { ctx.save(); DRAW.range(g, { type: "Measure", pts: st.temp.pts, s: {} }, P, C, true); ctx.restore(); } }
+      if (st.temp && st.temp.pane === key && st.temp.pts.length === 2) { const P = st.temp.pts.map(scr); if (P.every(Boolean)) { ctx.save(); DRAW.range(g, { type: "Measure", pts: st.temp.pts, s: {} }, P, C, true); ctx.restore(); } }
       // the round handles: on the picked and the hovered drawing (never on a locked one), and on the one being placed
       const marked = new Set([st.picked, st.hover].filter(x => x != null));
       for (const d of list) {
@@ -632,25 +647,25 @@
         const P = d.pts.map(scr); if (P.some(p => !p)) continue;
         for (const p of P) { ctx.beginPath(); ctx.arc(p.x, p.y, handleR(), 0, Math.PI * 2); ctx.fillStyle = C.surface(); ctx.fill(); ctx.strokeStyle = C.ink(); ctx.lineWidth = 1; ctx.setLineDash([]); ctx.stroke(); }
       }
-      if (cursorFx) cursorFx(ctx, W, H);
-      lastG = g;
+      if (cursorFx && (!mouse || mouse.pane === key)) cursorFx(ctx, W, H);
+      pn.g = g;
     }
 
     // ---------------------------------------------------------------- the toolbar
     const bar = A.toolbar;
     const style = document.createElement("style");
     style.textContent = `
-      #draw { display: flex; flex-direction: column; gap: 2px; padding: 6px 4px; border-right: 1px solid var(--border); flex: none; overflow-y: auto; scrollbar-width: none; position: relative; z-index: 6; background: var(--surface); }
-      #draw::-webkit-scrollbar { display: none; }
-      #draw .tb { position: relative; display: flex; align-items: center; }
-      #draw button.ti { width: 34px; height: 34px; display: grid; place-items: center; background: transparent; border: 0; border-radius: 6px; color: var(--ink-2); cursor: pointer; padding: 0; touch-action: none; }
-      #draw button.ti:hover { background: var(--hover); }
-      #draw button.ti[aria-pressed="true"] { color: var(--accent); background: var(--hover); }
-      #draw button.ex { width: 12px; height: 34px; border: 0; background: transparent; color: var(--muted); cursor: pointer; padding: 0; font-size: 9px; border-radius: 4px; }
-      #draw button.ex:hover { background: var(--hover); color: var(--ink); }
-      #draw svg, .aaa2-fav svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
-      #draw .sep { height: 1px; margin: 4px 6px; background: var(--border); flex: none; }
-      #draw .grab { display: none; }
+      .aaa2-tb { display: flex; flex-direction: column; gap: 2px; padding: 6px 4px; border-right: 1px solid var(--border); flex: none; overflow-y: auto; scrollbar-width: none; position: relative; z-index: 6; background: var(--surface); }
+      .aaa2-tb::-webkit-scrollbar { display: none; }
+      .aaa2-tb .tb { position: relative; display: flex; align-items: center; }
+      .aaa2-tb button.ti { width: 34px; height: 34px; display: grid; place-items: center; background: transparent; border: 0; border-radius: 6px; color: var(--ink-2); cursor: pointer; padding: 0; touch-action: none; }
+      .aaa2-tb button.ti:hover { background: var(--hover); }
+      .aaa2-tb button.ti[aria-pressed="true"] { color: var(--accent); background: var(--hover); }
+      .aaa2-tb button.ex { width: 12px; height: 34px; border: 0; background: transparent; color: var(--muted); cursor: pointer; padding: 0; font-size: 9px; border-radius: 4px; }
+      .aaa2-tb button.ex:hover { background: var(--hover); color: var(--ink); }
+      .aaa2-tb svg, .aaa2-fav svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+      .aaa2-tb .sep { height: 1px; margin: 4px 6px; background: var(--border); flex: none; }
+      .aaa2-tb .grab { display: none; }
       .aaa2-fly { position: fixed; z-index: 50; background: var(--pop); color: var(--ink); border: 1px solid var(--border); border-radius: 8px; box-shadow: var(--shadow); padding: 6px 0; min-width: 250px; max-height: 72vh; overflow-y: auto; font-size: 13px; }
       .aaa2-fly .hd { padding: 6px 14px 4px; font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
       .aaa2-fly .sub { padding: 8px 14px 2px; font-size: 11px; color: var(--muted); }
@@ -705,20 +720,21 @@
       .aaa2-menu button:hover { background: var(--hover); } .aaa2-menu button:disabled { color: var(--muted); cursor: default; background: transparent; } .aaa2-menu hr { border: 0; border-top: 1px solid var(--border); margin: 4px 0; }
       .aaa2-tip { position: absolute; z-index: 7; left: 50%; bottom: 14px; transform: translateX(-50%); background: var(--pop); color: var(--ink-2); border: 1px solid var(--border); border-radius: 6px; padding: 4px 10px; font-size: 12px; pointer-events: none; }
       .aaa2-tip[hidden] { display: none; }
-      #wrap.drawing #chart { cursor: crosshair; } #wrap.moving #chart { cursor: grabbing; } #wrap.cur-hide #chart { cursor: none; } #wrap.cur-arrow #chart { cursor: default; }
+      .drawing .aaa2-chart { cursor: crosshair; } .moving .aaa2-chart { cursor: grabbing; } .cur-hide .aaa2-chart { cursor: none; } .cur-arrow .aaa2-chart { cursor: default; }
       @media (max-width: 640px) {
-        #draw { position: absolute; left: 8px; top: 80px; z-index: 9; flex-direction: column; border: 1px solid var(--border); border-radius: 7px; box-shadow: var(--shadow); background: var(--pop); padding: 0 6px 6px; overflow: visible; max-height: none; }
-        #draw .grab { display: block; height: 12px; cursor: grab; touch-action: none; }
-        #draw .grab::after { content: ""; display: block; width: 18px; height: 3px; margin: 4px auto 0; border-radius: 2px; background: var(--border); }
+        .aaa2-tb { position: absolute; left: 8px; top: 80px; z-index: 9; flex-direction: column; border: 1px solid var(--border); border-radius: 7px; box-shadow: var(--shadow); background: var(--pop); padding: 0 6px 6px; overflow: visible; max-height: none; }
+        .aaa2-tb .grab { display: block; height: 12px; cursor: grab; touch-action: none; }
+        .aaa2-tb .grab::after { content: ""; display: block; width: 18px; height: 3px; margin: 4px auto 0; border-radius: 2px; background: var(--border); }
       }`;
-    document.head.appendChild(style);
+    if (!document.getElementById("aaa2draw-style")) { style.id = "aaa2draw-style"; document.head.appendChild(style); }
+    bar.classList.add("aaa2-tb"); A.chartEl.classList.add("aaa2-chart");
     const tip = document.createElement("div"); tip.className = "aaa2-tip"; tip.hidden = true; A.wrap.appendChild(tip);
     const favBar = document.createElement("div"); favBar.className = "aaa2-fav"; favBar.setAttribute("role", "toolbar"); favBar.setAttribute("aria-label", "Favourite drawing tools"); A.wrap.appendChild(favBar);
 
     let fly = null;
     function closeFly() { if (fly) { fly.remove(); fly = null; } }
     document.addEventListener("pointerdown", (e) => {
-      if (fly && !fly.contains(e.target) && !e.target.closest("#draw .tb")) closeFly();
+      if (fly && !fly.contains(e.target) && !e.target.closest(".aaa2-tb .tb")) closeFly();
       if (pal && !pal.contains(e.target) && !e.target.closest("#aaa2-set .sw")) closePal();
       if (menu && !menu.contains(e.target)) closeMenu();
     }, true);
@@ -828,7 +844,7 @@
       addEventListener("pointermove", move); addEventListener("pointerup", stop);
     });
     const applyDock = () => { if (PHONE() && st.dock) { if (bar.parentElement !== A.wrap) A.wrap.appendChild(bar); bar.style.left = st.dock.x + "px"; bar.style.top = st.dock.y + "px"; } else { bar.style.left = ""; bar.style.top = ""; } };
-    const placeDock = () => { if (PHONE()) { if (bar.parentElement !== A.wrap) A.wrap.appendChild(bar); } else if (bar.parentElement === A.wrap) A.wrap.parentElement.insertBefore(bar, A.wrap); applyDock(); paintToolbar(); };
+    const placeDock = () => { if (PHONE()) { if (bar.parentElement !== A.wrap) A.wrap.appendChild(bar); } else if (bar.parentElement === A.wrap) { if (A.toolbarHome) A.toolbarHome.appendChild(bar); else A.wrap.parentElement.insertBefore(bar, A.wrap); } applyDock(); paintToolbar(); };
     matchMedia("(max-width: 640px)").addEventListener("change", placeDock);
 
     // ---------------------------------------------------------------- the cursor styles
@@ -847,16 +863,22 @@
 
     // ---------------------------------------------------------------- placing, picking and moving drawings with the pointer
     const el = A.chartEl;
-    const local = (e) => { const r = el.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
-    const inPane = (p) => p.x >= 0 && p.y >= 0 && p.x <= size.w && p.y <= size.h;
+    const paneRect = (p) => { try { return chart.panes()[p.index].getHTMLElement().getBoundingClientRect(); } catch (e) { return null; } };
+    // the pane under the pointer (or the given one, while a drawing on it is placed or moved) and the point in that pane
+    function local(e, key) {
+      const list = key ? [panes.get(key)].filter(Boolean) : [...panes.values()];
+      for (const p of list) { const r = paneRect(p); if (!r) continue; const x = e.clientX - r.left, y = e.clientY - r.top, inside = x >= 0 && y >= 0 && x <= p.size.w && y <= p.size.h; if (inside || key) { usePane(p.key); return { x, y, key: p.key, inside }; } }
+      return { x: -1, y: -1, key: null, inside: false };
+    }
+    const inPane = (p) => !!(p && p.inside);
     const holdChart = (still) => chart.applyOptions({ handleScroll: !still, handleScale: !still });
     const reach = () => PHONE() ? 14 : 7;
     function handleAt(p) {
-      const d = st.items.find(x => x.id === st.picked); if (!d || d.hidden || !showsHandles(d)) return null;
+      const d = st.items.find(x => x.id === st.picked); if (!d || d.hidden || !showsHandles(d) || paneKey(d) !== p.key) return null;
       for (let i = 0; i < d.pts.length; i++) { const s = scr(d.pts[i]); if (s && dist(s.x, s.y, p.x, p.y) <= handleR() + 5) return { d, i }; }
       return null;
     }
-    const drawingAt = (p) => { if (!lastG) return null; const id = lastG.hitTest(p.x, p.y, reach()); const d = id == null ? null : st.items.find(x => x.id === id); return d && !d.locked && !d.hidden ? d : null; };  // a locked drawing cannot be picked
+    const drawingAt = (p) => { const pn = p && panes.get(p.key); if (!pn || !pn.g) return null; const id = pn.g.hitTest(p.x, p.y, reach()); const d = id == null ? null : st.items.find(x => x.id === id); return d && !d.locked && !d.hidden ? d : null; };  // a locked drawing cannot be picked
     let down = null;
     function fixPoint() {  // the point that follows the pointer is set; the drawing is finished when it has all its points
       const d = st.placing; if (!d) return;
@@ -873,7 +895,7 @@
         holdChart(true); e.preventDefault();
         const t = TOOLS[st.tool], pt = pointAt(p.x, p.y, { freehand: t.points === 0 }); if (!pt) return;
         if (!st.placing) {
-          st.placing = { id: st.seq++, type: st.tool, pts: [pt], s: defaults(st.tool), locked: false, hidden: false };
+          st.placing = { id: st.seq++, type: st.tool, pts: [pt], s: defaults(st.tool), locked: false, hidden: false, pane: p.key === "price" ? undefined : p.key };
           if (t.points === 0) st.placing.freehand = true;
           else if (t.points === 1) { finishPlacing(); return; }
           else st.placing.pts.push({ ...pt });  // the next point follows the pointer
@@ -883,7 +905,7 @@
         }
         redraw(); return;
       }
-      if (e.shiftKey) { st.temp = { pts: [pointAt(p.x, p.y, { noMagnet: true }), pointAt(p.x, p.y, { noMagnet: true })] }; e.preventDefault(); redraw(); return; }  // Shift and a press: a measure for the moment
+      if (e.shiftKey) { st.temp = { pane: p.key, pts: [pointAt(p.x, p.y, { noMagnet: true }), pointAt(p.x, p.y, { noMagnet: true })] }; e.preventDefault(); redraw(); return; }  // Shift and a press: a measure for the moment
       const h = handleAt(p);
       if (h) { st.drag = { d: h.d, i: h.i, from: JSON.parse(JSON.stringify(h.d.pts)) }; holdChart(true); e.preventDefault(); return; }
       const d = drawingAt(p);
@@ -893,7 +915,8 @@
       }
     });
     el.addEventListener("pointermove", (e) => {
-      const p = local(e); mouse = inPane(p) ? p : null;
+      const key = st.placing ? paneKey(st.placing) : st.drag ? paneKey(st.drag.d) : st.temp && st.temp.live !== false && !st.tool ? st.temp.pane : null;
+      const p = local(e, key); mouse = inPane(p) ? { x: p.x, y: p.y, pane: p.key } : null;
       if (st.cursor === "Laser" && !st.tool && mouse) trail.push({ x: p.x, y: p.y, at: Date.now() });
       if (down && dist(down.x, down.y, p.x, p.y) > 4) down.moved = true;
       if (st.temp && st.temp.pts && !st.tool) { const pt = pointAt(p.x, p.y, { noMagnet: true }); if (pt && st.temp.live !== false) { st.temp.pts[1] = pt; redraw(); } }
@@ -921,6 +944,7 @@
     const up = (e) => {
       if (st.temp && st.temp.live !== false && !st.tool) st.temp.live = false;  // the measure stays until the next press
       if (st.placing) {
+        usePane(paneKey(st.placing));
         if (st.placing.freehand) { finishPlacing(); }
         else if (down && down.touch) {  // on a touch screen: hold and drag to create, lift to set the point; a tap without a drag leaves it following
           if (down.moved || st.placing.pts.length > 2 || (st.placing.pts.length === 2 && !sameSpot(st.placing))) fixPoint();
@@ -954,6 +978,7 @@
       save(); placeBar(true);
     }
     document.addEventListener("keydown", (e) => {
+      if (A.isActive && !A.isActive()) return;  // in a layout of several charts, the keys act on the chart in use
       if (e.target.closest && e.target.closest("input, textarea, select")) return;
       if (e.key === "Escape") { if (st.placing) { st.placing = null; holdChart(false); setTool(null); } else if (st.tool) setTool(null); else if (st.temp) { st.temp = null; redraw(); } else if (st.picked != null) { st.picked = null; paintToolbar(); placeBar(); redraw(); } closeFly(); closePal(); closeMenu(); }
       else if ((e.key === "Delete" || e.key === "Backspace") && st.picked != null) { e.preventDefault(); removePicked(); }
@@ -993,7 +1018,7 @@
     });
     function organize() {  // "Organize items": the drawings by name, each with its bin; the indicators' list comes from the indicators' own file
       const m = document.createElement("div"); m.className = "aaa2-modal";
-      const rows = () => st.items.map(d => `<div class="row"><span>${esc(TOOLS[d.type].label)}</span><button type="button" data-del="${d.id}" title="Remove" aria-label="Remove ${esc(TOOLS[d.type].label)}">${icon("Trash")}</button></div>`).join("") || `<div class="row"><span style="color:var(--muted)">No drawings</span></div>`;
+      const rows = () => st.items.map(d => `<div class="row"><span>${esc(TOOLS[d.type].label)}${d.pane ? ` <span style="color:var(--muted)">on ${esc((panes.get(d.pane) || {}).label || "a closed indicator's pane")}</span>` : ""}</span><button type="button" data-del="${d.id}" title="Remove" aria-label="Remove ${esc(TOOLS[d.type].label)}">${icon("Trash")}</button></div>`).join("") || `<div class="row"><span style="color:var(--muted)">No drawings</span></div>`;
       const extra = A.organizeIndicators ? A.organizeIndicators() : "";
       m.innerHTML = `<div class="box"><h3>Organize items</h3><div class="list"><div class="sub" style="font-size:11px;color:var(--muted);margin:4px 0">Drawings</div><div class="dr">${rows()}</div><div class="ind">${extra}</div></div><div class="btns"><button type="button" class="ok" data-a="close">Close</button></div></div>`;
       document.body.appendChild(m);
@@ -1026,7 +1051,8 @@
       range.addEventListener("input", () => { const v = Number(range.value); if (kind === "image") d.s.imageSize = v; else if (kind === "line") d.s.lineWidth = v; else d.s.fontSize = v; setBar.querySelector(".wv").textContent = Math.round(v) + "px"; redraw(); });
       range.addEventListener("change", () => { rememberDefaults(d); save(); });
       if (fresh && !barMoved) {  // near the drawing: above it when there is room, else under it, inside the chart
-        const P = d.pts.map(scr).filter(Boolean); if (!P.length) return;
+        const pn = usePane(paneKey(d)), pr = paneRect(pn), wr = A.wrap.getBoundingClientRect(), ox = pr ? pr.left - wr.left : 0, oy = pr ? pr.top - wr.top : 0;
+        const P = d.pts.map(scr).filter(Boolean).map(q => ({ x: q.x + ox, y: q.y + oy })); if (!P.length) return;
         const left = Math.min(...P.map(p => p.x)), top = Math.min(...P.map(p => p.y)), bottom = Math.max(...P.map(p => p.y));
         const bw = setBar.offsetWidth || 260, bh = setBar.offsetHeight || 40, W = A.wrap.clientWidth, H = A.wrap.clientHeight;
         let x = clamp(left, 8, Math.max(8, W - bw - 70)), y = top - bh - 14; if (y < 8) y = bottom + 14; if (y + bh > H - 8) y = 8;
@@ -1103,10 +1129,11 @@
       const text = await askText(t.label, t.prompt || "Enter text", now); if (text != null) { d.s.text = text; save(); }
     }
 
-    placeDock(); applyCursor();
+    syncPanes(); placeDock(); applyCursor();
     chart.timeScale().subscribeVisibleLogicalRangeChange(() => { if (st.picked != null && !barMoved) placeBar(true); });
     return {
-      redraw,
+      redraw, syncPanes,
+      setTool: (k) => setTool(k), cancel() { if (st.placing) { st.placing = null; holdChart(false); } closeFly(); closePal(); closeMenu(); },
       reload() { load(); paintToolbar(); placeBar(); redraw(); },
       count: () => st.items.length,
       _st: st, _C: C,  // for the page's own checks

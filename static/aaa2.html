@@ -10,10 +10,11 @@
 <script src="/static/aaa2ind.js"></script>
 <!-- AAA_V2 (29 November, the owner: "reverse engineer the chart from the chartink. Collect all the tools from the chart with all
      the settings which are included in the tools"; then "build it on new page, Page name should be AAA_V2. Put this new page to
-     the right side to the page AAA_V1. No existing logic of any other page should be touched"; and "AAA_V2 should be having chart
-     and all the tools from the chart which you have done in reverse enginnering from chartink"). A page of its own, shown inside the
-     index page's AAA_V2 capsule: the index's candles on a chart laid out and coloured as Chartink's, its chart types, time frames,
-     range presets, scale, theme, appearance, volume and templates (this file), its drawing tools (static/aaa2draw.js) and its
+     the right side to the page AAA_V1. No existing logic of any other page should be touched"; "AAA_V2 should be having chart and
+     all the tools from the chart which you have done in reverse enginnering from chartink"; and "Multi-chart layouts, the zoom
+     preview, and drawing on an indicator's pane. add these three"). A page of its own, shown inside the index page's AAA_V2 capsule:
+     one or more charts (the layouts) of the indices, laid out and coloured as Chartink's, with its chart types, time frames, range
+     presets, scale, theme, appearance, volume, templates and zoom preview (this file), its drawing tools (static/aaa2draw.js) and its
      indicators (static/aaa2ind.js), all described in CHARTINK_TOOLS.md. It has NO rule and gives no call; no other page reads or writes it. -->
 <style>
   :root {
@@ -42,35 +43,46 @@
          display: flex; flex-direction: column; height: 100dvh; -webkit-user-select: none; user-select: none; -webkit-text-size-adjust: 100%; }
   #tools { display: flex; align-items: center; gap: 2px; padding: 4px 8px; border-bottom: 1px solid var(--border); overflow-x: auto; flex: none; scrollbar-width: none; }
   #tools::-webkit-scrollbar { display: none; }
-  #tools .sym { font-size: 14px; font-weight: 600; padding: 0 8px; white-space: nowrap; }
   #tools select, #tools button { font: inherit; font-size: 13px; color: var(--ink); background: transparent; border: 0; border-radius: 6px; padding: 7px 9px; cursor: pointer; white-space: nowrap; min-height: 34px; }
-  #tools select { font-weight: 600; padding-right: 4px; }
-  #tools button:hover, #tools select:hover { background: var(--hover); }
+  #tools button:hover { background: var(--hover); }
   #tools button[aria-pressed="true"] { color: var(--accent); font-weight: 600; }
   #tools .sep { width: 1px; align-self: stretch; margin: 6px 4px; background: var(--border); flex: none; }
   #tools svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; vertical-align: -4px; }
-  #presets { display: flex; gap: 0; }
-  #presets button { font-size: 12px; padding: 6px 6px; color: var(--ink-2); }
-  #presets button[aria-pressed="true"] { color: var(--accent); }
+  #tf { font-weight: 600 !important; }
+  #presets { display: flex; } #presets button { font-size: 12px; padding: 6px 6px; color: var(--ink-2); } #presets button[aria-pressed="true"] { color: var(--accent); }
   #status { margin-left: auto; font-size: 12px; color: var(--muted); white-space: nowrap; padding: 0 6px; }
   #status.error { color: var(--down); }
   #main { display: flex; flex: 1; min-height: 0; position: relative; }
-  #wrap { position: relative; flex: 1; min-width: 0; min-height: 0; }
-  #chart { position: absolute; inset: 0; touch-action: none; }
-  #legend { position: absolute; left: 8px; top: 6px; right: 70px; z-index: 5; pointer-events: none; font-size: 12px; line-height: 1.55; color: var(--ink-2); }
-  #legend .row { display: flex; flex-wrap: wrap; gap: 0 8px; align-items: center; }
-  #legend .k { color: var(--muted); }
-  #legend .up { color: var(--up); } #legend .down { color: var(--down); }
-  #legend button { pointer-events: auto; border: 0; background: transparent; color: var(--muted); cursor: pointer; padding: 0 2px; border-radius: 4px; }
-  #legend button:hover { color: var(--ink); background: var(--hover); }
-  #legend svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.6; vertical-align: -2px; }
-  #scale { position: absolute; z-index: 5; right: 4px; display: flex; gap: 2px; }
-  #scale button { font: 600 11px/1 inherit; width: 22px; height: 20px; border: 1px solid var(--border); background: var(--pop); color: var(--muted); border-radius: 4px; cursor: pointer; padding: 0; }
-  #scale button[aria-pressed="true"] { color: var(--accent); border-color: var(--accent); }
+  #draw { display: flex; flex: none; }
+  #draw > .aaa2-tb:not(.on), .cell .aaa2-tb:not(.on) { display: none; }
+  #grid { flex: 1; min-width: 0; min-height: 0; display: grid; position: relative; }
+  #grid.multi { gap: 8px; padding: 8px; background: var(--page); }
+  .cell { position: relative; display: flex; min-width: 0; min-height: 0; background: var(--surface); }
+  #grid.multi .cell { border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+  #grid.multi .cell.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+  .cell .wrap { position: relative; flex: 1; min-width: 0; min-height: 0; }
+  .cell .chart { position: absolute; inset: 0; touch-action: none; }
+  .cell .legend { position: absolute; left: 8px; top: 6px; right: 70px; z-index: 5; pointer-events: none; font-size: 12px; line-height: 1.55; color: var(--ink-2); }
+  .cell .legend .row { display: flex; flex-wrap: wrap; gap: 0 8px; align-items: center; }
+  .cell .legend .k { color: var(--muted); } .cell .legend .up { color: var(--up); } .cell .legend .down { color: var(--down); }
+  .cell .legend select { pointer-events: auto; font: inherit; font-weight: 600; color: var(--ink); background: transparent; border: 0; padding: 0 2px; cursor: pointer; border-radius: 4px; }
+  .cell .legend select:hover { background: var(--hover); }
+  .cell .legend button { pointer-events: auto; border: 0; background: transparent; color: var(--muted); cursor: pointer; padding: 0 2px; border-radius: 4px; }
+  .cell .legend button:hover { color: var(--ink); background: var(--hover); }
+  .cell .legend svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.6; vertical-align: -2px; }
+  .cell .scale { position: absolute; z-index: 5; right: 4px; display: flex; gap: 2px; }
+  .cell .scale button { font: 600 11px/1 inherit; width: 22px; height: 20px; border: 1px solid var(--border); background: var(--pop); color: var(--muted); border-radius: 4px; cursor: pointer; padding: 0; }
+  .cell .scale button[aria-pressed="true"] { color: var(--accent); border-color: var(--accent); }
+  .cell .zp { flex: none; border-left: 1px solid var(--border); position: relative; }
+  .cell .zp[hidden] { display: none; }
+  .cell .zp canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .gut { position: absolute; width: 8px; cursor: col-resize; z-index: 8; touch-action: none; }
+  .gut:hover, .gut.on { background: rgba(41, 98, 255, 0.25); }
   #note { flex: none; font-size: 12px; color: var(--muted); padding: 4px 10px; border-top: 1px solid var(--border); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   #note.warn { color: var(--down); }
   .aaa2-win { position: fixed; inset: 0; z-index: 70; display: grid; place-items: center; background: rgba(0,0,0,.28); }
   .aaa2-win .box { background: var(--pop); color: var(--ink); border: 1px solid var(--border); border-radius: 10px; box-shadow: var(--shadow); width: min(94vw, 460px); max-height: 88vh; overflow-y: auto; padding: 14px 16px; font-size: 13px; }
+  .aaa2-win.wide .box { width: min(96vw, 720px); }
   .aaa2-win h3 { margin: 0 0 10px; font-size: 15px; } .aaa2-win h4 { margin: 12px 0 6px; font-size: 13px; }
   .aaa2-win .tabs { display: flex; gap: 4px; margin-bottom: 10px; } .aaa2-win .tabs button { font: inherit; border: 1px solid var(--border); background: transparent; color: var(--ink); border-radius: 999px; padding: 4px 12px; cursor: pointer; }
   .aaa2-win .tabs button.on { background: var(--ink); color: var(--page); border-color: var(--ink); }
@@ -82,21 +94,28 @@
   .aaa2-win .btns button.ok { background: var(--accent); border-color: var(--accent); color: #fff; }
   .aaa2-win .lst .r { display: flex; align-items: center; gap: 8px; padding: 7px 4px; border-bottom: 1px solid var(--border); }
   .aaa2-win .lst .r span { flex: 1; } .aaa2-win .muted { color: var(--muted); font-size: 12px; }
+  .aaa2-win .lays { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 6px; }
+  .aaa2-win .lays button { width: 52px; height: 40px; padding: 3px; border: 1px solid var(--border); border-radius: 6px; background: transparent; cursor: pointer; display: grid; gap: 2px; }
+  .aaa2-win .lays button.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+  .aaa2-win .lays button i { display: block; background: var(--ink-2); opacity: .35; border-radius: 1px; min-width: 0; min-height: 0; }
+  .aaa2-win .lays button:hover i { opacity: .6; }
+  .aaa2-win .cnt { font-size: 11px; color: var(--muted); margin: 8px 0 4px; font-weight: 600; }
+  .aaa2-win label.chk { display: inline-flex; align-items: center; gap: 6px; margin: 4px 14px 4px 0; }
   .aaa2-menu2 { position: fixed; z-index: 60; background: var(--pop); color: var(--ink); border: 1px solid var(--border); border-radius: 8px; box-shadow: var(--shadow); padding: 4px 0; min-width: 210px; font-size: 13px; max-height: 70vh; overflow-y: auto; }
   .aaa2-menu2 .hd { padding: 6px 14px 2px; font-size: 11px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
   .aaa2-menu2 button { display: block; width: 100%; padding: 6px 14px; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
   .aaa2-menu2 button:hover { background: var(--hover); } .aaa2-menu2 button.on { color: var(--accent); } .aaa2-menu2 hr { border: 0; border-top: 1px solid var(--border); margin: 4px 0; }
-  @media (max-width: 640px) { #presets { display: none; } }
+  @media (max-width: 640px) { #presets { display: none; } #grid.multi { gap: 4px; padding: 4px; } }
 </style>
 </head>
 <body>
   <div id="tools" role="toolbar" aria-label="Chart settings">
-    <span class="sym" id="sym">NIFTY 50</span>
     <button type="button" id="tf" title="Timeframe" aria-label="Timeframe">5m</button>
     <button type="button" id="ctype" title="Chart type" aria-label="Chart type"><svg viewBox="0 0 20 20"><path d="M5 4v12M3 7h4v6H3zM15 3v14M13 6h4v7h-4z"/></svg></button>
     <span class="sep"></span>
     <button type="button" id="ind-open" title="Indicators ( / )" aria-label="Indicators"><svg viewBox="0 0 20 20"><path d="M3 15l4-5 3 3 6-8"/></svg> Indicators</button>
-    <button type="button" id="tpl" title="Templates" aria-label="Templates"><svg viewBox="0 0 20 20"><rect x="3" y="3" width="6" height="6" rx="1"/><rect x="11" y="3" width="6" height="6" rx="1"/><rect x="3" y="11" width="6" height="6" rx="1"/><rect x="11" y="11" width="6" height="6" rx="1"/></svg></button>
+    <button type="button" id="tpl" title="Templates" aria-label="Templates"><svg viewBox="0 0 20 20"><path d="M4 4h12v4H4zM4 11h5v5H4zM12 11h4v5h-4z"/></svg></button>
+    <button type="button" id="layout" title="Layout: charts on the page" aria-label="Layout"><svg viewBox="0 0 20 20"><rect x="3" y="3" width="6" height="6" rx="1"/><rect x="11" y="3" width="6" height="6" rx="1"/><rect x="3" y="11" width="6" height="6" rx="1"/><rect x="11" y="11" width="6" height="6" rx="1"/></svg></button>
     <span class="sep"></span>
     <span id="presets" role="group" aria-label="Range presets"></span>
     <span class="sep"></span>
@@ -109,11 +128,7 @@
   </div>
   <div id="main">
     <div id="draw" role="toolbar" aria-label="Drawing tools"></div>
-    <div id="wrap">
-      <div id="legend" aria-live="off"></div>
-      <div id="scale"><button type="button" id="auto" title="Auto fit data" aria-label="Auto fit data">A</button><button type="button" id="log" title="Logarithmic scale" aria-label="Logarithmic scale">L</button></div>
-      <div id="chart"></div>
-    </div>
+    <div id="grid"></div>
   </div>
   <div id="note"></div>
 <script>
@@ -141,16 +156,17 @@
     ["3M", "1h", 396, "3mo"], ["4M", "90m", 352, "3mo"], ["6M", "1D", 121, "1y"], ["9M", "1D", 198, "1y"], ["1Y", "1D", 252, "1y"], ["2Y", "1D", 504, "2y"], ["3Y", "1W", 156, "3y"], ["5Y", "1W", 256, "5y"], ["8Y", "1M", 96, "5y"], ["ALL", "1Y", 5000, "5y"]];
   const DEFAULT_RANGE = { "1d": "1y", "1w": "2y" };
   const CHART_TYPES = ["Candlestick", "Bar OHLC", "Bar HLC", "Line", "Line with markers", "Step line", "Hollow Candles"];
+  const APPEAR_DEFAULT = { upBody: "#23a95c", downBody: "#e83c4c", upWick: "#23a95c88", downWick: "#e83c4c88", rule: "open", hShow: true, hWidth: 1, hStyle: "solid", vShow: true, vWidth: 1, vStyle: "solid" };
   const STORE = "aaaV2";  // this page's own settings, apart from every other page's
   let saved = {}; try { saved = JSON.parse(localStorage.getItem(STORE) || "{}") || {}; } catch (e) {}
-  const APPEAR_DEFAULT = { upBody: "#23a95c", downBody: "#e83c4c", upWick: "#23a95c88", downWick: "#e83c4c88", rule: "open", hShow: true, hWidth: 1, hStyle: "solid", vShow: true, vWidth: 1, vStyle: "solid" };
-  const state = {
-    name: NAMES.includes(params.get("index")) ? params.get("index") : "NIFTY 50", tf: TFK[saved.tf] ? saved.tf : "5m", range: saved.range || null, preset: saved.preset || null,
-    ctype: CHART_TYPES.includes(saved.ctype) ? saved.ctype : "Candlestick", log: !!saved.log, volume: saved.volume !== false, theme: saved.theme || "system",
-    appear: Object.assign({}, APPEAR_DEFAULT, saved.appear || {}), raw: [], bars: [], vol: new Map(), summary: null,
+  if (!Array.isArray(saved.cells)) saved.cells = [{ tf: saved.tf, range: saved.range, preset: saved.preset, ctype: saved.ctype, log: saved.log, volume: saved.volume }];  // the one-chart settings of before
+  const page = { theme: saved.theme || "system", appear: Object.assign({}, APPEAR_DEFAULT, saved.appear || {}), zoomPreview: saved.zoomPreview !== false,
+    layout: saved.layout || "1:1", fr: saved.fr || {}, sync: Object.assign({ symbol: false, tf: false, crosshair: true, zoom: false }, saved.sync || {}), cellsSaved: saved.cells };
+  const cells = []; let active = 0;
+  const save = () => {
+    cells.forEach((c, k) => { page.cellsSaved[k] = { name: c.name, tf: c.tf, range: c.range, preset: c.preset, ctype: c.ctype, log: c.log, volume: c.volume }; });
+    try { localStorage.setItem(STORE, JSON.stringify({ theme: page.theme, appear: page.appear, zoomPreview: page.zoomPreview, layout: page.layout, fr: page.fr, sync: page.sync, cells: page.cellsSaved })); } catch (e) {}
   };
-  const save = () => { try { localStorage.setItem(STORE, JSON.stringify({ tf: state.tf, range: state.range, preset: state.preset, ctype: state.ctype, log: state.log, volume: state.volume, theme: state.theme, appear: state.appear })); } catch (e) {} };
-  $("sym").textContent = state.name;
 
   // The login's "tab" note and this page's id, as the other pages keep them
   let TAB = "";
@@ -170,77 +186,27 @@
     location.reload();
     return true;
   }
-
   const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
   const num = (x, d = 2) => x == null || !isFinite(x) ? "—" : Number(x).toLocaleString("en-IN", { minimumFractionDigits: d, maximumFractionDigits: d });
   const short = (v) => v == null ? "—" : v >= 1e7 ? (v / 1e7).toFixed(2) + " Cr" : v >= 1e5 ? (v / 1e5).toFixed(2) + " L" : v >= 1e3 ? (v / 1e3).toFixed(1) + "K" : String(Math.round(v));
-  const tf = () => TFK[state.tf];
-  const intraday = () => BASE_SEC[tf().base] < 86400;
-
-  // ---------------------------------------------------------------- the theme: light, dark, or the device's own
-  const applyTheme = () => { if (state.theme === "system") delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = state.theme; };
+  const dashOf = (s) => s === "dashed" ? LC.LineStyle.Dashed : s === "dotted" ? LC.LineStyle.Dotted : LC.LineStyle.Solid;
+  const applyTheme = () => { if (page.theme === "system") delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = page.theme; };
   applyTheme();
 
-  // ---------------------------------------------------------------- the chart
-  const chart = LC.createChart($("chart"), {
-    autoSize: true,
-    layout: { attributionLogo: false, fontSize: 12, fontFamily: getComputedStyle(document.body).fontFamily, panes: { enableResize: true, separatorColor: css("--border") } },
-    rightPriceScale: { scaleMargins: { top: 0.15, bottom: 0.15 } },
-    timeScale: { timeVisible: true, secondsVisible: false, rightOffset: 8, barSpacing: 9, minBarSpacing: 0.3 },
-    crosshair: { mode: LC.CrosshairMode.Normal },
-    localization: { priceFormatter: (p) => num(p), timeFormatter: (t) => { const d = new Date(t * 1000); return d.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "2-digit", timeZone: "UTC" }) + (intraday() ? "  " + d.toISOString().slice(11, 16) : ""); } },
-  });
-  // the drawings hang on a series of their own that draws nothing, so they stay whatever the chart type
-  const anchor = chart.addSeries(LC.LineSeries, { color: "rgba(0,0,0,0)", lineWidth: 1, lastValueVisible: false, priceLineVisible: false, crosshairMarkerVisible: false });
-  const volume = chart.addSeries(LC.HistogramSeries, { priceScaleId: "vol", priceFormat: { type: "volume" }, lastValueVisible: false, priceLineVisible: false });
-  chart.priceScale("vol").applyOptions({ scaleMargins: { top: 0.85, bottom: 0 } });  // the bottom 15% of the price pane
-  let main = null;
-  const dashOf = (s) => s === "dashed" ? LC.LineStyle.Dashed : s === "dotted" ? LC.LineStyle.Dotted : LC.LineStyle.Solid;
-  function applyColors() {
-    const a = state.appear;
-    chart.applyOptions({
-      layout: { background: { color: css("--surface") }, textColor: css("--text") },
-      grid: { horzLines: { visible: a.hShow, color: css("--grid"), style: dashOf(a.hStyle) }, vertLines: { visible: a.vShow, color: css("--grid"), style: dashOf(a.vStyle) } },
-      crosshair: { vertLine: { color: css("--cross") }, horzLine: { color: css("--cross") } },
-      rightPriceScale: { borderColor: css("--border"), mode: state.log ? LC.PriceScaleMode.Logarithmic : LC.PriceScaleMode.Normal }, timeScale: { borderColor: css("--border") },
-    });
-    $("log").setAttribute("aria-pressed", String(state.log));
+  // ---------------------------------------------------------------- the server's candles, asked once for every chart that shows them
+  const cache = new Map();
+  function getJSON(url) {
+    const c = cache.get(url); if (c && Date.now() - c.at < 8000) return c.p;
+    const p = fetch(url, withTab()).then(async (r) => { if (r.status === 401) { location.href = "/login"; throw new Error("login"); } if (!r.ok) { let why = "HTTP " + r.status; try { why = (await r.json()).detail || why; } catch (e) {} throw new Error(why); } return r.json(); });
+    cache.set(url, { at: Date.now(), p }); p.catch(() => cache.delete(url)); return p;
   }
-  // the candles' colours: up or down by the rule (Close >= Open, or Close >= previous Close), and for the hollow candles hollow when Close > Open
-  function colored(bars) {
-    const a = state.appear, hollow = state.ctype === "Hollow Candles", rule = hollow ? "prev" : a.rule;
-    return bars.map((b, i) => {
-      const up = rule === "prev" ? (i ? b.close >= bars[i - 1].close : b.close >= b.open) : b.close >= b.open;
-      const body = up ? a.upBody : a.downBody, wick = up ? a.upWick : a.downWick, p = { time: b.time + IST, open: b.open, high: b.high, low: b.low, close: b.close };
-      if (state.ctype === "Bar OHLC" || state.ctype === "Bar HLC") return Object.assign(p, { color: body });
-      if (hollow) return Object.assign(p, { color: b.close > b.open ? "rgba(0,0,0,0)" : body, borderColor: body, wickColor: body });
-      return Object.assign(p, { color: body, borderColor: body, wickColor: wick });
-    });
-  }
-  function makeMain() {
-    if (main) chart.removeSeries(main);
-    const t = state.ctype, a = state.appear;
-    if (t === "Candlestick" || t === "Hollow Candles") main = chart.addSeries(LC.CandlestickSeries, { upColor: a.upBody, downColor: a.downBody, wickUpColor: a.upWick, wickDownColor: a.downWick, borderVisible: t === "Hollow Candles", priceLineVisible: true, lastValueVisible: true });
-    else if (t === "Bar OHLC" || t === "Bar HLC") main = chart.addSeries(LC.BarSeries, { upColor: a.upBody, downColor: a.downBody, openVisible: t === "Bar OHLC", thinBars: false });
-    else main = chart.addSeries(LC.LineSeries, { color: a.upBody, lineWidth: 2, pointMarkersVisible: t === "Line with markers", lineType: t === "Step line" ? LC.LineType.WithSteps : LC.LineType.Simple, priceLineVisible: true, lastValueVisible: true });
-    setMain();
-  }
-  const lineLike = () => ["Line", "Line with markers", "Step line"].includes(state.ctype);
-  function setMain() {
-    if (!main) return;
-    main.setData(lineLike() ? state.bars.map(b => ({ time: b.time + IST, value: b.close })) : colored(state.bars));
-    anchor.setData(state.bars.map(b => ({ time: b.time + IST, value: b.close })));
-    volume.setData(state.volume && intraday() ? state.bars.filter(b => b.volume != null).map((b, i, all) => ({ time: b.time + IST, value: b.volume, color: (state.appear.rule === "prev" ? (i ? b.close >= all[i - 1].close : true) : b.close >= b.open) ? "rgba(91,188,101,0.3)" : "rgba(225,82,108,0.3)" })) : []);
-  }
-
-  // ---------------------------------------------------------------- building a time frame from the server's candles
   const istMin = (t) => Math.floor(((t + IST) % 86400 + 86400) % 86400 / 60);
-  function aggregate(raw, t) {
+  function aggregate(raw, t) {  // a time frame from the server's candles (counted from 09:15 each session; months, quarters, years)
     if (t.k === 1) return raw.map(b => Object.assign({}, b));
     const out = []; let cur = null, key = null;
     for (const b of raw) {
       let k;
-      if (typeof t.k === "number") { const step = BASE_SEC[t.base] * t.k, day0 = b.time - (istMin(b.time) - OPEN_MIN) * 60; k = day0 + Math.floor((b.time - day0) / step) * step; }  // counted from the day's 09:15
+      if (typeof t.k === "number") { const step = BASE_SEC[t.base] * t.k, day0 = b.time - (istMin(b.time) - OPEN_MIN) * 60; k = day0 + Math.floor((b.time - day0) / step) * step; }
       else { const d = new Date((b.time + IST) * 1000), y = d.getUTCFullYear(), mo = d.getUTCMonth(); k = t.k === "month" ? y * 12 + mo : t.k === "quarter" ? y * 4 + Math.floor(mo / 3) : y; }
       if (k !== key) { if (cur) out.push(cur); key = k; cur = { time: typeof t.k === "number" ? k : b.time, open: b.open, high: b.high, low: b.low, close: b.close, volume: b.volume }; }
       else { cur.high = Math.max(cur.high, b.high); cur.low = Math.min(cur.low, b.low); cur.close = b.close; if (b.volume != null) cur.volume = (cur.volume || 0) + b.volume; }
@@ -248,126 +214,317 @@
     if (cur) out.push(cur);
     return out;
   }
-  // the futures' volume (an index has none): the server's 1, 5 or 15 minute volume, added to the candles it falls in
-  const volBase = () => ({ "1m": "1m", "5m": "5m", "15m": "15m", "30m": "15m" })[tf().base] || null;
-  function withVolume(raw) {
-    if (!state.vol.size || !raw.length) return raw;
-    const sec = BASE_SEC[tf().base], out = raw.map(b => Object.assign({}, b, { volume: null }));
-    for (const [t, v] of state.vol) {  // each volume figure goes to the candle whose time span holds it
-      let a = 0, z = out.length - 1; if (t < out[0].time) continue;
+  function withVolume(raw, vol, sec) {  // the futures' volume (an index has none), added to the candle whose time span holds it
+    if (!vol.size || !raw.length) return raw;
+    const out = raw.map(b => Object.assign({}, b, { volume: null }));
+    for (const [t, v] of vol) {
+      if (t < out[0].time) continue; let a = 0, z = out.length - 1;
       while (a < z) { const m = (a + z + 1) >> 1; if (out[m].time <= t) a = m; else z = m - 1; }
       if (t < out[a].time + sec) out[a].volume = (out[a].volume || 0) + v;
     }
     return out;
   }
-
-  // ---------------------------------------------------------------- the drawing tools and the indicators (their own files)
-  const host = { chart, series: anchor, IST, LC, css, num, wrap: $("wrap"), chartEl: $("chart"), toolbar: $("draw"),
-    name: () => state.name, interval: () => state.tf, sec: () => secOf(tf()), bars: () => state.bars, legend: () => drawLegend() };
-  const ind = window.AaaInd ? AaaInd.attach(Object.assign({}, host, { openButton: $("ind-open"), onBuilt: () => placeScale() })) : null;
-  if (ind) Object.assign(host, { magnetValues: (t) => ind.magnetValues(t), indicatorCount: () => ind.count(), removeIndicators: () => ind.removeAll(), organizeIndicators: () => ind.organizeHtml(),
-    onOrganizeClick: (e) => { const b = e.target.closest("[data-ind-del]"); if (!b) return false; ind.removeAt(Number(b.dataset.indDel)); return true; } });
-  host.menuExtra = () => [{ m: "appear", label: "Appearance for all charts" }, { m: "volume", label: state.volume ? "Hide volume" : "Show volume" }, { m: "template", label: "Save template", after: true }];
-  host.onMenu = (m) => { if (m === "appear") appearance(); else if (m === "volume") { state.volume = !state.volume; save(); setMain(); } else if (m === "template") saveTemplate(); };
-  const tools = window.AaaDraw ? AaaDraw.attach(host) : null;
-  makeMain(); applyColors();
-
-  // ---------------------------------------------------------------- the legend: the index, the time frame, O H L C V and the change; the gear opens the appearance
-  let hoverTime = null;
-  // the row is built once; only its figures change as the pointer moves, so its gear stays under the pointer
-  $("legend").innerHTML = `<div class="row"><b id="lg-name"></b><span class="k" id="lg-tf"></span><span id="lg-vals" class="row" style="display:contents"></span>`
-    + `<button type="button" id="appear-open" title="Appearance for all charts" aria-label="Appearance for all charts"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="2.6"/><path d="M10 2.5v2M10 15.5v2M2.5 10h2M15.5 10h2M4.7 4.7l1.4 1.4M13.9 13.9l1.4 1.4M4.7 15.3l1.4-1.4M13.9 6.1l1.4-1.4"/></svg></button></div>`;
-  function drawLegend() {
-    const bars = state.bars; $("lg-name").textContent = state.name; $("lg-tf").textContent = shortOf(state.tf); if (!bars.length) return;  // while a time frame loads, the last figures stay
-    let i = bars.length - 1; if (hoverTime != null) { const j = bars.findIndex(x => x.time === hoverTime); if (j >= 0) i = j; }
-    const b = bars[i], prev = bars[i - 1], ch = prev ? b.close - prev.close : null, cls = ch == null ? "" : ch >= 0 ? "up" : "down";
-    $("lg-name").textContent = state.name; $("lg-tf").textContent = shortOf(state.tf);
-    $("lg-vals").innerHTML = `<span><span class="k">O</span> <span class="${cls}">${num(b.open)}</span></span><span><span class="k">H</span> <span class="${cls}">${num(b.high)}</span></span>`
-      + `<span><span class="k">L</span> <span class="${cls}">${num(b.low)}</span></span><span><span class="k">C</span> <span class="${cls}">${num(b.close)}</span></span>`
-      + (b.volume != null ? `<span><span class="k">V</span> ${short(b.volume)}</span>` : "")
-      + (ch == null ? "" : `<span class="${cls}">${ch >= 0 ? "+" : ""}${num(ch)} (${ch >= 0 ? "+" : ""}${num(ch / prev.close * 100)}%)</span>`);
+  function colored(bars, ctype) {  // up or down by the rule (Close >= Open, or Close >= previous Close); hollow candles hollow when Close > Open
+    const a = page.appear, hollow = ctype === "Hollow Candles", rule = hollow ? "prev" : a.rule;
+    return bars.map((b, i) => {
+      const up = rule === "prev" ? (i ? b.close >= bars[i - 1].close : b.close >= b.open) : b.close >= b.open;
+      const body = up ? a.upBody : a.downBody, wick = up ? a.upWick : a.downWick, p = { time: b.time + IST, open: b.open, high: b.high, low: b.low, close: b.close };
+      if (ctype === "Bar OHLC" || ctype === "Bar HLC") return Object.assign(p, { color: body });
+      if (hollow) return Object.assign(p, { color: b.close > b.open ? "rgba(0,0,0,0)" : body, borderColor: body, wickColor: body });
+      return Object.assign(p, { color: body, borderColor: body, wickColor: wick });
+    });
   }
-  $("legend").addEventListener("click", (e) => { if (e.target.closest("#appear-open")) appearance(); });
-  chart.subscribeCrosshairMove((p) => { hoverTime = p && p.time != null ? p.time - IST : null; drawLegend(); });
-  function placeScale() { try { const p = chart.panes()[0].getHTMLElement().getBoundingClientRect(), w = $("wrap").getBoundingClientRect(); $("scale").style.top = (p.bottom - w.top - 26) + "px"; } catch (e) {} }
-  new ResizeObserver(placeScale).observe($("wrap"));
 
-  // ---------------------------------------------------------------- the candles
-  let loadSeq = 0, shownKey = "", pendingView = null;
-  async function load() {
-    const seq = ++loadSeq, name = state.name, t = tf(), range = state.range || DEFAULT_RANGE[t.base] || "5d";
-    try {
-      const get = (u) => fetch(u, withTab());
-      const vb = volBase(), wantVol = state.volume || ind;
-      const [r, v] = await Promise.all([get(`/indices/${encodeURIComponent(name)}/detail?range=${range}&interval=${t.base}`), vb && wantVol ? get(`/indices/${encodeURIComponent(name)}/volume?interval=${vb}`) : null]);
-      if (r.status === 401) { location.href = "/login"; return; }
-      if (seq !== loadSeq) return;
-      if (!r.ok) { let why = "HTTP " + r.status; try { why = (await r.json()).detail || why; } catch (e) {} throw new Error(why); }
-      const detail = await r.json(), vol = v && v.ok ? await v.json() : null;
-      state.summary = detail.summary; state.raw = detail.candles || [];
-      state.vol = new Map(((vol && vol.bars) || []).map(([tt, x]) => [tt, x]));
-      state.bars = aggregate(withVolume(state.raw), t);
-      const key = name + state.tf + range, fresh = key !== shownKey; shownKey = key;
-      setMain();
-      if (ind) ind.setBars(state.bars);
-      if (fresh) { if (pendingView) { const n = pendingView; pendingView = null; const last = state.bars.length - 1; chart.timeScale().setVisibleLogicalRange({ from: Math.max(-2, last - n), to: last + 4 }); } else chart.timeScale().scrollToRealTime(); }
-      if (tools) tools.redraw();
-      drawLegend(); placeScale();
-      $("status").className = ""; $("status").textContent = (detail.summary && detail.summary.open ? "Live · " : "Market closed · ") + "updated " + new Date().toLocaleTimeString("en-GB");
-      $("note").className = ""; $("note").textContent = !state.bars.length ? "No candles for this time frame yet." : state.volume && intraday() && !state.vol.size ? "Volume: the futures' volume is not available now." : !intraday() && state.volume ? "Volume is shown on intraday time frames (the futures' minute volume)." : "";
-    } catch (e) {
-      if (seq !== loadSeq) return;
-      $("status").className = "error"; $("status").textContent = "Couldn't load (" + e.message + "). Retrying…";
-      if (!state.bars.length) { $("note").className = "warn"; $("note").textContent = String(e.message); }
+  // ================================================================ one chart of the layout (a "cell")
+  let syncing = false, syncingZoom = false;
+  function Cell(k, init) {
+    const c = { k, name: init.name, tf: TFK[init.tf] ? init.tf : "5m", range: init.range || null, preset: init.preset || null, ctype: CHART_TYPES.includes(init.ctype) ? init.ctype : "Candlestick",
+      log: !!init.log, volume: init.volume !== false, raw: [], bars: [], vol: new Map(), summary: null, alive: true, pendingView: null, shownKey: "", seq: 0, hover: null };
+    const el = document.createElement("div"); el.className = "cell"; el.dataset.k = k;
+    el.innerHTML = `<div class="wrap"><div class="legend"><div class="row"><select class="ix" aria-label="Index">${NAMES.map(n => `<option>${n}</option>`).join("")}</select><span class="k tfl"></span><span class="vals" style="display:contents"></span>`
+      + `<button type="button" class="ap" title="Appearance for all charts" aria-label="Appearance for all charts"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="2.6"/><path d="M10 2.5v2M10 15.5v2M2.5 10h2M15.5 10h2M4.7 4.7l1.4 1.4M13.9 13.9l1.4 1.4M4.7 15.3l1.4-1.4M13.9 6.1l1.4-1.4"/></svg></button></div></div>`
+      + `<div class="scale"><button type="button" class="auto" title="Auto fit data" aria-label="Auto fit data">A</button><button type="button" class="log" title="Logarithmic scale" aria-label="Logarithmic scale">L</button></div><div class="chart"></div></div>`
+      + `<div class="zp" hidden title="Zoom preview: the candle under the pointer and its neighbours"><canvas></canvas></div>`;
+    $("grid").appendChild(el); c.el = el;
+    const q = (s) => el.querySelector(s), wrap = q(".wrap"), chartEl = q(".chart");
+    q(".ix").value = c.name;
+    c.tfObj = () => TFK[c.tf];
+    c.intraday = () => BASE_SEC[c.tfObj().base] < 86400;
+    const chart = c.chart = LC.createChart(chartEl, {
+      autoSize: true,
+      layout: { attributionLogo: false, fontSize: 12, fontFamily: getComputedStyle(document.body).fontFamily, panes: { enableResize: true, separatorColor: css("--border") } },
+      rightPriceScale: { scaleMargins: { top: 0.15, bottom: 0.15 } },
+      timeScale: { timeVisible: true, secondsVisible: false, rightOffset: 8, barSpacing: 9, minBarSpacing: 0.3 },
+      crosshair: { mode: LC.CrosshairMode.Normal },
+      localization: { priceFormatter: (p) => num(p), timeFormatter: (t) => { const d = new Date(t * 1000); return d.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "2-digit", timeZone: "UTC" }) + (c.intraday() ? "  " + d.toISOString().slice(11, 16) : ""); } },
+    });
+    // the drawings hang on a series of their own that draws nothing, so they stay whatever the chart type
+    const anchor = c.anchor = chart.addSeries(LC.LineSeries, { color: "rgba(0,0,0,0)", lineWidth: 1, lastValueVisible: false, priceLineVisible: false, crosshairMarkerVisible: false });
+    const volume = chart.addSeries(LC.HistogramSeries, { priceScaleId: "vol", priceFormat: { type: "volume" }, lastValueVisible: false, priceLineVisible: false });
+    chart.priceScale("vol").applyOptions({ scaleMargins: { top: 0.85, bottom: 0 } });  // the bottom 15% of the price pane
+    let main = null;
+    c.applyColors = () => {
+      const a = page.appear;
+      chart.applyOptions({
+        layout: { background: { color: css("--surface") }, textColor: css("--text"), panes: { separatorColor: css("--border") } },
+        grid: { horzLines: { visible: a.hShow, color: css("--grid"), style: dashOf(a.hStyle) }, vertLines: { visible: a.vShow, color: css("--grid"), style: dashOf(a.vStyle) } },
+        crosshair: { vertLine: { color: css("--cross") }, horzLine: { color: css("--cross") } },
+        rightPriceScale: { borderColor: css("--border"), mode: c.log ? LC.PriceScaleMode.Logarithmic : LC.PriceScaleMode.Normal }, timeScale: { borderColor: css("--border") },
+      });
+      q(".log").setAttribute("aria-pressed", String(c.log));
+    };
+    const lineLike = () => ["Line", "Line with markers", "Step line"].includes(c.ctype);
+    c.makeMain = () => {
+      if (main) chart.removeSeries(main);
+      const t = c.ctype, a = page.appear;
+      if (t === "Candlestick" || t === "Hollow Candles") main = chart.addSeries(LC.CandlestickSeries, { upColor: a.upBody, downColor: a.downBody, wickUpColor: a.upWick, wickDownColor: a.downWick, borderVisible: t === "Hollow Candles", priceLineVisible: true, lastValueVisible: true });
+      else if (t === "Bar OHLC" || t === "Bar HLC") main = chart.addSeries(LC.BarSeries, { upColor: a.upBody, downColor: a.downBody, openVisible: t === "Bar OHLC", thinBars: false });
+      else main = chart.addSeries(LC.LineSeries, { color: a.upBody, lineWidth: 2, pointMarkersVisible: t === "Line with markers", lineType: t === "Step line" ? LC.LineType.WithSteps : LC.LineType.Simple, priceLineVisible: true, lastValueVisible: true });
+      c.setMain();
+    };
+    c.setMain = () => {
+      if (!main) return;
+      main.setData(lineLike() ? c.bars.map(b => ({ time: b.time + IST, value: b.close })) : colored(c.bars, c.ctype));
+      anchor.setData(c.bars.map(b => ({ time: b.time + IST, value: b.close })));
+      volume.setData(c.volume && c.intraday() ? c.bars.filter(b => b.volume != null).map((b, i, all) => ({ time: b.time + IST, value: b.volume, color: (page.appear.rule === "prev" ? (i ? b.close >= all[i - 1].close : true) : b.close >= b.open) ? "rgba(91,188,101,0.3)" : "rgba(225,82,108,0.3)" })) : []);
+    };
+    c.updateLast = () => { const now = c.bars[c.bars.length - 1]; if (!now || !main) return; main.update(lineLike() ? { time: now.time + IST, value: now.close } : colored(c.bars.slice(-2), c.ctype).slice(-1)[0]); anchor.update({ time: now.time + IST, value: now.close }); };
+
+    // the drawing tools and the indicators of this chart
+    const tb = document.createElement("div"); $("draw").appendChild(tb); c.tb = tb;
+    const host = { chart, series: anchor, IST, LC, css, num, wrap, chartEl, toolbar: tb, toolbarHome: $("draw"),
+      name: () => c.name, interval: () => c.tf, sec: () => secOf(c.tfObj()), bars: () => c.bars, legend: () => c.drawLegend(),
+      isActive: () => c.alive && cells[active] === c, isAlive: () => c.alive };
+    c.ind = window.AaaInd ? AaaInd.attach(Object.assign({}, host, { storeKey: k === 0 ? "aaaV2Indicators" : "aaaV2Indicators:" + k, onBuilt: () => { if (!c.alive) return; c.placeScale(); if (c.tools) c.tools.syncPanes(); } })) : null;
+    if (c.ind) Object.assign(host, { panes: () => c.ind.panesInfo(), magnetValues: (t, key) => c.ind.magnetValues(t, key), indicatorCount: () => c.ind.count(), removeIndicators: () => c.ind.removeAll(), organizeIndicators: () => c.ind.organizeHtml(),
+      onOrganizeClick: (e) => { const b = e.target.closest("[data-ind-del]"); if (!b) return false; c.ind.removeAt(Number(b.dataset.indDel)); return true; } });
+    host.menuExtra = () => [{ m: "appear", label: "Appearance for all charts" }, { m: "volume", label: c.volume ? "Hide volume" : "Show volume" }].concat(cells.length === 1 ? [{ m: "zoom", label: page.zoomPreview ? "Hide zoom preview" : "Show zoom preview" }] : []).concat([{ m: "template", label: "Save template", after: true }]);
+    host.onMenu = (m) => { if (m === "appear") appearance(); else if (m === "volume") { c.volume = !c.volume; save(); c.setMain(); } else if (m === "zoom") { page.zoomPreview = !page.zoomPreview; save(); fitZoomPreview(); } else if (m === "template") saveTemplate(); };
+    c.tools = window.AaaDraw ? AaaDraw.attach(host) : null;
+    c.makeMain(); c.applyColors();
+
+    // the legend: the index (a box: another index can be shown), the time frame, O H L C V and the change; the gear opens the appearance
+    c.drawLegend = () => {
+      q(".tfl").textContent = shortOf(c.tf); if (q(".ix").value !== c.name) q(".ix").value = c.name;
+      const bars = c.bars; if (!bars.length) return;  // while a time frame loads, the last figures stay
+      let i = bars.length - 1; if (c.hover != null) { const j = bars.findIndex(x => x.time === c.hover); if (j >= 0) i = j; }
+      const b = bars[i], prev = bars[i - 1], ch = prev ? b.close - prev.close : null, cls = ch == null ? "" : ch >= 0 ? "up" : "down";
+      q(".vals").innerHTML = `<span><span class="k">O</span> <span class="${cls}">${num(b.open)}</span></span><span><span class="k">H</span> <span class="${cls}">${num(b.high)}</span></span>`
+        + `<span><span class="k">L</span> <span class="${cls}">${num(b.low)}</span></span><span><span class="k">C</span> <span class="${cls}">${num(b.close)}</span></span>`
+        + (b.volume != null ? `<span><span class="k">V</span> ${short(b.volume)}</span>` : "")
+        + (ch == null ? "" : `<span class="${cls}">${ch >= 0 ? "+" : ""}${num(ch)} (${ch >= 0 ? "+" : ""}${num(ch / prev.close * 100)}%)</span>`);
+    };
+    q(".ap").addEventListener("click", () => appearance());
+    q(".ix").addEventListener("change", (e) => setName(c, e.target.value));
+    q(".auto").addEventListener("click", () => chart.priceScale("right").applyOptions({ autoScale: true }));
+    q(".log").addEventListener("click", () => { c.log = !c.log; save(); c.applyColors(); });
+    c.placeScale = () => { try { const p = chart.panes()[0].getHTMLElement().getBoundingClientRect(), w = wrap.getBoundingClientRect(); q(".scale").style.top = (p.bottom - w.top - 26) + "px"; } catch (e) {} };
+    new ResizeObserver(() => { if (c.alive) { c.placeScale(); drawZoomPreview(c); } }).observe(wrap);
+    chart.subscribeCrosshairMove((p) => {
+      c.hover = p && p.time != null ? p.time - IST : null; c.drawLegend(); drawZoomPreview(c);
+      if (syncing || !page.sync.crosshair || cells.length < 2) return;  // Sync in layout: the mouse crosshair on every chart
+      syncing = true;
+      for (const o of cells) { if (o === c || !o.bars.length) continue; try {
+        if (c.hover == null) o.chart.clearCrosshairPosition();
+        else { let a = 0, z = o.bars.length - 1; if (o.bars[0].time > c.hover) { o.chart.clearCrosshairPosition(); continue; } while (a < z) { const m = (a + z + 1) >> 1; if (o.bars[m].time <= c.hover) a = m; else z = m - 1; } o.chart.setCrosshairPosition(o.bars[a].close, o.bars[a].time + IST, o.anchor); }
+      } catch (e) {} }
+      syncing = false;
+    });
+    chart.timeScale().subscribeVisibleTimeRangeChange((r) => {  // Sync in layout: zoom in/out together
+      if (syncingZoom || !page.sync.zoom || cells.length < 2 || !r) return;
+      syncingZoom = true; for (const o of cells) if (o !== c && o.bars.length) try { o.chart.timeScale().setVisibleRange(r); } catch (e) {} syncingZoom = false;
+    });
+    el.addEventListener("pointerdown", () => setActive(cells.indexOf(c)), true);
+
+    // the candles
+    c.load = async () => {
+      const seq = ++c.seq, name = c.name, t = c.tfObj(), range = c.range || DEFAULT_RANGE[t.base] || "5d", vb = ({ "1m": "1m", "5m": "5m", "15m": "15m", "30m": "15m" })[t.base];
+      try {
+        const [detail, vol] = await Promise.all([getJSON(`/indices/${encodeURIComponent(name)}/detail?range=${range}&interval=${t.base}`), vb ? getJSON(`/indices/${encodeURIComponent(name)}/volume?interval=${vb}`).catch(() => null) : null]);
+        if (seq !== c.seq || !c.alive) return;
+        c.summary = detail.summary; c.raw = (detail.candles || []).map(b => Object.assign({}, b));
+        c.vol = new Map(((vol && vol.bars) || []).map(([tt, x]) => [tt, x]));
+        c.bars = aggregate(withVolume(c.raw, c.vol, BASE_SEC[t.base]), t);
+        const key = name + c.tf + range, fresh = key !== c.shownKey; c.shownKey = key;
+        c.setMain();
+        if (c.ind) c.ind.setBars(c.bars);
+        if (fresh) { if (c.pendingView) { const n = c.pendingView; c.pendingView = null; const last = c.bars.length - 1; chart.timeScale().setVisibleLogicalRange({ from: Math.max(-2, last - n), to: last + 4 }); } else chart.timeScale().scrollToRealTime(); }
+        if (c.tools) c.tools.redraw();
+        c.drawLegend(); c.placeScale(); drawZoomPreview(c);
+        status(detail.summary && detail.summary.open ? "Live · updated " + new Date().toLocaleTimeString("en-GB") : "Market closed · updated " + new Date().toLocaleTimeString("en-GB"));
+        if (c === cells[active]) note(!c.bars.length ? "No candles for this time frame yet." : c.volume && c.intraday() && !c.vol.size ? "Volume: the futures' volume is not available now." : !c.intraday() && c.volume ? "Volume is shown on intraday time frames (the futures' minute volume)." : "");
+      } catch (e) {
+        if (seq !== c.seq) return;
+        status("Couldn't load (" + e.message + "). Retrying…", true); if (!c.bars.length && c === cells[active]) note(String(e.message), true);
+      }
+    };
+    let redrawAt = 0;
+    c.applyTick = (tick) => {  // a live price: the candle forming now follows it at once
+      const t = c.tfObj(), b = tick.bars && tick.bars[t.base]; if (!b || !c.raw.length) return;
+      const last = c.raw[c.raw.length - 1];
+      if (b.time < last.time) return;
+      if (b.time === last.time) Object.assign(last, { high: Math.max(last.high, b.high), low: Math.min(last.low, b.low), close: b.close }); else c.raw.push({ time: b.time, open: b.open, high: b.high, low: b.low, close: b.close });
+      const fresh = aggregate(withVolume(c.raw, c.vol, BASE_SEC[t.base]), t), grew = fresh.length !== c.bars.length; c.bars = fresh;
+      if (grew) c.setMain(); else c.updateLast();
+      if (Date.now() - redrawAt > 1000) { redrawAt = Date.now(); if (c.ind) c.ind.setBars(c.bars); if (c.tools) c.tools.redraw(); }
+      if (c.hover == null) { c.drawLegend(); drawZoomPreview(c); }
+    };
+    c.destroy = () => { c.alive = false; try { if (c.tools) c.tools.cancel(); } catch (e) {} try { chart.remove(); } catch (e) {} tb.remove(); el.remove(); };
+    return c;
+  }
+
+  // ---------------------------------------------------------------- the zoom preview: the candle under the pointer and its two neighbours, large (one chart, 760 px or wider)
+  function fitZoomPreview() {
+    for (const c of cells) {
+      const zp = c.el.querySelector(".zp"), w = c.el.clientWidth, show = cells.length === 1 && page.zoomPreview && w >= 760;
+      zp.hidden = !show; if (show) zp.style.width = Math.max(118, Math.min(170, Math.round(w * 0.12))) + "px";
+      drawZoomPreview(c);
     }
   }
-  function setTf(key, range, view, preset) { state.tf = key; state.range = range || null; state.preset = preset || null; pendingView = view || null; $("tf").textContent = shortOf(key); paintPresets(); save(); state.bars = []; load(); }
+  function drawZoomPreview(c) {
+    const zp = c.el.querySelector(".zp"); if (zp.hidden) return;
+    const cv = zp.querySelector("canvas"), W = zp.clientWidth, H = zp.clientHeight, r = devicePixelRatio || 1; if (!W || !H) return;
+    if (cv.width !== Math.round(W * r) || cv.height !== Math.round(H * r)) { cv.width = Math.round(W * r); cv.height = Math.round(H * r); }
+    const x = cv.getContext("2d"); x.setTransform(r, 0, 0, r, 0, 0); x.clearRect(0, 0, W, H); x.fillStyle = css("--surface"); x.fillRect(0, 0, W, H);
+    const bars = c.bars; if (!bars.length) return;
+    let i = bars.length - 1; if (c.hover != null) { const j = bars.findIndex(b => b.time === c.hover); if (j >= 0) i = j; }
+    const from = Math.max(0, Math.min(i - 1, bars.length - 3)), three = bars.slice(from, from + 3), a = page.appear;
+    const top = 26, bottom = H - 92, hi = Math.max(...three.map(b => b.high)), lo = Math.min(...three.map(b => b.low)), pad = (hi - lo || hi * 0.001) * 0.15;
+    const y = (v) => top + (hi + pad - v) / ((hi - lo) + 2 * pad || 1) * (bottom - top), cw = W / 3;
+    x.font = `11px ${getComputedStyle(document.body).fontFamily}`; x.textBaseline = "middle";
+    x.fillStyle = css("--muted"); x.fillText("Zoom", 8, 13);
+    three.forEach((b, n) => {
+      const cx = cw * n + cw / 2, idx = from + n, up = a.rule === "prev" && idx ? b.close >= bars[idx - 1].close : b.close >= b.open, col = up ? a.upBody : a.downBody;
+      if (idx === i) { x.fillStyle = css("--hover"); x.fillRect(cw * n + 2, top - 4, cw - 4, bottom - top + 8); }
+      x.strokeStyle = up ? a.upWick.slice(0, 7) : a.downWick.slice(0, 7); x.lineWidth = 1.5; x.beginPath(); x.moveTo(cx, y(b.high)); x.lineTo(cx, y(b.low)); x.stroke();
+      const bw = cw * 0.56, y1 = y(Math.max(b.open, b.close)), y2 = y(Math.min(b.open, b.close)); x.fillStyle = col; x.fillRect(cx - bw / 2, y1, bw, Math.max(1, y2 - y1));
+    });
+    const b = bars[i], d = new Date((b.time + IST) * 1000);
+    x.fillStyle = css("--ink"); x.fillText(d.toLocaleDateString("en-GB", { day: "2-digit", month: "short", timeZone: "UTC" }) + (c.intraday() ? " " + d.toISOString().slice(11, 16) : ""), 8, bottom + 16);
+    [["O", b.open], ["H", b.high], ["L", b.low], ["C", b.close]].forEach(([k, v], n) => { x.fillStyle = css("--muted"); x.fillText(k, 8, bottom + 32 + n * 15); x.fillStyle = css("--ink"); x.fillText(num(v), 22, bottom + 32 + n * 15); });
+  }
 
-  // the time frame menu (a digit typed on the chart opens "Change Timeframe")
+  // ---------------------------------------------------------------- the layouts: 1 to 10, 12, 14 and 16 charts, in about 60 arrangements
+  // each: columns (C) and rows (R) of a grid and, per chart, [column, row, columns spanned, rows spanned]
+  function layoutsFor(n) {
+    const L = [], add = (id, label, C, R, areas) => L.push({ id: n + ":" + id, n, label, C, R, areas });
+    const fill = (C, R) => { const a = []; for (let i = 0; i < n; i++) a.push([i % C, Math.floor(i / C), 1, 1]); a[n - 1][2] += C * R - n; return a; };
+    if (n === 1) { add("1", "1 chart", 1, 1, [[0, 0, 1, 1]]); return L; }
+    if (n <= 10) { add("cols", `${n} side by side`, n, 1, fill(n, 1)); add("rows", `${n} one above another`, 1, n, fill(1, n)); }
+    if (n >= 4) { const C = Math.ceil(Math.sqrt(n)), R = Math.ceil(n / C); add("grid", `${C} × ${R}`, C, R, fill(C, R)); }
+    if (n >= 3 && n <= 10) {
+      add("bigL", "One large on the left", 2, n - 1, [[0, 0, 1, n - 1]].concat(Array.from({ length: n - 1 }, (_, i) => [1, i, 1, 1])));
+      add("bigT", "One large on top", n - 1, 2, [[0, 0, n - 1, 1]].concat(Array.from({ length: n - 1 }, (_, i) => [i, 1, 1, 1])));
+    }
+    if (n >= 5) {
+      const a = Math.ceil(n / 2), b = n - a, C = a * b;
+      add("2rows", `${a} on top, ${b} below`, C, 2, Array.from({ length: a }, (_, i) => [i * b, 0, b, 1]).concat(Array.from({ length: b }, (_, i) => [i * a, 1, a, 1])));
+      add("2cols", `${a} left, ${b} right`, 2, C, Array.from({ length: a }, (_, i) => [0, i * b, 1, b]).concat(Array.from({ length: b }, (_, i) => [1, i * a, 1, a])));
+    }
+    return L;
+  }
+  const COUNTS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 14, 16];
+  const LAYOUTS = COUNTS.flatMap(layoutsFor);
+  const layoutOf = (id) => LAYOUTS.find(l => l.id === id) || LAYOUTS[0];
+  function applyLayout() {
+    const L = layoutOf(page.layout), g = $("grid");
+    while (cells.length > L.n) cells.pop().destroy();
+    while (cells.length < L.n) {
+      const k = cells.length, s = page.cellsSaved[k] || {}, ix = NAMES.includes(params.get("index")) ? params.get("index") : null;
+      // the first chart shows the index page's index; the others keep what they showed, or the next index
+      const c = Cell(k, Object.assign({ tf: cells[0] ? cells[0].tf : "5m" }, s, { name: k === 0 ? (ix || s.name || "NIFTY 50") : (s.name || NAMES[k % 3]) }));
+      cells.push(c); if (started) c.load();
+    }
+    g.classList.toggle("multi", L.n > 1);
+    const fr = page.fr[L.id] && page.fr[L.id].length === L.C ? page.fr[L.id] : Array(L.C).fill(1);
+    g.style.gridTemplateColumns = fr.map(f => `minmax(0, ${f}fr)`).join(" "); g.style.gridTemplateRows = `repeat(${L.R}, minmax(0, 1fr))`;
+    cells.forEach((c, k) => { const [col, row, cs, rs] = L.areas[k]; c.el.style.gridColumn = `${col + 1} / span ${cs}`; c.el.style.gridRow = `${row + 1} / span ${rs}`; });
+    if (active >= cells.length) active = 0;
+    setActive(active); wantSockets(); save();
+    requestAnimationFrame(() => { gutters(L, fr); fitZoomPreview(); });
+  }
+  // the columns can be made wider or narrower by dragging the line between them
+  function gutters(L, fr) {
+    for (const x of document.querySelectorAll(".gut")) x.remove();
+    if (L.C < 2 || L.C > 10) return;
+    const g = $("grid"), gr = g.getBoundingClientRect(), widths = [];
+    const colX = []; for (const c of cells) { const [col, , cs] = L.areas[cells.indexOf(c)]; const r = c.el.getBoundingClientRect(); if (cs === 1) colX[col] = { l: r.left - gr.left, r: r.right - gr.left }; }
+    for (let i = 0; i < L.C - 1; i++) {
+      if (!colX[i]) continue; void widths;
+      const gut = document.createElement("div"); gut.className = "gut"; gut.style.left = colX[i].r + "px"; gut.style.top = "0"; gut.style.bottom = "0"; g.appendChild(gut);
+      gut.addEventListener("pointerdown", (e) => {
+        e.preventDefault(); gut.classList.add("on"); const total = fr.reduce((s, f) => s + f, 0), startX = e.clientX, a = fr[i], b = fr[i + 1], pxPerFr = (gr.width - 8 * (L.C + 1)) / total;
+        const move = (ev) => { const d = (ev.clientX - startX) / pxPerFr; fr[i] = Math.max(0.15, a + d); fr[i + 1] = Math.max(0.15, b - d); g.style.gridTemplateColumns = fr.map(f => `minmax(0, ${f}fr)`).join(" "); };
+        const stop = () => { removeEventListener("pointermove", move); removeEventListener("pointerup", stop); gut.classList.remove("on"); page.fr[L.id] = fr.slice(); save(); gutters(L, fr); };
+        addEventListener("pointermove", move); addEventListener("pointerup", stop);
+      });
+    }
+  }
+  function setActive(k) {
+    if (k < 0 || k >= cells.length) return;
+    if (active !== k && cells[active] && cells[active].tools) cells[active].tools.cancel();
+    active = k;
+    cells.forEach((c, i) => { c.el.classList.toggle("on", i === k); c.tb.classList.toggle("on", i === k); });
+    const c = cells[k]; $("tf").textContent = shortOf(c.tf); paintPresets();
+  }
+  $("layout").addEventListener("click", () => {
+    const L = layoutOf(page.layout);
+    const icon = (l) => `<button type="button" data-l="${l.id}" class="${l.id === L.id ? "on" : ""}" title="${l.label}" style="grid-template-columns:repeat(${l.C},minmax(0,1fr));grid-template-rows:repeat(${l.R},minmax(0,1fr))">${l.areas.map(([c, r, cs, rs]) => `<i style="grid-column:${c + 1} / span ${cs};grid-row:${r + 1} / span ${rs}"></i>`).join("")}</button>`;
+    const w = win(`<h3>Layout</h3>${COUNTS.map(n => `<div class="cnt">${n} chart${n === 1 ? "" : "s"}</div><div class="lays">${LAYOUTS.filter(l => l.n === n).map(icon).join("")}</div>`).join("")}`
+      + `<h4>Sync in layout</h4>${[["symbol", "Symbol"], ["tf", "Timeframe"], ["crosshair", "Mouse crosshair"], ["zoom", "Zoom in/out"]].map(([k, l]) => `<label class="chk"><input type="checkbox" data-sync="${k}" ${page.sync[k] ? "checked" : ""}> ${l}</label>`).join("")}`
+      + `<div class="btns"><button type="button" class="ok" data-a="cancel">Close</button></div>`, true);
+    w.addEventListener("click", (e) => { const b = e.target.closest("[data-l]"); if (!b) return; page.layout = b.dataset.l; applyLayout(); for (const x of w.querySelectorAll("[data-l]")) x.classList.toggle("on", x === b); });
+    w.addEventListener("change", (e) => { const k = e.target.dataset.sync; if (!k) return; page.sync[k] = e.target.checked; save(); if (k === "symbol" && page.sync.symbol) setName(cells[active], cells[active].name); if (k === "tf" && page.sync.tf) { const c = cells[active]; setTf(c.tf, c.range, null, c.preset); } });
+  });
+
+  // ---------------------------------------------------------------- the top bar acts on the chart in use (and on all of them where synced)
+  const status = (s, bad) => { $("status").className = bad ? "error" : ""; $("status").textContent = s; };
+  const note = (s, bad) => { $("note").className = bad ? "warn" : ""; $("note").textContent = s; };
+  function setName(c, name) { for (const o of page.sync.symbol ? cells : [c]) { if (o.name === name && o.raw.length) continue; o.name = name; o.raw = []; o.bars = []; if (o.tools) o.tools.reload(); o.drawLegend(); o.load(); } wantSockets(); save(); }
+  function setTf(key, range, view, preset) {
+    for (const c of page.sync.tf ? cells : [cells[active]]) { c.tf = key; c.range = range || null; c.preset = preset || null; c.pendingView = view || null; c.bars = []; c.load(); c.drawLegend(); }
+    $("tf").textContent = shortOf(key); paintPresets(); save();
+  }
   let menu2 = null; const closeMenu2 = () => { if (menu2) { menu2.remove(); menu2 = null; } };
-  document.addEventListener("pointerdown", (e) => { if (menu2 && !menu2.contains(e.target) && !e.target.closest("#tf, #ctype, #tpl")) closeMenu2(); }, true);
+  document.addEventListener("pointerdown", (e) => { if (menu2 && !menu2.contains(e.target) && !e.target.closest("#tf, #ctype")) closeMenu2(); }, true);
   function openMenu2(anchorEl, html, onPick) {
     closeMenu2(); menu2 = document.createElement("div"); menu2.className = "aaa2-menu2"; menu2.innerHTML = html; document.body.appendChild(menu2);
     const r = anchorEl.getBoundingClientRect(), mr = menu2.getBoundingClientRect(); menu2.style.left = Math.min(r.left, innerWidth - mr.width - 8) + "px"; menu2.style.top = (r.bottom + 4) + "px";
     menu2.addEventListener("click", (e) => { const b = e.target.closest("button[data-k]"); if (!b) return; closeMenu2(); onPick(b.dataset.k); });
   }
-  $("tf").textContent = shortOf(state.tf);
   $("tf").addEventListener("click", (e) => {
-    const groups = [["Minutes", TF.filter(t => !t.hidden && /m$/.test(t.key))], ["Hours", TF.filter(t => !t.hidden && /h$/.test(t.key))], ["Days", TF.filter(t => /^1[DWMQY]$/.test(t.key))]];
-    openMenu2(e.currentTarget, groups.map(([g, list]) => `<div class="hd">${g}</div>` + list.map(t => `<button type="button" data-k="${t.key}" class="${t.key === state.tf ? "on" : ""}">${t.label}</button>`).join("")).join("<hr>"), (k) => setTf(k));
+    const cur = cells[active].tf, groups = [["Minutes", TF.filter(t => !t.hidden && /m$/.test(t.key))], ["Hours", TF.filter(t => !t.hidden && /h$/.test(t.key))], ["Days", TF.filter(t => /^1[DWMQY]$/.test(t.key))]];
+    openMenu2(e.currentTarget, groups.map(([g, list]) => `<div class="hd">${g}</div>` + list.map(t => `<button type="button" data-k="${t.key}" class="${t.key === cur ? "on" : ""}">${t.label}</button>`).join("")).join("<hr>"), (k) => setTf(k));
   });
-  $("ctype").addEventListener("click", (e) => openMenu2(e.currentTarget, CHART_TYPES.map(t => `<button type="button" data-k="${t}" class="${t === state.ctype ? "on" : ""}">${t}</button>`).join("") + `<hr><button type="button" data-k="appear">Colours &amp; grid lines for all charts…</button>`,
-    (k) => { if (k === "appear") return appearance(); state.ctype = k; save(); makeMain(); if (tools) tools.redraw(); }));
-  function paintPresets() { $("presets").innerHTML = PRESETS.map(([l]) => `<button type="button" data-p="${l}" aria-pressed="${state.preset === l}">${l}</button>`).join(""); }
-  paintPresets();
+  $("ctype").addEventListener("click", (e) => openMenu2(e.currentTarget, CHART_TYPES.map(t => `<button type="button" data-k="${t}" class="${t === cells[active].ctype ? "on" : ""}">${t}</button>`).join("") + `<hr><button type="button" data-k="appear">Colours &amp; grid lines for all charts…</button>`,
+    (k) => { if (k === "appear") return appearance(); const c = cells[active]; c.ctype = k; save(); c.makeMain(); if (c.tools) c.tools.redraw(); }));
+  $("ind-open").addEventListener("click", () => { const c = cells[active]; if (c.ind) c.ind.openPicker(); });
+  function paintPresets() { const c = cells[active]; $("presets").innerHTML = PRESETS.map(([l]) => `<button type="button" data-p="${l}" aria-pressed="${!!c && c.preset === l}">${l}</button>`).join(""); }
   $("presets").addEventListener("click", (e) => { const b = e.target.closest("[data-p]"); if (!b) return; const p = PRESETS.find(x => x[0] === b.dataset.p); setTf(p[1], p[3], p[2], p[0]); });
   document.addEventListener("keydown", (e) => {
     if (e.target.closest && e.target.closest("input, textarea, select") || e.ctrlKey || e.metaKey || e.altKey) return;
     if (/^[0-9]$/.test(e.key)) { e.preventDefault(); changeTimeframe(e.key); }
   });
-  function win(html) { const w = document.createElement("div"); w.className = "aaa2-win"; w.innerHTML = `<div class="box" role="dialog">${html}</div>`; document.body.appendChild(w); w.addEventListener("click", (e) => { if (e.target === w || e.target.closest("[data-a=cancel]")) w.remove(); }); w.addEventListener("keydown", (e) => { if (e.key === "Escape") w.remove(); }); return w; }
+  function win(html, wide) { const w = document.createElement("div"); w.className = "aaa2-win" + (wide ? " wide" : ""); w.innerHTML = `<div class="box" role="dialog">${html}</div>`; document.body.appendChild(w); w.addEventListener("click", (e) => { if (e.target === w || e.target.closest("[data-a=cancel]")) w.remove(); }); w.addEventListener("keydown", (e) => { if (e.key === "Escape") w.remove(); }); return w; }
   function changeTimeframe(first) {  // "15" = 15 minutes, "2H" = 2 hours, "D" W M Q Y
     const w = win(`<h3>Change Timeframe</h3><input type="text" value="${first}" style="width:100%" aria-label="Timeframe"><p class="muted">Minutes as a number (1, 2, 3, 5, 10, 15, 20, 25, 30, 45, 75, 125); H for hourly (2H, 3H, 4H); D, W, M, Q or Y.</p><div class="btns"><button type="button" data-a="cancel">Cancel</button><button type="button" class="ok" data-a="ok">Ok</button></div>`);
     const inp = w.querySelector("input"); inp.focus(); inp.setSelectionRange(1, 1);
     const go = () => { const v = inp.value.trim().toUpperCase(); let k = null; const m = v.match(/^(\d+)\s*(H)?$/); if (m) k = m[2] ? m[1] + "h" : m[1] + "m"; else if (v === "H") k = "1h"; else if (/^[DWMQY]$/.test(v)) k = "1" + v; if (k && TFK[k] && !TFK[k].hidden) { w.remove(); setTf(k); } else inp.style.borderColor = "var(--down)"; };
     w.querySelector("[data-a=ok]").addEventListener("click", go); inp.addEventListener("keydown", (e) => { if (e.key === "Enter") go(); });
   }
-
-  // ---------------------------------------------------------------- scale, zoom, undo, theme
-  $("auto").addEventListener("click", () => { chart.priceScale("right").applyOptions({ autoScale: true }); });
-  $("log").addEventListener("click", () => { state.log = !state.log; save(); applyColors(); });
-  const zoom = (k) => { const ts = chart.timeScale(), r = ts.getVisibleLogicalRange(); if (!r) return; const n = Math.max(25, Math.min(1000, (r.to - r.from) * k)); ts.setVisibleLogicalRange({ from: r.to - n, to: r.to }); };  // 25 to 1000 candles in view
+  const zoom = (f) => { const ts = cells[active].chart.timeScale(), r = ts.getVisibleLogicalRange(); if (!r) return; const n = Math.max(25, Math.min(1000, (r.to - r.from) * f)); ts.setVisibleLogicalRange({ from: r.to - n, to: r.to }); };  // 25 to 1000 candles in view
   $("zoom-in").addEventListener("click", () => zoom(0.7));
   $("zoom-out").addEventListener("click", () => zoom(1 / 0.7));
   const key = (k, shift) => document.dispatchEvent(new KeyboardEvent("keydown", { key: k, ctrlKey: true, shiftKey: !!shift, bubbles: true }));
   $("undo").addEventListener("click", () => key("z")); $("redo").addEventListener("click", () => key("y"));
-  $("theme").addEventListener("click", () => { state.theme = state.theme === "light" ? "dark" : state.theme === "dark" ? "system" : "light"; $("theme").title = "Theme: " + state.theme; save(); applyTheme(); applyColors(); makeMain(); if (ind) ind.rebuild(); if (tools) tools.redraw(); });
-  $("theme").title = "Theme: " + state.theme;
-  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { if (state.theme === "system") { applyColors(); makeMain(); if (tools) tools.redraw(); } });
+  const recolorAll = () => { for (const c of cells) { c.applyColors(); c.makeMain(); if (c.ind) c.ind.rebuild(); if (c.tools) c.tools.redraw(); drawZoomPreview(c); } };
+  $("theme").addEventListener("click", () => { page.theme = page.theme === "light" ? "dark" : page.theme === "dark" ? "system" : "light"; $("theme").title = "Theme: " + page.theme; save(); applyTheme(); recolorAll(); });
+  $("theme").title = "Theme: " + page.theme;
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { if (page.theme === "system") recolorAll(); });
 
   // ---------------------------------------------------------------- "Appearance for all charts": candles and bars, grid lines
   function appearance() {
-    const a = Object.assign({}, state.appear), before = Object.assign({}, state.appear); let tab = "Candles & bars";
+    const a = Object.assign({}, page.appear), before = Object.assign({}, page.appear); let tab = "Candles & bars";
     const hex = (c) => String(c).slice(0, 7);
     const w = win("");
     const paint = () => {
@@ -379,51 +536,37 @@
         + `<div class="btns"><button type="button" data-a="reset">Reset defaults</button><button type="button" data-a="undo">Cancel</button><button type="button" class="ok" data-a="save">Save</button></div>`;
     };
     paint();
-    const preview = () => { state.appear = Object.assign({}, a); applyColors(); makeMain(); };  // changes show at once
+    const preview = () => { page.appear = Object.assign({}, a); recolorAll(); };  // changes show at once
     w.addEventListener("change", (e) => { const k = e.target.dataset.k; if (!k) return; a[k] = e.target.type === "checkbox" ? e.target.checked : /Wick/.test(k) ? e.target.value + "88" : e.target.value; preview(); });
     w.addEventListener("click", (e) => {
       const t = e.target.closest("[data-tab]"); if (t) { tab = t.dataset.tab; paint(); return; }
       const b = e.target.closest("[data-a]"); if (!b) return;
       if (b.dataset.a === "reset") { Object.assign(a, APPEAR_DEFAULT); paint(); preview(); }
-      else if (b.dataset.a === "undo") { state.appear = before; applyColors(); makeMain(); w.remove(); }
+      else if (b.dataset.a === "undo") { page.appear = before; recolorAll(); w.remove(); }
       else if (b.dataset.a === "save") { save(); w.remove(); }
     });
   }
 
-  // ---------------------------------------------------------------- templates: a name, the time frame if wanted, the indicators
+  // ---------------------------------------------------------------- templates: a name, the time frame if wanted, the indicators (of the chart in use)
   const TPL = "aaaV2Templates";
   const templates = () => { try { return JSON.parse(localStorage.getItem(TPL) || "[]") || []; } catch (e) { return []; } };
   function saveTemplate() {
-    const w = win(`<h3>Save template</h3><div class="grid2"><span>Template Name</span><input type="text" placeholder="My template"><span>Remember Timeframe</span><input type="checkbox" checked></div><p class="muted">Saves the indicators on the chart${ind ? ` (${ind.count()})` : ""}.</p><div class="btns"><button type="button" data-a="cancel">Cancel</button><button type="button" class="ok" data-a="ok">Save</button></div>`);
+    const c = cells[active];
+    const w = win(`<h3>Save template</h3><div class="grid2"><span>Template Name</span><input type="text" placeholder="My template"><span>Remember Timeframe</span><input type="checkbox" checked></div><p class="muted">Saves the indicators on the chart${c.ind ? ` (${c.ind.count()})` : ""}.</p><div class="btns"><button type="button" data-a="cancel">Cancel</button><button type="button" class="ok" data-a="ok">Save</button></div>`);
     const inp = w.querySelector("input[type=text]"); inp.focus();
-    w.querySelector("[data-a=ok]").addEventListener("click", () => { const name = inp.value.trim() || "Template " + (templates().length + 1), list = templates().filter(t => t.name !== name); list.push({ name, tf: w.querySelector("input[type=checkbox]").checked ? state.tf : null, indicators: ind ? ind.getState() : [] }); try { localStorage.setItem(TPL, JSON.stringify(list)); } catch (e) {} w.remove(); });
+    w.querySelector("[data-a=ok]").addEventListener("click", () => { const name = inp.value.trim() || "Template " + (templates().length + 1), list = templates().filter(t => t.name !== name); list.push({ name, tf: w.querySelector("input[type=checkbox]").checked ? c.tf : null, indicators: c.ind ? c.ind.getState() : [] }); try { localStorage.setItem(TPL, JSON.stringify(list)); } catch (e) {} w.remove(); });
   }
   $("tpl").addEventListener("click", () => {
     const list = templates();
     const w = win(`<h3>My Templates</h3><div class="lst">${list.length ? list.map((t, i) => `<div class="r"><span>${t.name.replace(/</g, "&lt;")} <span class="muted">${t.tf ? shortOf(t.tf) + " · " : ""}${t.indicators.length} indicator${t.indicators.length === 1 ? "" : "s"}</span></span><button type="button" class="b" data-apply="${i}">Apply</button><button type="button" class="b" data-del="${i}">Delete</button></div>`).join("") : `<p class="muted">No templates yet.</p>`}</div><div class="btns"><button type="button" data-a="new">Save template (as…)</button><button type="button" class="ok" data-a="cancel">Close</button></div>`);
     w.addEventListener("click", (e) => {
-      const a = e.target.closest("[data-apply]"); if (a) { const t = list[Number(a.dataset.apply)]; if (ind) ind.setState(t.indicators); if (t.tf) setTf(t.tf); w.remove(); return; }
+      const a = e.target.closest("[data-apply]"); if (a) { const t = list[Number(a.dataset.apply)], c = cells[active]; if (c.ind) c.ind.setState(t.indicators); if (t.tf) setTf(t.tf); w.remove(); return; }
       const d = e.target.closest("[data-del]"); if (d) { list.splice(Number(d.dataset.del), 1); try { localStorage.setItem(TPL, JSON.stringify(list)); } catch (err) {} w.remove(); $("tpl").click(); return; }
       if (e.target.closest("[data-a=new]")) { w.remove(); saveTemplate(); }
     });
   });
 
-  // a live price: the candle forming now follows it at once
-  let redrawAt = 0;
-  function applyTick(tick) {
-    if (tick.name !== state.name || !tick.bars) return;
-    const t = tf(), b = tick.bars[t.base]; if (!b || !state.raw.length) return;
-    const last = state.raw[state.raw.length - 1];
-    if (b.time < last.time) return;
-    if (b.time === last.time) Object.assign(last, { high: Math.max(last.high, b.high), low: Math.min(last.low, b.low), close: b.close }); else state.raw.push({ time: b.time, open: b.open, high: b.high, low: b.low, close: b.close });
-    const fresh = aggregate(withVolume(state.raw), t), grew = fresh.length !== state.bars.length; state.bars = fresh;
-    const now = state.bars[state.bars.length - 1];
-    if (grew) setMain(); else { main.update(lineLike() ? { time: now.time + IST, value: now.close } : colored(state.bars.slice(-2)).slice(-1)[0]); anchor.update({ time: now.time + IST, value: now.close }); }
-    if (Date.now() - redrawAt > 1000) { redrawAt = Date.now(); if (ind) ind.setBars(state.bars); if (tools) tools.redraw(); }
-    if (hoverTime == null) drawLegend();
-  }
-
-  // ---------------------------------------------------------------- staying connected, as the other pages do
+  // ---------------------------------------------------------------- staying connected: one live connection for each index on the page (at most three)
   async function beat() {
     try {
       const r = await fetch("/alive", { method: "POST", ...withTab() });
@@ -431,53 +574,57 @@
       if (r.ok) { const data = await r.json(); if (newDeploy(data.commit)) return; if (data.page) PAGE = data.page; }
     } catch (e) {}
   }
-  let liveWs = null, parked = false;
+  let parked = false, started = false;  // started: after the page's first report to the server, as the other pages do
   const KICK_FIRST = 5000, FULL_AFTER = 20000, FIRST_PRICE_MS = 1500;
-  let lastTickAt = 0, lastKick = 0, kickWait = KICK_FIRST, wsOpenedAt = 0, lastFull = Date.now();
-  const wsUrl = () => (location.protocol === "https:" ? "wss" : "ws") + "://" + location.host + "/ws?tab=" + encodeURIComponent(TAB) + "&page=" + encodeURIComponent(PAGE) + "&live=" + encodeURIComponent(state.name);
-  function keepAlive() {
+  const socks = {};  // index -> { ws, lastTick, lastKick, kickWait, opened, lastFull }
+  const wsUrl = (name) => (location.protocol === "https:" ? "wss" : "ws") + "://" + location.host + "/ws?tab=" + encodeURIComponent(TAB) + "&page=" + encodeURIComponent(PAGE) + "&live=" + encodeURIComponent(name);
+  function openSock(name) {
     if (parked) return;
-    const ws = liveWs = new WebSocket(wsUrl());
-    wsOpenedAt = lastKick = Date.now(); ws.onopen = () => { wsOpenedAt = Date.now(); };
-    ws.onmessage = (event) => { const data = JSON.parse(event.data); if (newDeploy(data.commit)) return; if (data.page) PAGE = data.page; if (data.tick) { if (Date.now() - wsOpenedAt > FIRST_PRICE_MS) { lastTickAt = Date.now(); kickWait = KICK_FIRST; } applyTick(data.tick); } };
-    ws.onclose = () => { if (parked || ws !== liveWs) return; beat(); setTimeout(keepAlive, 3000); };
+    const s = socks[name] = socks[name] || { lastTick: 0, lastKick: 0, kickWait: KICK_FIRST, opened: 0, lastFull: Date.now() };
+    const ws = s.ws = new WebSocket(wsUrl(name)); s.opened = s.lastKick = Date.now();
+    ws.onopen = () => { s.opened = Date.now(); };
+    ws.onmessage = (event) => { const data = JSON.parse(event.data); if (newDeploy(data.commit)) return; if (data.page) PAGE = data.page; if (data.tick) { if (Date.now() - s.opened > FIRST_PRICE_MS) { s.lastTick = Date.now(); s.kickWait = KICK_FIRST; } for (const c of cells) if (c.name === data.tick.name) c.applyTick(data.tick); } };
+    ws.onclose = () => { if (parked || socks[name] !== s || s.ws !== ws) return; beat(); setTimeout(() => { if (socks[name] === s && s.ws === ws) openSock(name); }, 3000); };
     ws.onerror = () => ws.close();
   }
+  function closeSock(name) { const s = socks[name]; delete socks[name]; if (s && s.ws) { s.ws.onclose = null; s.ws.onmessage = null; if (s.ws.readyState <= WebSocket.OPEN) s.ws.close(); } }
+  function wantSockets() { if (!started) return; const names = new Set(cells.map(c => c.name)); for (const n of names) if (!socks[n]) openSock(n); for (const n of Object.keys(socks)) if (!names.has(n)) closeSock(n); }
+  const loadAll = () => { for (const c of cells) c.load(); };
   const tickHours = () => { const s = Date.now() / 1000 + IST, day = new Date(s * 1000).getUTCDay(), sec = ((s % 86400) + 86400) % 86400; return day >= 1 && day <= 5 && sec >= 9 * 3600 && sec < 15 * 3600 + 45 * 60; };
-  function reconnectNow(full = true) {
-    if (parked) return;
-    lastKick = Date.now();
-    const old = liveWs;
-    keepAlive();
-    if (old) { old.onmessage = null; if (old.readyState <= WebSocket.OPEN) old.close(); }
-    if (full) { lastFull = Date.now(); load(); }
+  function reconnect(name, full) {
+    const s = socks[name]; if (!s || parked) return; s.lastKick = Date.now();
+    const old = s.ws; openSock(name); if (old) { old.onmessage = null; old.onclose = null; if (old.readyState <= WebSocket.OPEN) old.close(); }
+    if (full) { s.lastFull = Date.now(); for (const c of cells) if (c.name === name) c.load(); }
   }
-  beat().then(() => { load(); keepAlive(); });
+  const resume = () => { parked = false; for (const s of Object.values(socks)) s.kickWait = KICK_FIRST; beat().then(() => { loadAll(); for (const n of Object.keys(socks)) reconnect(n, false); wantSockets(); }); };
+  const rest = () => { parked = true; for (const s of Object.values(socks)) if (s.ws && s.ws.readyState <= WebSocket.OPEN) { s.ws.onclose = null; s.ws.close(); } };
+
+  applyLayout();
+  beat().then(() => { started = true; loadAll(); wantSockets(); });
   setInterval(beat, 15000);
-  setInterval(() => { if (!document.hidden && !parked) load(); }, 20000);  // the closed candles, every 20 s
+  setInterval(() => { if (!document.hidden && !parked) loadAll(); }, 20000);  // the closed candles, every 20 s
   setInterval(() => {  // a silent live price in market hours: a fresh connection (then 10, 20, 40, 60 s apart)
     if (parked || document.hidden || !tickHours()) return;
-    if (Date.now() - Math.max(lastTickAt, lastKick) < kickWait) return;
-    kickWait = Math.min(kickWait * 2, 60000);
-    reconnectNow(Date.now() - Math.max(lastTickAt, lastFull) >= FULL_AFTER);
+    for (const [n, s] of Object.entries(socks)) { if (Date.now() - Math.max(s.lastTick, s.lastKick) < s.kickWait) continue; s.kickWait = Math.min(s.kickWait * 2, 60000); reconnect(n, Date.now() - Math.max(s.lastTick, s.lastFull) >= FULL_AFTER); }
   }, 2000);
   let hiddenAt = 0;
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) { hiddenAt = Date.now(); return; }
     if (parked) return;
     const away = hiddenAt ? (Date.now() - hiddenAt) / 1000 : 0; hiddenAt = 0;
-    if (tickHours() && (away >= 4 || Date.now() - lastTickAt > 3000 || !liveWs || liveWs.readyState !== WebSocket.OPEN)) { kickWait = KICK_FIRST; reconnectNow(); } else load();
+    if (tickHours() && away >= 4) { for (const n of Object.keys(socks)) { socks[n].kickWait = KICK_FIRST; reconnect(n, true); } } else loadAll();
   });
-  window.addEventListener("online", () => { kickWait = KICK_FIRST; reconnectNow(); });
-  window.addEventListener("pagehide", () => { parked = true; if (liveWs && liveWs.readyState <= WebSocket.OPEN) liveWs.close(); });
-  window.addEventListener("pageshow", (event) => { if (!event.persisted) return; parked = false; beat().then(() => { load(); keepAlive(); }); });
-  // The index page keeps this chart while another of its capsules is open and says so: resting, the live connection is closed and
-  // nothing is asked of the server; shown again, a fresh connection and everything fetched at once (as AAA_V1 does)
+  window.addEventListener("online", () => { for (const n of Object.keys(socks)) reconnect(n, true); });
+  window.addEventListener("pagehide", rest);
+  window.addEventListener("pageshow", (event) => { if (event.persisted) resume(); });
+  addEventListener("resize", () => requestAnimationFrame(() => { gutters(layoutOf(page.layout), page.fr[page.layout] && page.fr[page.layout].length === layoutOf(page.layout).C ? page.fr[page.layout] : Array(layoutOf(page.layout).C).fill(1)); fitZoomPreview(); }));
+  // The index page keeps this page while another of its capsules is open and says so: resting, the live connections are closed and
+  // nothing is asked of the server; shown again, fresh connections and everything fetched at once (as AAA_V1 does)
   window.addEventListener("message", (e) => {
     if (e.origin !== location.origin || !e.data || typeof e.data.aaa2Shown !== "boolean") return;
-    if (!e.data.aaa2Shown) { if (!parked) { parked = true; if (liveWs && liveWs.readyState <= WebSocket.OPEN) liveWs.close(); } }
-    else if (parked) { parked = false; kickWait = KICK_FIRST; beat().then(() => { load(); keepAlive(); }); }
+    if (!e.data.aaa2Shown) { if (!parked) rest(); } else if (parked) resume();
   });
+  window.__aaa2 = { cells, page, LAYOUTS, setActive, applyLayout };  // for the page's own checks
 })();
 </script>
 </body>

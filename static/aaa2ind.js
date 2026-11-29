@@ -186,14 +186,17 @@
   // ================================================================ attach
   function attach(A) {
     const { chart, LC } = A;
-    const STORE = "aaaV2Indicators", MINE = "aaaV2MyIndicators", FAVS = "aaaV2IndFavourites";
-    let sets = null, mine = [], favs = [], bars = [], built = [], collapsed = false;
+    const STORE = A.storeKey || "aaaV2Indicators", MINE = "aaaV2MyIndicators", FAVS = "aaaV2IndFavourites";
+    let sets = null, mine = [], favs = [], bars = [], built = [], collapsed = false, paneOf = {};
     try { const s = JSON.parse(localStorage.getItem(STORE) || "null"); if (Array.isArray(s)) sets = s; } catch (e) {}
     try { mine = JSON.parse(localStorage.getItem(MINE) || "[]") || []; } catch (e) {}
     try { favs = JSON.parse(localStorage.getItem(FAVS) || "[]") || []; } catch (e) {}
     if (!sets) { const b = BUILTIN(); sets = [b.find(s => s.name === "RSI"), b.find(s => s.name === "MACD")].map(clone); }  // an empty chart: RSI and MACD
-    for (const s of sets) { if (s.visible == null) s.visible = true; for (const l of s.layers) if (l.kind === "line" && !l.color) l.color = nextColor(); }
+    const withId = (s) => { if (!s.id) s.id = "s" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); if (s.visible == null) s.visible = true; for (const l of s.layers) if (l.kind === "line" && !l.color) l.color = nextColor(); return s; };
+    const hadIds = sets.every(s => s.id);
+    sets.forEach(withId);  // each set has an id: a drawing on its pane belongs to it (CHARTINK_TOOLS.md)
     const save = () => { try { localStorage.setItem(STORE, JSON.stringify(sets)); } catch (e) {} };
+    if (!hadIds) save();  // kept at once, so the ids (and the drawings on these panes) stay after a reload
     const saveMine = () => { try { localStorage.setItem(MINE, JSON.stringify(mine)); localStorage.setItem(FAVS, JSON.stringify(favs)); } catch (e) {} };
 
     // ---------------------------------------------------------------- values
@@ -246,9 +249,10 @@
     function build() {
       teardown(); cache.clear();
       if (!bars.length) { paintLegend(); return; }
-      let pane = 1;
+      let pane = 1; paneOf = {};
       sets.forEach((s, si) => {
-        const paneIndex = s.sub ? pane++ : 0;
+        const takes = s.sub && s.visible && s.layers.some(l => l.enabled);
+        const paneIndex = takes ? pane++ : 0; if (takes) paneOf[si] = paneIndex;
         s.layers.forEach((l, li) => {
           if (!l.enabled || !s.visible) return;
           const scale = l.autoscale ? `ind-${si}-${li}` : s.sub ? "right" : "right";
@@ -323,7 +327,7 @@
       .aaa2-iwin .rule { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin: 4px 0; }
       .aaa2-iwin input[type=color] { width: 30px; height: 26px; padding: 0; border: 1px solid var(--border); border-radius: 4px; background: transparent; }
       .aaa2-iwin input[type=range] { accent-color: var(--accent); }`;
-    document.head.appendChild(style);
+    if (!document.getElementById("aaa2ind-style")) { style.id = "aaa2ind-style"; document.head.appendChild(style); }
     let hoverT = null;
     const fmt = (v) => (v == null ? "—" : Math.abs(v) >= 1e6 ? (v / 1e6).toFixed(2) + "M" : Math.abs(v) >= 1e3 ? A.num(v, 2) : Number(v).toFixed(Math.abs(v) < 10 ? 3 : 2));
     function paramText(l) { if (l.kind === "band") return `${byKey(l.upper.measure).label} {${l.upper.params.join(", ")}}`; const ps = l.params.filter(x => x !== "" && x != null); return ps.length ? `{${ps.join(", ")}}` : ""; }
@@ -341,16 +345,16 @@
         return;
       }
       legendKey = key;
-      let html = "", pane = 1, mainRow = 0;
+      let html = "", mainRow = 0;
       sets.forEach((s, si) => {
-        const p = s.sub ? pane++ : 0, top = (paneTops[p] || 0) + (p === 0 ? 30 + mainRow++ * 22 : 4);
+        const p = paneOf[si] || 0, top = (paneTops[p] || 0) + (p === 0 ? 30 + mainRow++ * 22 : 4);
         if (p === 0 && collapsed) return;
         const ins = s.layers.length === 1 ? paramText(s.layers[0]) : "";
         html += `<div class="row${s.visible ? "" : " off"}" style="top:${top}px" data-set="${si}"><span class="nm" data-a="edit">${esc(s.name)}</span>${ins ? `<span class="in">${esc(ins)}</span>` : ""}<span class="vals">${valuesHtml(s, si, idx)}</span>`
           + `<span class="bt"><button type="button" data-a="vis" title="${s.visible ? "Hide" : "Show"}">${svg(s.visible ? "eye" : "eyeOff")}</button><button type="button" data-a="edit" title="Settings">${svg("gear")}</button>`
           + `<button type="button" data-a="up" title="Move up">${svg("up")}</button><button type="button" data-a="down" title="Move down">${svg("down")}</button><button type="button" data-a="rm" title="Remove">${svg("x")}</button></span></div>`;
       });
-      const mainCount = sets.filter(s => !s.sub).length;
+      const mainCount = sets.filter((s, si) => !paneOf[si]).length;
       if (mainCount) html += `<button type="button" class="fold" style="top:${30 + (collapsed ? 0 : mainCount) * 22}px" data-a="fold" title="${collapsed ? "Show" : "Hide"} the indicators on the price (${mainCount})">${collapsed ? svg("down") + "" : svg("up")}</button>`;
       legendBox.innerHTML = html;
       A.legend && A.legend();
@@ -360,7 +364,7 @@
       if (a === "fold") { collapsed = !collapsed; paintLegend(); return; }
       const si = Number(b.closest("[data-set]").dataset.set), s = sets[si];
       if (a === "vis") s.visible = !s.visible;
-      else if (a === "edit") { editor(clone(s), (ns) => { sets[si] = ns; save(); build(); }); return; }
+      else if (a === "edit") { editor(clone(s), (ns) => { sets[si] = withId(ns); save(); build(); }); return; }
       else if (a === "up" && si > 0) [sets[si - 1], sets[si]] = [sets[si], sets[si - 1]];
       else if (a === "down" && si < sets.length - 1) [sets[si + 1], sets[si]] = [sets[si], sets[si + 1]];
       else if (a === "rm") sets.splice(si, 1);
@@ -392,13 +396,13 @@
         const t = e.target.closest("[data-tab]"); if (t) { tab = t.dataset.tab; paint(); return; }
         const f = e.target.closest("[data-fav]"); if (f) { const n = f.dataset.fav; favs = favs.includes(n) ? favs.filter(x => x !== n) : favs.concat([n]); saveMine(); paint(); return; }
         const d = e.target.closest("[data-del]"); if (d) { mine.splice(Number(d.dataset.del), 1); saveMine(); paint(); return; }
-        if (e.target.closest("[data-a=manual]")) { w.remove(); editor(null, (ns) => { sets.push(ns); save(); build(); }); return; }
-        const r = e.target.closest(".r[data-i]"); if (r) { const s = clone(list()[Number(r.dataset.i)]); s.visible = true; for (const l of s.layers) if (l.kind === "line" && !l.color) l.color = nextColor(); sets.push(s); save(); build(); w.remove(); }
+        if (e.target.closest("[data-a=manual]")) { w.remove(); editor(null, (ns) => { sets.push(withId(ns)); save(); build(); }); return; }
+        const r = e.target.closest(".r[data-i]"); if (r) { const s = clone(list()[Number(r.dataset.i)]); delete s.id; s.visible = true; sets.push(withId(s)); save(); build(); w.remove(); }
       });
       w.querySelector("[data-q]").focus();
     }
     if (A.openButton) A.openButton.addEventListener("click", picker);
-    document.addEventListener("keydown", (e) => { if (e.key === "/" && !(e.target.closest && e.target.closest("input, textarea, select"))) { e.preventDefault(); picker(); } });
+    document.addEventListener("keydown", (e) => { if (e.key === "/" && !(A.isActive && !A.isActive()) && !(e.target.closest && e.target.closest("input, textarea, select"))) { e.preventDefault(); picker(); } });
 
     // ---------------------------------------------------------------- the editor of a set: name, Subgraph, layers (lines and bands), description
     const measureOptions = (sel) => { let g = null, h = ""; for (const m of CATALOGUE) { if (m.group !== g) { if (g) h += "</optgroup>"; g = m.group; h += `<optgroup label="${esc(g)}">`; } h += `<option value="${m.key}"${m.key === sel ? " selected" : ""}>${esc(m.label)}</option>`; } return h + "</optgroup>"; };
@@ -509,13 +513,16 @@
 
     return {
       setBars(b) { bars = b || []; build(); },
+      openPicker: () => picker(),
       legend: () => "",
       rebuild: build,
-      magnetValues(t) { const i = bars.findIndex(b => b.time === t); if (i < 0) return []; return built.filter(b => !sets[b.set].sub).map(b => b.vals[i - (b.offset || 0)]).filter(v => v != null); },
+      magnetValues(t, key) { const i = bars.findIndex(b => b.time === t); if (i < 0) return []; return built.filter(b => (key && key !== "price" ? sets[b.set].id === key : !paneOf[b.set])).map(b => b.vals[i - (b.offset || 0)]).filter(v => v != null); },
+      // the panes under the price, for the drawing tools: the set's id, its pane, one of its series (for the prices there)
+      panesInfo: () => Object.keys(paneOf).map(si => { const b = built.find(x => x.set === Number(si)); return b ? { key: sets[si].id, index: paneOf[si], series: b.series, label: sets[si].name } : null; }).filter(Boolean),
       count: () => sets.length,
       removeAll() { sets = []; save(); build(); },
       getState: () => clone(sets),
-      setState(s) { sets = clone(s || []); save(); build(); },
+      setState(s) { sets = clone(s || []).map(withId); save(); build(); },
       organizeHtml: () => `<div class="sub" style="font-size:11px;color:var(--muted);margin:10px 0 4px">Indicators</div>` + (sets.map((s, i) => `<div class="row"><span>${esc(s.name)} <span style="color:var(--muted)">${s.sub ? "lower pane" : "price chart"}</span></span><button type="button" data-ind-del="${i}" title="Remove">${svg("trash")}</button></div>`).join("") || `<div class="row"><span style="color:var(--muted)">No indicators</span></div>`),
       removeAt(i) { sets.splice(i, 1); save(); build(); },
       paintLegend,

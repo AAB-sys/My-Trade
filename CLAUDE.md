@@ -599,6 +599,11 @@ branch from `main`.
   modes, magnet, lock, hide, stay in drawing mode, undo and the floating settings bar; `static/aaa2ind.js` the indicator sets (layers
   of the catalogue's measures with Chartink's numbers, their look, colour rules, thresholds, bands; RSI and MACD on an empty chart).
   `CHARTINK_TOOLS.md` is the description it is written from (no Chartink code or pictures in it), with what was not built and why.
+  The same day ("Multi-chart layouts, the zoom preview, and drawing on an indicator's pane. add these three"): the page is a layout of
+  charts (`Cell` in aaa2.html, 63 layouts of 1 to 16 charts, resizable columns, Sync in layout: Symbol, Timeframe, Mouse crosshair, Zoom),
+  each chart with its own index, time frame, indicators (`aaaV2Indicators`, `aaaV2Indicators:<k>`) and toolbar, one `/ws?live=` per index
+  shown; a zoom preview column on one wide chart; and a drawing may sit on an indicator's pane (`pane`: that set's id; aaa2draw keeps a
+  drawing layer per pane, `syncPanes` after each build of the indicators).
   Where Chartink draws a tool more simply than its name (Long/Short Position with no stop or target, pattern tools with no letters),
   AAA_V2 does the same: the owner asked for the same chart. It has NO rule and gives no call; no other page reads or writes it.
 - The server's own Dhan token (19 November, the owner: "what about TOTP option on Dhan ?", "yes, build it"): with `DHAN_PIN` and
