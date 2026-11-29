@@ -1621,7 +1621,11 @@
   function keepAlive() {
     if (parked) return;
     const ws = liveWs = new WebSocket(wsUrl());
-    ws.onmessage = (event) => { const data = JSON.parse(event.data); if (newDeploy(data.commit)) return; if (data.page) PAGE = data.page; if (data.tick) { lastTickAt = Date.now(); kickWait = KICK_FIRST; applyTick(data.tick); } };
+    wsOpenedAt = lastKick = Date.now(); ws.onopen = () => { wsOpenedAt = Date.now(); };  // a new connection gets the watch's full wait before it is judged
+    // The one price the server sends on connecting is drawn, but it is not the stream: it does not count as a live price
+    // (29 November, as the index page does). Before, it did, so with a quiet feed the page reconnected and fetched everything
+    // again every 5 seconds without end.
+    ws.onmessage = (event) => { const data = JSON.parse(event.data); if (newDeploy(data.commit)) return; if (data.page) PAGE = data.page; if (data.tick) { if (Date.now() - wsOpenedAt > FIRST_PRICE_MS) { lastTickAt = Date.now(); kickWait = KICK_FIRST; } applyTick(data.tick); } };
     ws.onclose = () => { if (parked || ws !== liveWs) return; beat(); setTimeout(keepAlive, 3000); };
     ws.onerror = () => ws.close();
   }
@@ -1641,22 +1645,28 @@
   // the old connection is dropped without waiting and a new one opened at once, and everything is fetched again at once. The
   // same when the phone comes back online, and whenever the price is silent for 10 seconds in market hours while the page is
   // in front (then 20, 40, 60 seconds: the server or Dhan may be the quiet one).
-  const KICK_FIRST = 5000;
-  let lastTickAt = 0, lastKick = 0, kickWait = KICK_FIRST;
+  // 29 November, the owner: "sometimes live feed stops for 5 seconds and then it reloads, it happen on AAA_V1 page, volume
+  // profile page most frequently". The 5-second watch now only opens a fresh connection: it fetches everything again only
+  // when the price has been silent for FULL_AFTER (the page's own timers keep asking the server meanwhile, as before).
+  // Coming back to the page and coming back online fetch everything at once, as before.
+  const KICK_FIRST = 5000, FULL_AFTER = 20000, FIRST_PRICE_MS = 1500;
+  let lastTickAt = 0, lastKick = 0, kickWait = KICK_FIRST, wsOpenedAt = 0, lastFull = Date.now();
   const tickHours = () => { const s = Date.now() / 1000 + IST, day = new Date(s * 1000).getUTCDay(), sec = ((s % 86400) + 86400) % 86400; return day >= 1 && day <= 5 && sec >= 9 * 3600 && sec < 15 * 3600 + 45 * 60; };  // as the server: 09:00 to 15:45 IST, Monday to Friday
-  function reconnectNow() {
+  function reconnectNow(full = true) {
     if (parked) return;
     lastKick = Date.now();
     const old = liveWs;
     keepAlive();  // liveWs is the new connection from here: the old one's close no longer reconnects
     if (old) { old.onmessage = null; if (old.readyState <= WebSocket.OPEN) old.close(); }
+    if (!full) return;
+    lastFull = Date.now();
     load(); loadSignal(); loadPanel(); loadOi();
   }
   setInterval(() => {
     if (parked || document.hidden || !tickHours()) return;
     if (Date.now() - Math.max(lastTickAt, lastKick) < kickWait) return;
     kickWait = Math.min(kickWait * 2, 60000);
-    reconnectNow();
+    reconnectNow(Date.now() - Math.max(lastTickAt, lastFull) >= FULL_AFTER);
   }, 2000);
   // 19 November, the owner again, on the phone and the computer: "it is still taking time to reload while switching from one
   // page to my trade page ... about 10 seconds". As the page wakes, the browser hands it the prices that were waiting, so the
