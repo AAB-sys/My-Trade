@@ -687,7 +687,7 @@ of its calls in the week of 23 November; on 23 November it was sold at the 11:00
 
 | | Days | Calls | Won | Points | First half | Second half | Buy CE | Buy PE | With the page's exits |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| NIFTY 50 | 504 | 375 | 153 | +1,045 | +135 | +910 | +596 | +450 | +525 |
+| NIFTY 50 | 505 | 375 | 153 | +1,045 | +135 | +910 | +596 | +450 | +525 |
 | NIFTY BANK | 63 | 40 | 18 | +3,809 | +117 | +3,692 | +2,642 | +1,167 | +1,301 |
 | SENSEX | 60 | 43 | 24 | +4,978 | +1,327 | +3,651 | +2,710 | +2,268 | +2,112 |
 
