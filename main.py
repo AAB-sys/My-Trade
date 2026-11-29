@@ -742,11 +742,10 @@ async def stream_forever() -> None:
 TOKEN_CHECK_SECONDS = float(os.environ.get("DHAN_TOKEN_CHECK_SECONDS", "1800"))
 
 # ---------------------------------------------------------------- the server watches the calls itself (owner, 7 October: "option 2")
-# The rule used to run only in the page: a call that entered while no page was open got no premium, and one that entered
-# during a restart got a late one. Now the server runs the same rule (rule.py, the page's engine in Python, proven the
-# same by check_rule.py) on the same candles, for the setting the owner uses live, every few seconds in market hours:
-# a call that enters is recorded at once (its option, its premium paid), a call that ends is marked, and the day's
-# calls are recorded for the CSV. The page does all this too; whichever is first wins, the other finds the record.
+# The server runs the page's rule (rule.py, the page's engine in Python, proven the same by lab/check_paper_signals.py) on the
+# same candles, for the setting the owner uses live, every few seconds in market hours, and writes the day's calls into the
+# calls CSV, page or no page. Since 30 November a call is its signal and its entry only (the owner: "remove from everywhere"):
+# until then the watcher also recorded each call's option and premium and followed it to its exit.
 WATCH_INTERVAL = os.environ.get("WATCH_INTERVAL", "5m")                  # the time frame the owner trades on
 # the levels modes watched, each by itself: "today" (today so far), "prev" (previous day) and, since 15 October, "close" (the
 # previous close's lines, the owner's own: "should the server also write down the calls from your new lines ... Yes"). Until 9
@@ -766,272 +765,60 @@ def feed_wanted() -> list:
     if WATCH_ON:
         names |= set(dhan.QUOTE_IDS)
     return sorted(names)
-watch_state = {"at": None, "calls": 0, "open": 0, "without_id": 0, "premiums": None, "problem": None}
-watch_retry: dict = {}  # call key -> when to try registering its option again, after Dhan refused (no flood of requests or log lines)
+watch_state = {"at": None, "calls": 0, "problem": None}
 
 
 def watch_index(name: str) -> dict:
     """One look at one index: the day's candles as the page has them (Dhan's, with the one forming now from the ticks),
     fetched once, then each levels mode watched (watch_levels). A problem with one mode (the previous day's figures not
-    readable) leaves the other watched. Returns counts, and the problem, if any."""
+    readable) leaves the other watched. Returns the count of calls, and the problem, if any."""
     key, seconds = WATCH_INTERVAL, INTERVALS[WATCH_INTERVAL]["bar_seconds"]
     today = dhan.today_ist()
     all_candles = dhan.intraday(name, seconds // 60)
     todays = [b for b in all_candles if datetime.fromtimestamp(b["time"], dhan.IST).date() == today]
     bars = with_live_candles(todays, name, key)
-    atr_seed = rule.atr_seed_of([b for b in all_candles if datetime.fromtimestamp(b["time"], dhan.IST).date() < today], rule.GATE["atrPeriod"])  # the Call Gate's ATR carried in from the days before (22 October night)
-    out = {"calls": 0, "open": 0, "problem": None}
+    out = {"calls": 0, "problem": None}
     if not bars:
         return out
     for levels_mode in WATCH_LEVELS:
         try:
-            got = watch_levels(name, levels_mode, bars, all_candles, today, atr_seed)
+            out["calls"] += watch_levels(name, levels_mode, bars, all_candles, today)
         except Exception as exc:
             out["problem"] = out["problem"] or f"{name} {levels_mode}: {type(exc).__name__}: {str(exc)[:120]}"
             log.warning("watch: %s %s: %s", name, levels_mode, exc)
-            continue
-        out["calls"] += got["calls"]
-        out["open"] += got["open"]
     return out
 
 
-def watch_levels(name: str, levels_mode: str, bars: list, all_candles: list, today, atr_seed=None) -> dict:
+def watch_levels(name: str, levels_mode: str, bars: list, all_candles: list, today) -> int:
     """The rule on one levels mode: the levels (previous day's; the previous close's, drawn again only after a close beyond
     the outermost line, 15 October; or today so far, each candle against the day's range up to it, as the page judges it since
-    8 October), the rule, then the records and the day's calls brought up to date."""
+    8 October), the signals that fired (rule.paper_trades), and the day's calls file brought up to date. Since 30 November a
+    call is its signal and its entry, nothing more (the owner: "remove from everywhere"): no option is recorded, no premium
+    read, no exit, Call Gate, Loss Cutter, Profit Lock or Builder judged. Returns how many calls the day has in this mode."""
     key, seconds = WATCH_INTERVAL, INTERVALS[WATCH_INTERVAL]["bar_seconds"]
-    today_so_far = levels_mode not in ("prev", "close")  # each candle against the seven lines as they stood when it began, as the page and the Study page judge it (8 October)
+    today_so_far = levels_mode not in ("prev", "close")
     if levels_mode in ("prev", "close"):
         previous = dhan.previous_day(name, all_candles)
         if not previous:
-            return {"calls": 0, "open": 0}
+            return 0
         if levels_mode == "prev":
             levels = rule.levels_of(rule.move_of_day(previous))
             levels_at = lambda i: levels
         else:
             levels_at = rule.close_levels_at(bars, previous["close"])  # the page's lines on "Previous close", candle by candle (Rules.closeLevelsAt)
             if levels_at is None:
-                return {"calls": 0, "open": 0}
+                return 0
     else:
         previous = None
         levels_at = rule.today_levels_at(bars)
-    now = time.time()
-    targets_at = rule.today_lines_at(bars) if today_so_far else None  # a call's target on the chart's lines (8 October evening)
-    given = {}  # the calls given live in this setting (their options recorded): each stays, whatever Dhan's final candle says (9 October)
-    for r in sorted(dhan.records_for(name), key=lambda r: r["paid_at"]):
-        parts = r["key"].split("|")
-        if len(parts) == 5 and parts[0] == name and parts[1] == key and parts[4] == levels_mode and parts[2].isdigit():
-            given.setdefault(int(parts[2]), parts[3])
-    minutes = with_live_candles([b for b in dhan.intraday(name, 1) if datetime.fromtimestamp(b["time"], dhan.IST).date() == today], name, "1m")  # today's one-minute candles, the one forming now from the ticks: the owner's early exit (19 October)
-    trades = rule.paper_trades(bars, levels_at, now, seconds, False, WATCH_SIGNAL, None, targets_at, True, rule.TRAIL, given,  # the owner's exit rule for breaks (8 October night), with Rule 2 (9 October)
+    trades = rule.paper_trades(bars, levels_at, time.time(), seconds, False, WATCH_SIGNAL,
                                key == "5m" and today_so_far and rule.NEW_HIGH_LOW.get(name, False),  # idea 24, a call past the day's high or low: NIFTY 50, today so far (13 October)
-                               previous["close"] if previous else None,  # the first candle judged from the previous close; ideas 13, 8 and 5 removed (18 October)
-                               minutes, rule.GATE, atr_seed,  # the Call Gate (version 2, 23 October), with the ATR carried in from the days before
-                               loss_cutter=rule.LC if name in rule.LC["indices"] else None,  # the Loss Cutter (24 October), NIFTY 50 only
-                               profit_lock=rule.LOCK if name in rule.LOCK["indices"] else None,  # the Profit Lock (24 October), NIFTY 50 only, shadow mode
-                               builder=rule.BUILDER if name in rule.BUILDER["indices"] else None)  # the rule builder (30 October), NIFTY 50 only, a mark
-    trades, result = trades["trades"], trades
-    gate_daily_line(name, levels_mode, result, bars, today)
-    rows = []
-    for t in trades:
-        call_key = rule.call_key(name, key, t, levels_mode)
-        if t.get("paper"):  # the Call Gate held the order (mode LIVE): the call is followed on paper, no option is registered
-            rows.append(paper_row(t))
-            continue
-        read = rule.read_of(t, bars, seconds, now)  # the candle verdict, for the day's calls CSV (the research engine's), as the page gives it
-        carry = rule.carry_of(t, bars, seconds, now)  # and the carry read (idea P5's question), the same way
-        rec = dhan.record_of(call_key)
-        if rec and t.get("entryTime") is not None and dhan.paid_late(rec, t["entryTime"]) and time.monotonic() >= watch_retry.get(call_key, 0):
-            try:  # made late before 13 October's change: its prices again from the option's one-minute candles (dhan.reprice_late)
-                sale = {"how": t["how"], "at": sale_minute(name, t, seconds)} if t.get("exit") is not None else None
-                rec = dhan.reprice_late(name, call_key, t["entryTime"], sale) or rec
-                watch_retry.pop(call_key, None)
-            except Exception as exc:
-                watch_retry[call_key] = time.monotonic() + 300  # no candles for it, or Dhan refused: again in five minutes
-                log.warning("watch: %s %s: %s", name, call_key, exc)
-        if t["how"] == "open" and rec is None and time.monotonic() >= watch_retry.get(call_key, 0):  # entered, and no record yet: the option and its premium, now
-            try:  # (entered a while ago: the premium of its entry minute, dhan.late_prices)
-                rec = dhan.register_call(name, call_key, t["side"], t["entry"], t.get("entryTime"))
-                watch_retry.pop(call_key, None)
-            except Exception as exc:
-                watch_retry[call_key] = time.monotonic() + 30  # Dhan refused (its limit, the chain down): again in half a minute
-                log.warning("watch: %s %s: %s", name, call_key, exc)
-        elif t.get("exit") is not None and t.get("entry") is not None and rec is None and time.monotonic() >= watch_retry.get(call_key, 0):
-            try:  # bought and sold while the server could not see it (13 October): its prices from the option's one-minute candles
-                rec = dhan.register_call(name, call_key, t["side"], t["entry"], t["entryTime"], {"how": t["how"], "at": sale_minute(name, t, seconds)})
-                watch_retry.pop(call_key, None)
-            except Exception as exc:
-                watch_retry[call_key] = time.monotonic() + 120  # no candles yet, or Dhan refused: again in two minutes
-                log.warning("watch: %s %s: %s", name, call_key, exc)
-        elif t.get("exit") is not None and rec and not rec["ended"]:
-            rec = dhan.end_call(call_key, t["how"]) or rec
-        elif t["how"] == "open" and rec and rec["ended"] and rec["ended"].get("how") not in ("day end", "sold"):
-            rec = dhan.reopen_call(call_key) or rec  # still open by the rule: its premium is followed again (8 October)
-        moments = lock_moments(t, seconds)
-        if rec and moments and time.monotonic() >= watch_retry.get(call_key + " lock", 0):
-            try:  # the option's premium at the Profit Lock's moments (shadow mode: what it would have sold at)
-                rec = dhan.note_lock(name, call_key, moments) or rec
-            except Exception as exc:
-                watch_retry[call_key + " lock"] = time.monotonic() + 120  # Dhan refused the option's minutes: again in two minutes
-                log.warning("watch: %s %s lock: %s", name, call_key, exc)
-        lock_log(name, levels_mode, call_key, t, rec, seconds)
-        if rec and (rec.get("ended") or {}).get("how") == "sold" and t.get("entry") is not None:
-            t = sold_trade(t, rec, bars, seconds)  # sold at the Sell mark: the call ends there, whatever the index rule says (9 October)
-        rows.append({"signal_time": t["signalTime"], "level": t["level"], "ratio": t["ratio"], "kind": t["kind"], "side": t["side"],
-                     "entry_time": t.get("entryTime"), "entry": t.get("entry"), "target": t["target"], "exit_time": t.get("exitTime"), "exit": t.get("exit"),
-                     "points": t.get("points"), "how": t["how"],
-                     "candles_say": read["word"] if read else "", "exit_said_at": read["exitAt"] if read else None, "candles_why": read["why"] if read else "",
-                     "carry_deep": ("yes" if carry["deep"] else "no") if carry else "", "beyond_level": carry["beyond"] if carry else None,
-                     "beyond_reached": ("yes" if carry["reached"] else "no") if carry else "",
-                     "contract": f"{round(rec['strike'])} {rec['side']} {rec['expiry']}" if rec else "", "premium_paid": rec["premium_paid"] if rec else None,
-                     "premium_now": rec["premium_now"] if rec else None, "sell_below": rec["sell_below"] if rec else None,
-                     "sold_at": rec["sold"]["premium"] if rec and rec["sold"] else None,
-                     "exit_at": t.get("exitAt"), "parallel": bool(t.get("parallel")), "reason": "",  # the page's Reason column is the page's wording; the watcher's rows carry the candle verdict instead
-                     "gate": t.get("gate") or "", "gate_reason": t.get("gateWhy") or "", "gate_check": t.get("gateCheck") or "", "gate_advice": t.get("gateAdvice") or "", "paper": False,
-                     **lc_fields(t, rec), **lock_fields(t, rec), **builder_fields(t)})  # the Call Gate's verdict on the signal, the check that decided, the parallel advice (version 2); the Loss Cutter; the Profit Lock
+                               previous["close"] if previous else None)["trades"]  # the first candle judged from the previous close (18 October)
+    rows = [{"signal_time": t["signalTime"], "level": t["level"], "ratio": t["ratio"], "kind": t["kind"], "side": t["side"],
+             "entry_time": t["entryTime"], "entry": t["entry"]} for t in trades]
     if rows:
         record.record_calls(name, key, levels_mode, WATCH_SIGNAL, today.isoformat(), rows)  # the day's calls CSV (the daily save, back on 21 October)
-    return {"calls": len(rows), "open": sum(1 for r in rows if r["how"] == "open")}
-
-
-def sale_minute(name: str, t: dict, seconds: int) -> int:
-    """The minute a call nobody saw was sold in, for its option's price then: a target or a retouch is reached tick by tick,
-    so the first one-minute candle of the selling candle that reached that price (13 October: the 9:20 Buy CE's target,
-    22,477.78, in the 9:25 candle, was reached at 9:29); any other sale is at the candle's close, so its last minute."""
-    start, end = t["exitTime"], t["exitTime"] + seconds
-    if t["how"] == "early" and t.get("exitAt"):  # the owner's early exit (19 October): at the end of a minute, so the minute before exitAt
-        return t["exitAt"] - 60
-    if t["how"] in ("target", "retouch"):
-        up = (t["how"] == "target") == (t["side"] == "CE")  # a Buy CE's target is above, its retouch below; a Buy PE's the other way
-        for b in dhan.intraday(name, 1):
-            if start <= b["time"] < end and (b["high"] >= t["exit"] if up else b["low"] <= t["exit"]):
-                return b["time"]
-    return min(end, int(time.time()) // 60 * 60 + 60) - 60  # the candle forming now: the minute now
-
-
-def paper_row(t: dict) -> dict:
-    """The day's calls CSV row of a call the Call Gate held in mode LIVE and followed on paper: its index points, no option."""
-    return {"signal_time": t["signalTime"], "level": t["level"], "ratio": t["ratio"], "kind": t["kind"], "side": t["side"],
-            "entry_time": t.get("entryTime"), "entry": t.get("entry"), "target": t["target"], "exit_time": t.get("exitTime"), "exit": t.get("exit"),
-            "points": t.get("points"), "how": t["how"], "candles_say": "", "exit_said_at": None, "candles_why": "", "carry_deep": "", "beyond_level": None, "beyond_reached": "",
-            "contract": "", "premium_paid": None, "premium_now": None, "sell_below": None, "sold_at": None, "exit_at": t.get("exitAt"), "parallel": bool(t.get("parallel")),
-            "reason": "", "gate": t.get("gate") or "", "gate_reason": t.get("gateWhy") or "", "gate_check": t.get("gateCheck") or "", "gate_advice": t.get("gateAdvice") or "", "paper": True,
-            **lc_fields(t, None), **lock_fields(t, None), **builder_fields(t)}
-
-
-def builder_fields(t: dict) -> dict:
-    """The rule builder's mark (30 October): KEEP (which rules) or SKIP on every call that fired."""
-    return {"builder": t.get("builder") or "", "builder_rules": t.get("builderWhy") or ""}
-
-
-def lc_fields(t: dict, rec: dict | None) -> dict:
-    """The Loss Cutter's fields of a call for the day's calls CSV (24 October): its verdict, why, the check that decided, its advice,
-    the calls open the same way when the order was placed; and from the option's record the premium path (the lowest premium,
-    when, and the 15% premium stop, log only)."""
-    if not t.get("lc"):  # an index the Loss Cutter does not run on (NIFTY 50 only, the owner, 24 October): the columns stay empty
-        return {"lc": "", "lc_reason": "", "lc_check": "", "lc_advice": "", "lc_open_same": None, "premium_low": None, "premium_low_at": None, "stop15_at": None, "stop15_premium": None}
-    stop = (rec or {}).get("stop15") or {}
-    return {"lc": t.get("lc") or "", "lc_reason": t.get("lcWhy") or "", "lc_check": t.get("lcCheck") or "", "lc_advice": t.get("lcAdvice") or "",
-            "lc_open_same": t.get("lcOpenSame"), "premium_low": (rec or {}).get("premium_low"), "premium_low_at": (rec or {}).get("premium_low_at"),
-            "stop15_at": stop.get("at"), "stop15_premium": stop.get("premium")}
-
-
-def lock_moments(t: dict, seconds: int) -> dict:
-    """The Profit Lock's moments of a call (24 October): {setting: the close of the candle it said exit on}, the main setting's and
-    the compared ones' (shadow), for the option's premium then (dhan.note_lock)."""
-    out = {}
-    if (t.get("lock") or {}).get("at") is not None:
-        out[rule.LOCK["name"]] = t["lock"]["at"] + seconds
-    for n, a in (t.get("lockAlso") or {}).items():
-        if a:
-            out[n] = a["at"] + seconds
-    return out
-
-
-def lock_fields(t: dict, rec: dict | None) -> dict:
-    """The Profit Lock's fields of a call for the day's calls CSV (24 October): the candle it said exit on, the index points then, the best
-    profit and the floor, and from the option's record the premium at that moment (and where it came from); the compared settings the
-    same way (lock_also). Empty where the lock does not run (NIFTY 50 only) or was never asked (the call ended on its firing candle)."""
-    lk, mine = t.get("lock"), (rec or {}).get("lock") or {}
-    if not lk:
-        return {"lock": "", "lock_at": None, "lock_points": None, "lock_peak": None, "lock_floor": None, "lock_premium": None, "lock_from": "", "lock_also": {}}
-    main = mine.get(rule.LOCK["name"]) or {}
-    also = {n: {"at": a["at"], "points": a["points"], "premium": (mine.get(n) or {}).get("premium")} for n, a in (t.get("lockAlso") or {}).items() if a}
-    return {"lock": f"{rule.LOCK['name']} {rule.LOCK['mode']}", "lock_at": lk.get("at"), "lock_points": lk.get("points"), "lock_peak": lk.get("peak"), "lock_floor": lk.get("floor"),
-            "lock_premium": main.get("premium"), "lock_from": main.get("from") or "", "lock_also": also}
-
-
-lock_logged: set = set()  # (call key, "armed" or "exit") whose Profit Lock line is in the log
-
-
-def lock_log(name: str, levels_mode: str, call_key: str, t: dict, rec: dict | None, seconds: int) -> None:
-    """The Profit Lock's log lines of the document's section 7, once per call: ARMED when the best profit first reaches the arming
-    points, then SHADOW (would exit; the real exit follows) or EXIT (mode LIVE) with the premium at that moment once it is known."""
-    lk = t.get("lock")
-    if not lk:
-        return
-    call = f"{rule._ist_hm(t['signalTime'])} {t['side']}"
-    if lk.get("floor") is not None and (call_key, "armed") not in lock_logged:
-        lock_logged.add((call_key, "armed"))
-        log.info("%s %s: PROFIT LOCK ARMED  call=%s peak=%+.1f floor=%+.1f", name, levels_mode, call, lk["peak"], lk["floor"])
-    if lk.get("at") is None or (call_key, "exit") in lock_logged:
-        return
-    noted = ((rec or {}).get("lock") or {}).get(rule.LOCK["name"])
-    if rec and not noted and time.time() < lk["at"] + seconds + 600:
-        return  # the premium at that moment is still to come (dhan.note_lock): the line waits for it, ten minutes at most
-    lock_logged.add((call_key, "exit"))
-    prem = "the Sell mark sold it before" if noted and noted["from"] == "sold" else f"{noted['premium']:.2f} ({noted['from']})" if noted and noted.get("premium") is not None else "not known"
-    word = "EXIT  " if rule.LOCK["mode"] == "LIVE" else "SHADOW"
-    log.info("%s %s: PROFIT LOCK %s call=%s %s candle=%s profit=%+.1f peak=%+.1f floor=%+.1f sell_premium=%s (index close %.2f)%s", name, levels_mode, word, call,
-             "closed" if word.startswith("EXIT") else "would_exit", rule._ist_hm(lk["at"]), lk["points"], lk["peak"], lk["floor"], prem, lk["price"],
-             "" if word.startswith("EXIT") else " (shadow mode: no order sent; the real exit follows)")
-
-
-gate_daily_logged: set = set()  # (index, levels mode, date) whose daily summary line is in the log
-
-
-def gate_daily_line(name: str, levels_mode: str, result: dict, bars: list, today) -> None:
-    """The Call Gate's daily summary line (the brief, section 6), once per index and levels mode after the day's last candle has closed."""
-    key = (name, levels_mode, today.isoformat())
-    if key in gate_daily_logged or not bars or not result.get("trades"):
-        return
-    last = bars[-1]
-    if time.time() < last["time"] + INTERVALS[WATCH_INTERVAL]["bar_seconds"] or datetime.fromtimestamp(last["time"], dhan.IST).hour * 60 + datetime.fromtimestamp(last["time"], dhan.IST).minute < 15 * 60 + 25:
-        return  # the day's last candle (15:25) has not closed yet
-    gate_daily_logged.add(key)
-    log.info("%s %s: %s", name, levels_mode, rule.gate_summary(result, today.isoformat()))
-    if name in rule.LC["indices"]:
-        log.info("%s %s: %s", name, levels_mode, rule.lc_summary(result, today.isoformat()))  # the Loss Cutter's daily line (24 October), the documents' scoreboard for the day
-    if name in rule.LOCK["indices"]:
-        log.info("%s %s: %s", name, levels_mode, rule.lock_summary(result, today.isoformat(), rule.LOCK))  # the Profit Lock's daily line (24 October), the shadow report's day
-
-
-def sold_trade(t: dict, rec: dict, bars: list, seconds: int) -> dict:
-    """The call as sold at its Sell mark (the owner, 9 October): it ends at the moment of the mark, at the index price of
-    the candle it fell in (its close; the price now for the candle forming), so the day's calls CSV says "sold"."""
-    at = datetime.fromisoformat(rec["sold"]["at"]).timestamp()
-    bar = next((b for b in reversed(bars) if b["time"] <= at), None)
-    out = dict(t)
-    if bar is not None:
-        exit_ = bar["close"]
-        out.update(exit=exit_, exitTime=int(at), how="sold",
-                   points=round(exit_ - t["entry"] if t["side"] == "CE" else t["entry"] - exit_, 2))
-    return out
-
-
-def watch_premiums(name: str) -> dict:
-    """The premium now and the Sell mark of the index's open records, page or no page: the contracts' security ids
-    from Dhan's instrument list (then they ride the stream and the poll), and the option chain for a record the feed
-    has not read in the last few seconds. Until 7 October only an open page asked for this, so an index nobody had
-    open kept every premium at the value paid and no Sell mark could come (NIFTY BANK, that afternoon). Returns what
-    /health says: how many open calls have no contract on the feed yet, and why a premium could not be read, if so."""
-    try:
-        problem = dhan.refresh_records(name)
-    except Exception as exc:  # a premium problem never stops the watching of the calls
-        problem = f"{type(exc).__name__}: {str(exc)[:120]}"
-        log.warning("watch premiums: %s: %s", name, exc)
-    without_id = sum(1 for r in dhan.records_for(name) if not r["ended"] and not r.get("security_id"))
-    return {"without_id": without_id, "premiums": problem}
+    return len(rows)
 
 
 def measured(what: str, work, *args):
@@ -1041,7 +828,7 @@ def measured(what: str, work, *args):
 
 
 async def calls_forever() -> None:
-    """The watcher's loop: every WATCH_SECONDS in market hours, each index on Dhan: the calls, then their premiums."""
+    """The watcher's loop: every WATCH_SECONDS in market hours, each index on Dhan: the day's signals, for the calls file."""
     if not WATCH_ON:
         watch_state["problem"] = f"the watcher's setting is not one the page has: {WATCH_SETTING}"
         log.warning("watch: %s", watch_state["problem"])
@@ -1049,17 +836,12 @@ async def calls_forever() -> None:
     while True:
         try:
             if DHAN_ON and in_tick_hours():
-                calls = open_now = without_id = 0
-                premiums = problem = None
+                calls, problem = 0, None
                 for name in dhan.OPTION_INDICES:
                     got = await asyncio.to_thread(measured, f"call tracker {name}", watch_index, name)
                     calls += got["calls"]
-                    open_now += got["open"]
                     problem = problem or got.get("problem")  # one levels mode that could not be watched just now, if so
-                    more = await asyncio.to_thread(measured, f"premiums {name}", watch_premiums, name)  # after the calls: a call entering is recorded first, the premiums now next
-                    without_id += more["without_id"]  # open calls whose contract is not on the feed yet (the instrument list still loading, or one it does not know)
-                    premiums = premiums or more["premiums"]  # why a premium could not be read just now, if so
-                watch_state.update(at=now_ist(), calls=calls, open=open_now, without_id=without_id, premiums=premiums, problem=problem)
+                watch_state.update(at=now_ist(), calls=calls, problem=problem)
         except Exception as exc:
             watch_state["problem"] = f"{type(exc).__name__}: {str(exc)[:160]}"
             log.warning("watch: %s", exc)
@@ -1628,29 +1410,6 @@ async def index_detail(
     return payload
 
 
-# ---------------------------------------------------------------- the option behind each paper call (Dhan)
-# The page runs the owner's rule and tells the server when a call enters and when it ends; the server
-# records the contract and the premium paid, reads the premium now, and keeps the Sell mark (LOGIC.md).
-
-@app.get("/options/{name}")
-async def options_state(name: str):
-    key = known_index(name)
-    if not (DHAN_ON and key in dhan.OPTION_INDICES):
-        return {"active": False, "status": store["dhan"]["status"], "records": []}
-    try:
-        problem = await asyncio.to_thread(dhan.refresh_records, key)
-        expiry = await asyncio.to_thread(dhan.nearest_expiry, key)
-    except Exception as exc:
-        dhan_status(False, dhan_reason(exc))
-        return {"active": False, "status": store["dhan"]["status"], "records": dhan.records_for(key)}
-    # a premium that could not be read is said so, with the last values read left on the page, rather than
-    # shown as if live (the owner saw "Now" stand still on 6 October and could not tell why)
-    status = (f"Dhan: the option premiums could not be refreshed just now: {problem}. The last values read are shown."
-              if problem else "Dhan: option premiums live from your account")
-    return {"active": not problem, "status": status, "expiry": expiry, "lot": dhan.lot_size(key),  # the market lot: the page's profit or loss in rupees (19 October)
-            "sell_share": dhan.SELL_SHARE, "records": dhan.records_for(key)}
-
-
 # The (E) mark (19 November 2026, the owner: "for the expiry of any index, please mark as (E) in front of every index"): which of
 # the indices has its options expiring today, from Dhan's own list of each index's expiry dates (the list the Panel's expiry flag
 # reads; asked at most once in six hours an index). An index whose list held today once keeps the mark for the rest of that day,
@@ -1693,63 +1452,10 @@ async def options_chain(name: str, expiry: str | None = None):
         raise HTTPException(status_code=502, detail=store["dhan"]["status"])
 
 
-@app.post("/options/{name}/calls")
-async def options_register(name: str, request: Request):
-    key = known_index(name)
-    if not (DHAN_ON and key in dhan.OPTION_INDICES):
-        raise HTTPException(status_code=409, detail=store["dhan"]["status"])
-    body = await request.json()
-    call_key, side = str(body.get("key", ""))[:160], str(body.get("side", "")).upper()
-    try:
-        level = float(body.get("index_at_entry"))
-    except (TypeError, ValueError):
-        raise HTTPException(status_code=400, detail="index_at_entry must be a number")
-    if not call_key or side not in ("CE", "PE"):
-        raise HTTPException(status_code=400, detail="key and side (CE or PE) are required")
-    parts, entry_time = call_key.split("|"), None
-    if len(parts) == 5 and parts[1] in INTERVALS and parts[1] not in LONG_INTERVALS and parts[2].isdigit():
-        entry_time = int(parts[2]) + INTERVALS[parts[1]]["bar_seconds"]  # the open of the candle after the signal candle: a page seeing the call late gets its entry minute's premium
-    try:
-        return await asyncio.to_thread(dhan.register_call, key, call_key, side, level, entry_time)
-    except Exception as exc:
-        dhan_status(False, dhan_reason(exc))
-        raise HTTPException(status_code=502, detail=store["dhan"]["status"])
-
-
-@app.post("/options/{name}/calls/ended")
-async def options_ended(name: str, request: Request):
-    known_index(name)
-    body = await request.json()
-    record = dhan.end_call(str(body.get("key", ""))[:160], str(body.get("how", ""))[:40])
-    if record is None:
-        raise HTTPException(status_code=404, detail="no such call recorded")
-    return record
-
-
 # ---------------------------------------------------------------- the record of each session (record.py)
 # The Study page went on 15 October (the owner: "remove this study tab and everything under it") and the day's save with it.
 # On 21 October the owner asked for the save back ("bring back the daily save, without study page"): the candles and the
-# calls CSV on the data branch at 15:40, the options records backup, and the page's report of its calls below. No page over them.
-
-LEVEL_MODES, SIGNAL_MODES = ("off", "prev", "close", "today", "shown"), ("off", "held", "crossed", "both")  # close: the previous close's lines (15 October)
-
-
-@app.post("/calls/{name}")
-async def calls_record(name: str, request: Request):
-    """The index page tells the server the calls it shows for today's session (every call, as drawn), so the day's
-    record carries each and every call that was suggested (record.record_calls, the owner's ask of 7 October)."""
-    key = known_index(name)
-    body = await request.json()
-    interval, levels, signal = str(body.get("interval", "")), str(body.get("levels", "")), str(body.get("signal", ""))
-    try:
-        session = datetime.strptime(str(body.get("session", "")), "%Y-%m-%d").date().isoformat()
-    except ValueError:
-        raise HTTPException(status_code=400, detail="session must be YYYY-MM-DD")
-    calls = body.get("calls")
-    if interval not in INTERVALS or levels not in LEVEL_MODES or signal not in SIGNAL_MODES or not isinstance(calls, list) or len(calls) > 500:
-        raise HTTPException(status_code=400, detail="interval, levels, signal and a list of at most 500 calls are required")
-    return {"new": record.record_calls(key, interval, levels, signal, session, calls), "recorded": len(calls)}
-
+# calls CSV on the data branch at 15:40. No page over them. The page's own report of its calls (POST /calls) went on 30 November.
 
 @app.get("/indices/{name}")
 def get_index(name: str):

@@ -137,9 +137,9 @@ Only data is read; nothing here can place an order. `DHAN_POLL_SECONDS` (default
 15) is how often the index page refreshes its candles and calls on Dhan;
 `WATCH_INTERVAL`, `WATCH_LEVELS`, `WATCH_SIGNAL` (defaults `5m`, `today,prev,close`, `both`:
 the levels modes each by itself, previous day since 9 October, previous close since 15 October) are the settings the server watches the calls in by itself, every `WATCH_SECONDS`
-(5) in market hours, so a call entering with no page open is still recorded
-(`rule.py` is the page's rule in Python; `python3 check_rule.py` proves the two
-give the same calls); with the watcher on, the live feed runs all session whether
+(5) in market hours, so a call entering with no page open is still written to the day's calls file
+(`rule.py` is the page's rule in Python; `node lab/check_paper_signals.js` and `python3 lab/check_paper_signals.py` prove the two
+give the same calls; since 30 November a call is its signal and its entry only); with the watcher on, the live feed runs all session whether
 or not a page is open, and the server keeps the premium now and the Sell mark of
 both indices' open calls current itself (`/health`'s `watch` says `without_id`,
 open calls whose contract is not on the feed yet, and `premiums`, why a premium
@@ -158,7 +158,7 @@ both every few minutes during the session, and the options behind the day's
 calls to `records/<date>.json` as they change (`record.py`). **There is no page over them**: the Study page went
 on 15 October (the owner: "remove this study tab and everything under it") and the save with it; on 21 October
 the owner asked for the save back ("bring back the daily save, without study page"), so the days from then
-on are saved again, with the gap of 16 to 20 October. The lab (`lab/`) and `check_rule.py` read the saved days.
+on are saved again, with the gap of 16 to 20 October. The lab (`lab/`) reads the saved days.
 
 Render's files do not last (a restart wipes them), so each day is also pushed to
 the `data` branch of your own repository. That needs one more secret, made once:
