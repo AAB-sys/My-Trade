@@ -308,8 +308,18 @@ their own logic. Read this before touching the code.
   while the closes crossed the day's busiest price more than 4 times in the last 24 five-minute candles, and for 3 candles after
   a stopped Impulse call (`Impulse.CFG.chopBars`, `chopMax`, `pauseBars`). About 80 ways were tried; asking more of the impulse
   itself did not help. With the filter the all-day calls made +899 (634 calls, 32% won; first year +89, second +810), at the
-  window of 18 to 36 candles between +797 and +1,520. The Impulse lines show the count of crossings and say when calls are held. Time in place of volume, NIFTY 50 only:
-  paper only. `lab/check_impulse.js` (56 checks; with a candles file it replays it).
+  window of 18 to 36 candles between +797 and +1,520. The Impulse lines show the count of crossings and say when calls are held.
+  THE BRIGHT COLOUR FILTER (29 November, the owner: "build the bright colour filter for the impulse calls", after that day's check of
+  the calls): a call only when its signal candle's ImpulseMACD bar is its side's bright colour, lime for Buy CE, red for Buy PE (mdc at
+  the calls' own 34 and 9; the gear's settings never reach it). `Impulse.CFG.bright` (true), `Impulse.bright`; false gives the calls as
+  before. As the page counts it: the two years 621 calls, 33% won, +1,333 (first year +198, second +1,135) against 634 and +899; almost
+  four years (Jan 2023 to 27 Nov 2026) 1,201 calls, +2,013 against 1,220 and +1,339, every calendar year better, the 21 months before the
+  rule was built +423 against +211, raw points 11,621 against 11,099. Few calls change (33 not taken, 14 moved later, 1,187 the same),
+  so the gain is small; on the last seven weeks with the futures volume it cost NIFTY 50 one call (906 to 846), NIFTY BANK 53 points
+  (one call moved) and SENSEX nothing. `lab/impulse-bright-2026-06-29.json`: NIFTY 50's 29 June 2026, where it leaves out the 10:00 Buy PE
+  on a green bar (stopped, -26.26) and keeps the other two calls as they were. The calls stay hidden on the page (`SHOW_CALLS`).
+  Time in place of volume, NIFTY 50 only: paper only. `lab/check_impulse.js` (60 checks; with a candles file it replays it, with and
+  without the bright colour filter).
   Its settings (29 November, the owner: "see check IMACD by Lazy bears and add the same settings which IMACD lazy bear has", "add the
   style and visibility settings as well", "the style and visibility settings should also come from Lazy bear indicator settings",
   then, with the indicator's Style tab on TradingView: "why you are not giving all the options same as like in the screenshot. It is

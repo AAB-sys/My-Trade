@@ -44,11 +44,25 @@
 // With both, as the page counts it: 634 calls, 32% won, +899 after 8 a call (first year +89, second +810; CE +62, PE +836), against
 // -385 without them. With the window at 18, 30 or 36 candles in place of 24 the total stayed between +797 and +1,520. It removes
 // about a fifth of the calls; the share that wins does not change, so the stop still ends two calls in three. Paper only.
+// THE BRIGHT COLOUR FILTER (29 November, the owner: "build the bright colour filter for the impulse calls", after that day's check
+// of the calls): a call only when its signal candle's ImpulseMACD bar is its side's bright colour, lime for Buy CE, red for Buy PE
+// (the script's mdc at the calls' own 34 and 9, whatever the gear's Style colours: the candle's (h+l+c)/3 is still past the zero-lag
+// average, the candle is not pulling back). `CFG.bright`; false gives the calls as before it. The strong colour was tried on 15
+// November WITHOUT the sideways filter and did not help; on top of it, as the page counts it (time in place of volume, after 8 a
+// call): on the two years above 621 calls, 33% won, +1,333 (first year +198, second +1,135; CE +258, PE +1,075) against 634 and
+// +899; on almost four years (30 Jan 2023 to 27 Nov 2026) 1,201 calls, +2,013 against 1,220 and +1,339, every calendar year better
+// (2023 -908 against -1,009; 2024 +1,588 against +1,478; 2025 -377 against -506; 2026 +1,710 against +1,377), the 21 months before
+// the rule was built +423 against +211, and in raw points 11,621 against 11,099. It changes few calls (33 not taken, 14 moved to a
+// later candle, 1,187 the same), so the gain is small and may be partly chance. On the last seven weeks counted the page's own way
+// (1-minute candles with the futures volume) it took one NIFTY 50 call away (906 to 846), moved one NIFTY BANK call (2,491 to
+// 2,438) and changed nothing on SENSEX. lab/check_impulse.js keeps NIFTY 50's 29 June 2026, where it leaves out the 10:00 Buy PE on
+// a green bar (stopped, -26.26) and keeps the day's other two calls as they were.
 (function (root) {
   "use strict";
   const VpShape = typeof module !== "undefined" && module.exports ? require("./vpshape.js") : root.VpShape;
   const CFG = { lengthMA: 34, lengthSignal: 9, from: "09:15", to: "15:05", minBars: 3,  // the calls' day: no time cap (the owner, 15 November)
-                chopBars: 24, chopMax: 4, pauseBars: 3 };  // the sideways filter
+                chopBars: 24, chopMax: 4, pauseBars: 3,  // the sideways filter
+                bright: true };  // the bright colour filter (29 November); false: the calls as before it
   const IST = 19800;
   // The settings box's three tabs and their defaults, all from LazyBear's indicator as TradingView shows it (29 November, the owner:
   // "the style and visibility settings should also come from Lazy bear indicator settings", with the indicator's Style tab, "It is
@@ -183,6 +197,10 @@
   }
   // does the impulse agree with a call of this side on this candle, and is it growing?
   const agrees = (x, side) => !!x && x.sh != null && (side === "CE" ? x.md > 0 && x.sh > 0 : x.md < 0 && x.sh < 0);
+  // is the candle's ImpulseMACD bar the bright colour of this side? lime for Buy CE, red for Buy PE (the script's mdc). With md
+  // above 0 (the zero-lag average above the channel) lime means the candle's (h+l+c)/3 is above that average; with md below 0, red
+  // means it is not above it: the candle itself still pushes the impulse's way, it is not pulling back
+  const bright = (x, side) => !!x && (side === "CE" ? x.colour === "lime" : x.colour === "red");
 
   // how often the closes crossed `price` in the last `n` candles up to candle k (fewer early in the day: those there are)
   function crossings(bars, k, price, n = CFG.chopBars) {
@@ -199,11 +217,12 @@
     const today = bars5All.filter(b => day(b.time) === last);
     const day5 = { ...VpShape.CFG, from: CFG.from, to: CFG.to, minBars: CFG.minBars };
     const list = VpShape.calls(today, closed, fine, weights, day5, (bar, side, about) => agrees(values.get(bar.time), side)
+      && (!CFG.bright || bright(values.get(bar.time), side))
       && about.sinceStop >= CFG.pauseBars && crossings(about.bars, about.k, about.profile.poc) <= CFG.chopMax);
     for (const t of list) { const x = values.get(t.signalTime); t.md = x.md; t.sb = x.sb; }
     return { calls: list, values };
   }
 
-  const api = { CFG, SETTINGS, MAX_LENGTH, WIDTHS, STYLES, RANGES, COLOUR_INDEX, BASED, settings, visibleOn, plotView, drawPlot, compute, agrees, crossings, calls };
+  const api = { CFG, SETTINGS, MAX_LENGTH, WIDTHS, STYLES, RANGES, COLOUR_INDEX, BASED, settings, visibleOn, plotView, drawPlot, compute, agrees, bright, crossings, calls };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.Impulse = api;
 })(typeof window !== "undefined" ? window : globalThis);
