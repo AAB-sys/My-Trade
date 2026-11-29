@@ -648,6 +648,8 @@ branch from `main`.
   each chart with its own index, time frame, indicators (`aaaV2Indicators`, `aaaV2Indicators:<k>`) and toolbar, one `/ws?live=` per index
   shown; a zoom preview column on one wide chart; and a drawing may sit on an indicator's pane (`pane`: that set's id; aaa2draw keeps a
   drawing layer per pane, `syncPanes` after each build of the indicators).
+  The zoom preview column was then taken off ("remove the red box area, i dont need it": `ZOOM_PREVIEW = false`, code kept), and the AAA_V2
+  frame fits the window (`fitAaa2` in detail.html: from its top edge to the window's bottom), so the time axis is in view without scrolling.
   Where Chartink draws a tool more simply than its name (Long/Short Position with no stop or target, pattern tools with no letters),
   AAA_V2 does the same: the owner asked for the same chart. It has NO rule and gives no call; no other page reads or writes it.
 - The server's own Dhan token (19 November, the owner: "what about TOTP option on Dhan ?", "yes, build it"): with `DHAN_PIN` and

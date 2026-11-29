@@ -163,6 +163,8 @@
   const page = { theme: saved.theme || "system", appear: Object.assign({}, APPEAR_DEFAULT, saved.appear || {}), zoomPreview: saved.zoomPreview !== false,
     layout: saved.layout || "1:1", fr: saved.fr || {}, sync: Object.assign({ symbol: false, tf: false, crosshair: true, zoom: false }, saved.sync || {}), cellsSaved: saved.cells };
   const cells = []; let active = 0;
+  // the zoom preview column is off (29 November, the owner, with it marked: "remove the red box area, i dont need it"); its code is kept
+  const ZOOM_PREVIEW = false;
   const save = () => {
     cells.forEach((c, k) => { page.cellsSaved[k] = { name: c.name, tf: c.tf, range: c.range, preset: c.preset, ctype: c.ctype, log: c.log, volume: c.volume }; });
     try { localStorage.setItem(STORE, JSON.stringify({ theme: page.theme, appear: page.appear, zoomPreview: page.zoomPreview, layout: page.layout, fr: page.fr, sync: page.sync, cells: page.cellsSaved })); } catch (e) {}
@@ -298,7 +300,7 @@
     c.ind = window.AaaInd ? AaaInd.attach(Object.assign({}, host, { storeKey: k === 0 ? "aaaV2Indicators" : "aaaV2Indicators:" + k, onBuilt: () => { if (!c.alive) return; c.placeScale(); if (c.tools) c.tools.syncPanes(); } })) : null;
     if (c.ind) Object.assign(host, { panes: () => c.ind.panesInfo(), magnetValues: (t, key) => c.ind.magnetValues(t, key), indicatorCount: () => c.ind.count(), removeIndicators: () => c.ind.removeAll(), organizeIndicators: () => c.ind.organizeHtml(),
       onOrganizeClick: (e) => { const b = e.target.closest("[data-ind-del]"); if (!b) return false; c.ind.removeAt(Number(b.dataset.indDel)); return true; } });
-    host.menuExtra = () => [{ m: "appear", label: "Appearance for all charts" }, { m: "volume", label: c.volume ? "Hide volume" : "Show volume" }].concat(cells.length === 1 ? [{ m: "zoom", label: page.zoomPreview ? "Hide zoom preview" : "Show zoom preview" }] : []).concat([{ m: "template", label: "Save template", after: true }]);
+    host.menuExtra = () => [{ m: "appear", label: "Appearance for all charts" }, { m: "volume", label: c.volume ? "Hide volume" : "Show volume" }].concat(ZOOM_PREVIEW && cells.length === 1 ? [{ m: "zoom", label: page.zoomPreview ? "Hide zoom preview" : "Show zoom preview" }] : []).concat([{ m: "template", label: "Save template", after: true }]);
     host.onMenu = (m) => { if (m === "appear") appearance(); else if (m === "volume") { c.volume = !c.volume; save(); c.setMain(); } else if (m === "zoom") { page.zoomPreview = !page.zoomPreview; save(); fitZoomPreview(); } else if (m === "template") saveTemplate(); };
     c.tools = window.AaaDraw ? AaaDraw.attach(host) : null;
     c.makeMain(); c.applyColors();
@@ -318,7 +320,7 @@
     q(".ix").addEventListener("change", (e) => setName(c, e.target.value));
     q(".auto").addEventListener("click", () => chart.priceScale("right").applyOptions({ autoScale: true }));
     q(".log").addEventListener("click", () => { c.log = !c.log; save(); c.applyColors(); });
-    c.placeScale = () => { try { const p = chart.panes()[0].getHTMLElement().getBoundingClientRect(), w = wrap.getBoundingClientRect(); q(".scale").style.top = (p.bottom - w.top - 26) + "px"; } catch (e) {} };
+    c.placeScale = () => { try { const p = chart.panes()[0].getHTMLElement().getBoundingClientRect(), w = wrap.getBoundingClientRect(); q(".scale").style.top = (p.bottom - w.top - 26) + "px"; q(".scale").style.right = (chart.priceScale("right").width() + 4) + "px"; } catch (e) {} };  // just left of the price axis, so they cover no price
     new ResizeObserver(() => { if (c.alive) { c.placeScale(); drawZoomPreview(c); } }).observe(wrap);
     chart.subscribeCrosshairMove((p) => {
       c.hover = p && p.time != null ? p.time - IST : null; c.drawLegend(); drawZoomPreview(c);
@@ -376,7 +378,7 @@
   // ---------------------------------------------------------------- the zoom preview: the candle under the pointer and its two neighbours, large (one chart, 760 px or wider)
   function fitZoomPreview() {
     for (const c of cells) {
-      const zp = c.el.querySelector(".zp"), w = c.el.clientWidth, show = cells.length === 1 && page.zoomPreview && w >= 760;
+      const zp = c.el.querySelector(".zp"), w = c.el.clientWidth, show = ZOOM_PREVIEW && cells.length === 1 && page.zoomPreview && w >= 760;
       zp.hidden = !show; if (show) zp.style.width = Math.max(118, Math.min(170, Math.round(w * 0.12))) + "px";
       drawZoomPreview(c);
     }

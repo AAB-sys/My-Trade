@@ -266,7 +266,7 @@ A change also becomes that tool's setting for its next drawing.
 - "/" opens the indicators.
 - A digit opens "Change Timeframe".
 
-**The right-click menu:** Copy value, Appearance for all charts, Hide/Show volume, Hide/Show zoom preview (one chart), Reset chart, Save template, Organize items
+**The right-click menu:** Copy value, Appearance for all charts, Hide/Show volume, Reset chart, Save template, Organize items
 (the drawings and the indicators, each with its bin), Save image (a PNG), Remove N drawings, Remove N indicators.
 
 ## Indicators
@@ -386,10 +386,8 @@ Where Dhan's history is shorter, the chart shows what there is.
 - **The first chart** shows the index page's index. Two charts of one index share its drawings.
 - **One live connection for each index shown** (at most three); the candles are asked once for all the charts that show them.
 
-**Zoom preview** (added 29 November): a column at the right of the chart, 118 to 170 px wide (12% of the chart). It shows the
-candle under the pointer and its two neighbours large, with that candle's date, time, open, high, low and close; with no pointer,
-the last three. It shows on one chart that is 760 px wide or more (not in a layout, not on a phone). "Hide zoom preview" / "Show zoom
-preview" in the right-click menu; it starts shown.
+**Zoom preview:** added on 29 November, then taken off the page the same day (the owner: "remove the red box area, i dont need it").
+Its code is kept, switched off (`ZOOM_PREVIEW = false` in `static/aaa2.html`), and the right-click menu no longer offers it.
 
 **Other controls:**
 
@@ -426,9 +424,14 @@ The page was driven in a browser on the server's demo prices:
 - the AAA_V1 and AAA_V2 capsules switched;
 - the phone layout;
 - (29 November) a trend line drawn on the RSI pane, picked there, and still there after a reload;
-- the zoom preview shown, hidden and shown again;
 - the 63 layouts offered; 4 charts with three indices, the time frame changed on one chart, then on all with Timeframe sync;
 - the crosshair followed on the other charts; a drawing made with another chart's toolbar;
 - 16 charts all with candles; back to one chart.
 
 No page errors.
+
+**The fit (29 November, the owner: "why time frames are not visible in standard fit of chart, i have to always scroll down from the right
+to see the time"):** the AAA_V2 frame on the index page was taller than the window (88% of it plus 170 px), so the time axis and the
+indicator panes stood below the screen. It now reaches from its top edge to the bottom of the window (`fitAaa2` in `static/detail.html`,
+at least 420 px, again on a resize): with the page at the top, the candles, the panes and the time axis are all in view. Checked at
+1900 x 912, 1366 x 768 and 1280 x 1024. The A and L scale buttons stand just left of the price axis, so they cover no price.
