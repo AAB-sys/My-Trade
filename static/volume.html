@@ -101,62 +101,6 @@
   #nav button:active { color: var(--accent); }
   #nav svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
   #nav .sep { width: 1px; margin: 5px 2px; background: var(--border); }
-  /* The signal (13 November, the owner's document "Volume Profile Signal Logic", its note 10: one screen with yesterday's VAL,
-     POC and VAH, the naked POC list, how today opened, the signal or WAIT with its reason, the stop, the target and the lots) */
-  #calls-wrap { position: relative; flex: none; }
-  #calls-wrap[hidden] { display: none; }
-  #calls-tabs { display: flex; gap: 8px; padding: 6px 12px; border-top: 1px solid var(--border); }
-  #calls-tabs .cap { font: inherit; font-size: 12px; font-weight: 600; padding: 4px 14px; border-radius: 999px; border: 1px solid var(--border); background: transparent; color: var(--ink); cursor: pointer; }
-  #calls-tabs .cap:hover { background: var(--hover); }
-  #calls-tabs .cap.on { background: var(--ink); color: var(--page); border-color: var(--ink); }
-  #calls-tabs { align-items: center; padding-top: 5px; padding-bottom: 5px; }
-  #calls-tabs .cap { white-space: nowrap; }
-  #calls-tabs .grow { flex: 1; }
-  #calls-tabs .ic { width: 30px; height: 30px; flex: none; border-radius: 8px; border: 1px solid var(--border); background: transparent; color: var(--ink-2); cursor: pointer; padding: 0; display: flex; align-items: center; justify-content: center; }
-  #calls-tabs .ic:hover { background: var(--hover); } #calls-tabs .ic[aria-pressed="true"] { background: var(--hover); color: var(--ink); border-color: var(--ink-2); }
-  #calls-tabs .ic svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; transition: transform 0.15s; }
-  #calls-wrap.shut #calls-hide svg, #calls-wrap.large #calls-size svg { transform: rotate(180deg); }
-  /* the block's height: small by default so the chart keeps most of the screen; larger on the owner's press; hidden: the capsule row alone */
-  #calls-wrap #calls, #calls-wrap #imptable { max-height: 22vh; }
-  #calls-wrap.large #calls, #calls-wrap.large #imptable { max-height: 46vh; }
-  #calls-wrap.shut #calls, #calls-wrap.shut #imptable, #calls-wrap.shut #calls-scroll { display: none; }
-  #calls:not(.rules) .rule { display: none; }
-  #imptable th { padding-top: 5px; padding-bottom: 5px; } #imptable td { padding-top: 3px; padding-bottom: 3px; }
-  #imptable { flex: none; max-height: 34vh; overflow: auto; overscroll-behavior: contain; touch-action: pan-x pan-y; border-top: 1px solid var(--border); }
-  #imptable[hidden], #calls[hidden] { display: none; }
-  #imptable table { border-collapse: separate; border-spacing: 0; width: 100%; font-size: 12px; font-variant-numeric: tabular-nums; }
-  #imptable th { position: sticky; top: 0; z-index: 2; background: var(--surface); text-align: left; padding: 7px 12px; white-space: nowrap; font-weight: 600; color: var(--ink-2); border-bottom: 1px solid var(--border); cursor: grab; -webkit-user-select: none; user-select: none; touch-action: none; }
-  #imptable th.drag { opacity: 0.45; cursor: grabbing; }
-  #imptable th.before { box-shadow: inset 3px 0 0 var(--accent); } #imptable th.after { box-shadow: inset -3px 0 0 var(--accent); }
-  #imptable td { padding: 5px 12px; white-space: nowrap; border-bottom: 1px solid var(--border); color: var(--ink); }
-  #imptable td.k { color: var(--ink-2); } #imptable td.up { color: var(--up); font-weight: 600; } #imptable td.down { color: var(--down); font-weight: 600; }
-  #imptable td .side { font-weight: 700; padding: 0 8px; border-radius: 5px; color: #fff; background: var(--muted); } #imptable td .side.ce { background: var(--up); } #imptable td .side.pe { background: var(--down); }
-  #imptable-empty { margin: 0; padding: 10px 12px; color: var(--muted); font-size: 12px; }
-  @media (max-width: 600px) { #calls-tabs { padding: 5px 10px; } }
-  #calls-scroll { position: absolute; right: 12px; bottom: 6px; display: flex; flex-direction: column; gap: 6px; }
-  #calls-scroll[hidden] { display: none; }
-  #calls-scroll button { width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--border); background: var(--surface); color: var(--ink); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18); cursor: pointer; padding: 0; display: flex; align-items: center; justify-content: center; }
-  #calls-scroll button:disabled { opacity: 0.35; cursor: default; box-shadow: none; }
-  #calls-scroll svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-  @media (max-width: 600px) { #calls-scroll { right: 10px; } #calls-scroll button { width: 38px; height: 38px; } }
-  #calls { flex: none; max-height: 34vh; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; border-top: 1px solid var(--border); }
-  #calls > div:last-child, #calls > div:not([hidden]):last-of-type { border-bottom: 0; }
-  #sig { padding: 6px 12px; border-bottom: 1px solid var(--border); font-size: 12px; color: var(--ink-2); flex: none; -webkit-user-select: text; user-select: text; }
-  #sig[hidden] { display: none; }
-  #shape { padding: 6px 12px; border-bottom: 1px solid var(--border); font-size: 12px; color: var(--ink-2); flex: none; -webkit-user-select: text; user-select: text; }
-  #impulse { padding: 6px 12px; border-bottom: 1px solid var(--border); font-size: 12px; color: var(--ink-2); flex: none; -webkit-user-select: text; user-select: text; }
-  #shape .line { display: flex; flex-wrap: wrap; gap: 2px 12px; align-items: baseline; } #shape .line + .line { margin-top: 3px; }
-  #impulse .line { display: flex; flex-wrap: wrap; gap: 2px 12px; align-items: baseline; } #impulse .line + .line { margin-top: 3px; }
-  #shape .badge { font-size: 13px; font-weight: 700; padding: 1px 10px; border-radius: 6px; color: #fff; background: var(--muted); letter-spacing: 0.02em; }
-  #impulse .badge { font-size: 13px; font-weight: 700; padding: 1px 10px; border-radius: 6px; color: #fff; background: var(--muted); letter-spacing: 0.02em; }
-  #shape .badge.ce { background: var(--up); } #shape .badge.pe { background: var(--down); }
-  #impulse .badge.ce { background: var(--up); } #impulse .badge.pe { background: var(--down); }
-  #shape .k { color: var(--muted); } #shape .v { color: var(--ink); font-variant-numeric: tabular-nums; } #shape .v.up { color: var(--up); } #shape .v.down { color: var(--down); }
-  #impulse .k { color: var(--muted); } #impulse .v { color: var(--ink); font-variant-numeric: tabular-nums; } #impulse .v.up { color: var(--up); } #impulse .v.down { color: var(--down); }
-  #shape b { color: var(--ink); font-weight: 600; }
-  #impulse b { color: var(--ink); font-weight: 600; }
-  @media (max-width: 600px) { #shape { padding: 5px 10px; } }
-  @media (max-width: 600px) { #impulse { padding: 5px 10px; } #calls-wrap #calls, #calls-wrap #imptable { max-height: 24vh; } #calls-wrap.large #calls, #calls-wrap.large #imptable { max-height: 44vh; } #calls-tabs { gap: 6px; } #calls-tabs .cap { padding: 4px 10px; } }
   /* the Impulse MACD's gear and settings box (29 November, the owner: "add the same settings which IMACD lazy bear has") */
   #tools #impulse-gear { width: 32px; height: 32px; min-height: 32px; padding: 0; flex: none; display: grid; place-items: center; color: var(--ink-2); } #tools #impulse-gear[hidden] { display: none; }
   #impulse-gear svg, #imp-dlg .x svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
@@ -206,20 +150,6 @@
   /* the indicator's status line at the top left of its pane */
   #imp-status { position: absolute; z-index: 3; pointer-events: none; display: flex; flex-wrap: wrap; gap: 0 8px; font-size: 12px; line-height: 1.5; color: var(--ink-2); font-variant-numeric: tabular-nums; } #imp-status[hidden] { display: none; }
   #imp-status .nm { color: var(--ink); font-weight: 600; }
-  #sig .line { display: flex; flex-wrap: wrap; gap: 2px 12px; align-items: baseline; }
-  #sig .line + .line { margin-top: 3px; }
-  #sig .badge { font-size: 13px; font-weight: 700; padding: 1px 10px; border-radius: 6px; color: #fff; background: var(--muted); letter-spacing: 0.02em; }
-  #sig .badge.ce { background: var(--up); } #sig .badge.pe { background: var(--down); }
-  #sig .k { color: var(--muted); } #sig .v { color: var(--ink); font-variant-numeric: tabular-nums; }
-  #sig .v.up { color: var(--up); } #sig .v.down { color: var(--down); }
-  #sig b { color: var(--ink); font-weight: 600; }
-  #sig input { font: inherit; width: 72px; padding: 1px 6px; border: 1px solid var(--border); border-radius: 5px; background: transparent; color: var(--ink); }
-  #sig button.link { font: inherit; color: var(--accent); background: none; border: 0; padding: 0; cursor: pointer; }
-  #sig table { border-collapse: collapse; margin-top: 6px; font-variant-numeric: tabular-nums; }
-  #sig th, #sig td { text-align: left; padding: 2px 12px 2px 0; white-space: nowrap; font-weight: 400; }
-  #sig th { color: var(--muted); }
-  #sig .small { color: var(--muted); font-size: 11px; }
-  #sig-more { max-height: 34vh; overflow: auto; touch-action: pan-x pan-y; }
   #note { margin: 0; padding: 6px 12px; padding-bottom: max(6px, env(safe-area-inset-bottom)); font-size: 12px; color: var(--muted); border-top: 1px solid var(--border); flex: none; }
   #note.warn { color: var(--ink-2); }
   #note { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; padding-top: 4px; padding-bottom: max(4px, env(safe-area-inset-bottom)); }
@@ -314,7 +244,6 @@
     #draw .sep { width: 1px; height: auto; margin: 6px 4px; }
     header h1 { font-size: 15px; }
     #legend { font-size: 11px; right: 58px; }
-    #sig { padding: 5px 10px; }
     #legend .sym { font-size: 13px; }
     #status { display: none; }
   }
@@ -387,42 +316,6 @@
     </div>
     <aside id="panel" hidden aria-label="Volume profile explanation panel"></aside>
   </div>
-  <!-- every call the page states stands BELOW the chart (15 November, the owner, with the signal lines marked: "move all the calls
-       below the chart ... whatever the call page fires, move it all below the chart"): the document's Signal, the Shape signal,
-       the Impulse calls. The block scrolls inside itself when it is long, so the chart keeps its room -->
-  <div id="calls-wrap" hidden>
-    <!-- two capsules (15 November, the owner: "make a separate table with header as Impulse call table as a sperate capsule tab and
-         add all the impulse calls in that table"): the calls' lines as before, or the table of the Impulse calls -->
-    <div id="calls-tabs" role="tablist" aria-label="Calls">
-      <button type="button" class="cap on" id="tab-lines" role="tab" aria-selected="true">Calls</button>
-      <button type="button" class="cap" id="tab-imptable" role="tab" aria-selected="false">Impulse call table</button>
-      <!-- the block's own controls (15 November, the owner, with the page not fitting: "think more about the better UI and do the
-           changes with proper chart fit"): the rules' words shown or not, the block larger or small, the block hidden so the
-           chart takes its room -->
-      <span class="grow"></span>
-      <button type="button" class="ic" id="calls-rules" aria-pressed="false" aria-label="Show the rules in words" title="Show the rules in words"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.5"/><path d="M10 9v5M10 6.2v.1"/></svg></button>
-      <button type="button" class="ic" id="calls-size" aria-pressed="false" aria-label="Make the calls larger" title="Make the calls larger"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 12l5-5 5 5"/><path d="M5 16h10"/></svg></button>
-      <button type="button" class="ic" id="calls-hide" aria-pressed="false" aria-label="Hide the calls" title="Hide the calls"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 8l5 5 5-5"/></svg></button>
-    </div>
-    <div id="calls">
-      <div id="sig" aria-live="polite"></div>
-      <div id="shape" aria-live="polite" hidden></div>
-      <div id="impulse" aria-live="polite" hidden></div>
-    </div>
-    <!-- the Impulse call table: every Impulse call of the days loaded, the newest first; the header row stays in place; a column
-         is moved left or right by holding its header and dragging it; the order is remembered -->
-    <div id="imptable" hidden>
-      <table aria-label="Impulse call table"><thead><tr></tr></thead><tbody></tbody></table>
-      <p id="imptable-empty" hidden></p>
-    </div>
-    <!-- the scroll buttons (15 November, the owner: "add the scroll down button for the web and mobile both", then "it should move
-         one by one to downside and one by one to the upside when press above round button"): there only while the calls do not
-         fit; the upper one moves the block one row of text up, the lower one one row down -->
-    <div id="calls-scroll" hidden>
-      <button type="button" id="calls-up" aria-label="One row up" title="One row up"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 12l5-5 5 5"/></svg></button>
-      <button type="button" id="calls-down" aria-label="One row down" title="One row down"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 8l5 5 5-5"/></svg></button>
-    </div>
-  </div>
   <p id="note"></p>
 
 <script>
@@ -483,11 +376,6 @@
     { const side = document.createElement("div"); side.id = "side"; const info = document.getElementById("inforow"); info.before(side); side.appendChild(info); }  // the figures and (from static/fvg.js) the FVG words: a column of their own on a wide window
   }
   const $ = (id) => document.getElementById(id);
-  // No calls on the page (16 November, the owner: "remove all the call tables, i dont want that, and also remove all the signals
-  // from the chart, except the shape names"): the calls block under the chart is hidden, and no call's arrow, stop or target is
-  // drawn. The calls are still worked out (the code is kept, so they can come back by setting this to true); the levels, the
-  // shape names and the indicators stay
-  const SHOW_CALLS = false;
   if (![...$("index").options].some(o => o.value === state.name)) state.name = "NIFTY 50";
   $("index").value = state.name;
   // The (E) mark (19 November, the owner: "for the expiry of any index, please mark as (E) in front of every index"): an index whose
@@ -915,7 +803,7 @@
     state.profiles = days.map(d => { const f = useFine && fineDays.get(Math.floor((d[0].time + IST) / 86400)); const got = $("show-shape").checked ? VpShape.read(f || d, have ? vols : null) : null; return { bars: d, profile: VolProfile.build(f || d, have ? vols : null), shape: got && got.shape }; });
     profile.requestUpdate && profile.requestUpdate();
     drawTodayNames();
-    drawLegend(); drawNote(); drawShape(); drawImpulse(); drawImpulseTable(); tickPanel();
+    drawLegend(); drawNote(); tickPanel();
     if (vpTool) vpTool.refresh();  // AAA_V1: the volume profiles drawn by hand are counted again from the candles and volume now
     if (fvgTool) fvgTool.refresh();  // AAA_V1: the fair value gaps are read again from the day's finished candles
     if (fvgSigTool) fvgSigTool.refresh();  // AAA_V1: the FVG fill signals are worked out again from the finished 5-minute candles
@@ -1157,13 +1045,12 @@
 
   // ---------------------------------------------------------------- the signal
   // The owner's document "Volume Profile Signal Logic" (13 November). The server works it out with the document's own code
-  // (/indices/{name}/vp-signal); the page only shows it: CE, PE or WAIT with the reason, the stop, the target and the lots,
-  // yesterday's VAL, POC and VAH, the naked POCs, how today opened, and the last sessions for study. On the chart: yesterday's
-  // three levels as lines, and after a signal its stop and its target. It states a signal; no order is placed anywhere.
-  const SETUPS = { "Rejection at value-area high": "A. Rejection at VAH", "Rejection at value-area low": "B. Rejection at VAL", "Acceptance above value": "C. Acceptance above value",
-                   "Acceptance below value": "C. Acceptance below value", "80% rule": "D. 80% rule" };
-  const OPENED = { inside: "inside yesterday's value area", above: "above yesterday's value area (above VAH)", below: "below yesterday's value area (below VAL)" };
-  let sigLines = [], sigSeq = 0, sigMore = false;
+  // (/indices/{name}/vp-signal). On the chart: yesterday's three levels as lines (after the close, today's, for the next session).
+  // Its box of words (CE, PE or WAIT, the stop, the target, the lots, the last sessions) stood in the calls block under the chart,
+  // hidden from 16 November and taken off on 29 November with the whole block (the owner: "dont hide it, remove it, dont want it ...
+  // removing those calls table should not hit the existing logic on this page at all"): the lines come from the same answer, on the
+  // same conditions, as before. It states a signal; no order is placed anywhere.
+  let sigLines = [], sigSeq = 0;
   const shortDay = (iso) => iso ? new Date(iso + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" }) : "";
   async function loadSignal() {
     if (!$("show-signal").checked) return;
@@ -1175,70 +1062,18 @@
     } catch (e) { if (seq !== sigSeq) return; state.signal = state.signal || { problem: "could not be loaded" }; }
     drawSignal();
   }
-  function outcomeWords(o) {
-    if (!o) return "";
-    const pts = `<span class="v ${o.points >= 0 ? "up" : "down"}">${o.points >= 0 ? "+" : "−"}${num(Math.abs(o.points))} points</span>`;
-    return o.how === "stop" ? `Out at the stop, ${o.at}: ${pts}` : o.how === "target" ? `Out at the target, ${o.at}: ${pts}` : o.how === "time" ? `Out at ${o.at} (time): ${pts}` : `Still open: ${pts} now${o.live ? " (live price)" : ""}`;
-  }
   function drawSignal() {
-    if (document.activeElement && document.activeElement.id === "sig-premium" && state.signal && state.signal.signal) return;  // not while the premium is being typed
     for (const line of sigLines) candles.removePriceLine(line);
     sigLines = [];
-    const box = $("sig"), g = state.signal, on = $("show-signal").checked;
-    box.hidden = !on;
-    if (!on) return;
-    if (!g) { box.innerHTML = `<div class="line"><span class="badge">…</span><span>Reading the signal…</span></div>`; return; }
-    if (g.problem || !g.signal) { box.innerHTML = `<div class="line"><span class="badge">WAIT</span><span>The signal could not be worked out: ${g.problem || "no answer"}</span></div>`; return; }
-    const s = g.signal, lv = g.levels, kind = s.signal === "CE" ? "ce" : s.signal === "PE" ? "pe" : "";
-    let top = `<span class="badge ${kind}">${s.signal === "WAIT" ? "WAIT" : "BUY " + s.signal}</span>`;
-    if (s.signal === "WAIT") top += `<span><b>${s.reason || "No valid setup yet."}</b></span>` + (s.skipped && s.skipped.length ? `<span class="k">Skipped: ${s.skipped.join("; ")}</span>` : "");
-    else {
-      top += `<span><b>${SETUPS[s.setup] || s.setup}</b> · ${s.why}</span><span><span class="k">Candle</span> <span class="v">${s.candle}</span> <span class="k">index</span> <span class="v">${num(s.index_price)}</span></span>`
-        + `<span><span class="k">Stop</span> <span class="v">${num(s.index_stop)}</span></span><span><span class="k">Target</span> <span class="v">${num(s.index_target)}</span></span>`
-        + `<span><span class="k">Risk</span> <span class="v">${num(s.risk_pts)}</span> <span class="k">reward</span> <span class="v">${num(s.reward_pts)}</span> <span class="k">(${s.reward_to_risk} to 1)</span></span>`;
-      const z = s.sizing;
-      if (z) top += z.lots == null ? `<span class="k">${z.note}</span>` : `<span><span class="k">Lots</span> <span class="v">${z.lots}</span> <span class="k">(lot ${z.lot_size}, about ₹${num(z.approx_loss_at_stop_inr, 0)} lost at the stop${z.cost_inr != null ? ", cost ₹" + num(z.cost_inr, 0) : ""})</span></span>`;
-      top += `<span>${outcomeWords(s.outcome)}</span>`;
-      if (s.skipped && s.skipped.length) top += `<span class="k">Skipped before it: ${s.skipped.join("; ")}</span>`;
-    }
-    let second = "";
-    if (lv) {
-      second += `<span><span class="k">Previous trading day's levels (${shortDay(g.levels_from)}: ${lv.candles === "1m" ? "1-minute" : "5-minute"} candles, ${lv.uses_volume ? "futures volume" : "time only, no volume"}, ${lv.like_chart ? "the same count as the chart's profile" : lv.bin_size_pts + "-point rows"}):</span> <span class="k">VAL</span> <span class="v">${num(lv.val)}</span> <span class="k">POC</span> <span class="v">${num(lv.poc)}</span> <span class="k">VAH</span> <span class="v">${num(lv.vah)}</span></span>`;
-      second += `<span><span class="k">${shortDay(g.day)} opened</span> <span class="v">${g.opened ? OPENED[g.opened] : "not yet"}</span></span>`;
-      second += `<span><span class="k">Read up to the candle of</span> <span class="v">${g.last_candle || "—"}</span><span class="k">${g.live ? ", exits on the live price" : ""}</span></span>`;
-    second += `<span><span class="k">Naked POCs:</span> <span class="v">${g.naked && g.naked.length ? g.naked.map(p => num(p.poc) + " (" + shortDay(p.date) + ")").join(", ") : "none"}</span></span>`;
-    }
-    if (s.signal !== "WAIT") second += `<span><label class="k">Option premium ₹ <input id="sig-premium" type="number" min="0" step="0.05" inputmode="decimal" value="${state.premium || ""}" placeholder="optional"></label></span>`;
-    // a narrow screen: the first line alone, the rest behind "Show details", so the chart keeps its room
-    const narrow = innerWidth <= 600, toggle = `<span><button type="button" class="link" id="sig-toggle">${sigMore ? "Hide" : "Show"} ${narrow ? "details" : "the last " + (g.history ? g.history.length : 0) + " days and the settings"}</button></span>`;
-    if (!narrow) second += toggle;
-    else if (sigMore) top += toggle;
-    else {  // the short form: the signal, its stop and target, how it went
-      second = "";
-      top = `<span class="badge ${kind}">${s.signal === "WAIT" ? "WAIT" : "BUY " + s.signal}</span>` + (s.signal === "WAIT" ? `<span><b>${s.reason || "No valid setup yet."}</b></span>`
-        : `<span><b>${SETUPS[s.setup] || s.setup}</b> <span class="k">at</span> <span class="v">${s.candle}</span></span><span><span class="k">Stop</span> <span class="v">${num(s.index_stop)}</span> <span class="k">Target</span> <span class="v">${num(s.index_target)}</span></span><span>${outcomeWords(s.outcome)}</span>`) + toggle;
-    }
-    let more = "";
-    if (sigMore) {
-      more += `<div id="sig-more"><table><tr><th>Day</th><th>Opened</th><th>Signal</th><th>Setup</th><th>Candle</th><th>Index</th><th>Stop</th><th>Target</th><th>Reward to risk</th><th>Result</th></tr>`
-        + (g.history || []).map(h => `<tr><td>${shortDay(h.day)}</td><td>${h.opened || "—"}</td><td>${h.signal}</td><td>${h.setup ? SETUPS[h.setup] || h.setup : h.skipped ? h.skipped + " skipped" : "—"}</td><td>${h.candle || "—"}</td><td>${h.index_price != null ? num(h.index_price) : "—"}</td><td>${h.index_stop != null ? num(h.index_stop) : "—"}</td><td>${h.index_target != null ? num(h.index_target) : "—"}</td><td>${h.reward_to_risk != null ? h.reward_to_risk + " to 1" : "—"}</td><td>${outcomeWords(h.outcome) || "—"}</td></tr>`).join("") + `</table>`;
-      const c = g.settings || {};
-      more += `<div class="small" style="margin-top:6px">Settings: rows of ${c.bin_size_pts} points · value area ${c.value_area_pct}% · an edge counts as touched within ${c.edge_tolerance_pts} points · stop ${c.stop_buffer_pts} points beyond · ${c.acceptance_closes} closes outside for acceptance · reward at least ${c.min_reward_to_risk} times the risk · signals ${c.no_entry_before} to ${c.no_entry_after}, out by ${c.exit_all_by} · one signal a day · sizing: ₹${num(c.max_loss_per_trade_inr, 0)} lost at most a trade, an option taken to move ${c.assumed_delta} a point, at most ${c.max_capital_per_trade_pct}% of ₹${num(c.capital_inr, 0)}.</div>`
-        + `<div class="small">A signal for paper trading and study. In the document's two-year test on NIFTY 50 this logic did not make money overall. It is not advice, and no order is placed.</div></div>`;
-    }
-    box.innerHTML = `<div class="line">${top}</div>${second ? `<div class="line">${second}</div>` : ""}${more}`;
-    $("sig-toggle").addEventListener("click", () => { sigMore = !sigMore; drawSignal(); });
-    const pin = $("sig-premium");
-    if (pin) pin.addEventListener("change", () => { state.premium = Number(pin.value) || 0; loadSignal(); });
-    // on the chart: yesterday's three levels, and the signal's stop and target
-    // after the close the lines show today's levels, for the next session (16 November: "only levels on the chart"); the box above is unchanged
-    const cl = g.chart_levels, lvc = cl ? cl.levels : lv, from = cl ? cl.levels_from : g.levels_from;
+    const g = state.signal;
+    if (!$("show-signal").checked || !g || g.problem || !g.signal) return;  // as before: no lines until an answer with a signal
+    // after the close the lines show today's levels, for the next session (16 November: "only levels on the chart")
+    const lv = g.levels, cl = g.chart_levels, lvc = cl ? cl.levels : lv, from = cl ? cl.levels_from : g.levels_from;
     if (lv) {
       const line = (price, title, color, style) => sigLines.push(candles.createPriceLine({ price, title, color, lineWidth: 1, lineStyle: style, axisLabelVisible: true }));
       line(lvc.vah, "Prev day VAH " + shortDay(from), css("--va"), LC.LineStyle.Dotted);  // named as the previous day's (15 November): the drawn profile of the same day has its own 24 rows
       line(lvc.poc, "Prev day POC " + shortDay(from), css("--poc"), LC.LineStyle.Dotted);
       line(lvc.val, "Prev day VAL " + shortDay(from), css("--va"), LC.LineStyle.Dotted);
-      if (SHOW_CALLS && s.signal !== "WAIT") { line(s.index_stop, "Stop", css("--down"), LC.LineStyle.Solid); line(s.index_target, "Target", css("--up"), LC.LineStyle.Solid); }
     }
   }
 
@@ -1317,69 +1152,21 @@
   setTimeout(loadOi, 1500);
 
   // ---------------------------------------------------------------- the Shape signal (static/vpshape.js)
-  // 15 November, the owner, with the Pine script "Volume Profile Anatomies (D / B / P / Double Zone)": "make your own volume profile
-  // strategy out of it and convert that startegy for our volume profile page"; "multiple signals should be allowed in a day"; "Build
-  // option 1 but this user interface should not be changed at all". So: one tick box, off until ticked; with it on, one block of
-  // lines under the signal's and small marks on the chart; with it off the page is as it was. Counted in the page from the last
-  // day's 1-minute candles and their futures volume (time when there is none), again with every recount: paper only, no order
-  // Two lists work side by side (the owner: "keep the signals shapewise also and keep the calls signals with earlier logic as well.
-  // Both should work hand in hand"): the BREAK calls (a close outside the value area, 12:10 to 13:30) and the SHAPE calls (each
-  // shape's own setup, 10:15 to 14:30); each list has its own one call open at a time. The shape's name stands above each profile
-  // One marker set for the Shape and the Impulse marks (15 November, the owner, with the texts of two calls drawn over each other
-  // on one candle: "why it is mixing up ?"): two sets each drew at the same spot; in one set the chart stacks them, one above the other
-  const markSets = { shape: [], impulse: [] }; let allMarks = null;
-  function drawMarks(which, marks) {
-    if (!SHOW_CALLS) marks = [];
-    markSets[which] = marks;
-    if (!allMarks) allMarks = LC.createSeriesMarkers(candles, []);
-    allMarks.setMarkers([...markSets.shape, ...markSets.impulse].sort((a, b) => a.time - b.time));
-  }
-  let shapeStops = [];
-  function drawShape() {
-    const box = $("shape"), on = $("show-shape").checked;
-    box.hidden = !on;
-    for (const l of shapeStops) candles.removePriceLine(l);
-    shapeStops = [];
-    if (!on) { drawMarks("shape", []); return; }
-    const days = VolProfile.sessions(state.fine), fine = days[days.length - 1] || [];
-    if (!fine.length) { box.innerHTML = `<div class="line"><span class="badge">…</span><span>Reading the candles…</span></div>`; return; }
-    const have = [...state.fineVolumes.values()].some(v => v > 0), weights = have ? state.fineVolumes : null;
-    const b5 = VpShape.five(fine), now = Date.now() / 1000, closed = b5.filter(b => b.time + 300 <= now).length, c = VpShape.CFG;
-    const p = VpShape.read(fine, weights), lists = [{ key: "Break", calls: VpShape.calls(b5, closed, fine, weights), from: c.from, to: c.to }, { key: "Shape", calls: VpShape.shapeCalls(b5, closed, fine, weights), from: c.shapeFrom, to: c.shapeTo }];
-    const day = dayOf(fine[0].time), today = Math.floor((fine[0].time + IST) / 86400) === Math.floor((now + IST) / 86400), clock = VpShape.hm(now);
-    const pts = (x) => `<span class="v ${x >= 0 ? "up" : "down"}">${x >= 0 ? "+" : "−"}${num(Math.abs(x))} points</span>`;
-    const how = (t) => t.how === "stop" ? `stop ${VpShape.hm(t.exitTime)}` : t.how === "time" ? `out ${VpShape.hm(t.exitTime)}` : "open";
-    let html = `<div class="line"><span><b>Shape signal</b> <span class="k">paper only</span></span><span><span class="k">Shape ${day}</span> <span class="v">${VpShape.NAMES[p.shape]}</span></span>`
-      + `<span><span class="k">Value area so far</span> <span class="v">${num(p.val)}</span> <span class="k">to</span> <span class="v">${num(p.vah)}</span> <span class="k">busiest</span> <span class="v">${num(p.poc)}</span></span></div>`;
-    for (const L of lists) {
-      const open = L.calls.find(t => t.how === "open"), state2 = !today || clock > L.to ? "window over" : clock < L.from ? `from ${L.from}` : "waiting";
-      html += `<div class="line"><span class="badge ${open ? open.side.toLowerCase() : ""}">${open ? "BUY " + open.side : "WAIT"}</span><span><b>${L.key} calls</b> <span class="k">${L.from} to ${L.to}</span></span>`
-        + (open ? `<span><b>Call ${open.n}</b>${open.setup ? " · " + VpShape.SETUPS[open.setup] : ""} · fired <span class="v">${VpShape.hm(open.entryTime)}</span> <span class="k">at</span> <span class="v">${num(open.entry)}</span></span><span><span class="k">Stop</span> <span class="v">${num(open.stop)}</span></span><span><span class="k">Now</span> ${pts(open.points)}</span>`
-                : `<span class="k">No call open (${state2})</span>`)
-        + L.calls.filter(t => t !== open).map(t => `<span><span class="k">${t.n}.</span> <span class="v">${VpShape.hm(t.entryTime)} ${t.side} ${num(t.entry)}</span> <span class="k">${t.setup ? t.setup.split("-")[0] + " · " : ""}${how(t)}</span> ${pts(t.points)}</span>`).join("")
-        + (L.calls.length > 1 ? `<span><span class="k">Total</span> ${pts(L.calls.reduce((a, t) => a + t.points, 0))}</span>` : "") + `</div>`;
-    }
-    html += `<div class="line rule"><span class="k">Break calls: a 5-minute candle closing outside the day's value area so far, stop at the busiest price of that moment. Shape calls: P a dip to the busiest price that holds (CE); B a rise to it that fails (PE); D a turn at the value area's high (PE) or low (CE); Double Zone a close across the gap. Every call is out at its stop or at ${c.exit}.${have ? "" : " Counted by time: no volume."}</span></div>`;
-    box.innerHTML = html;
-    // on the chart: each call's entry and exit (the shape calls carry their shape's letter), and the open calls' stops
-    const seconds = { "1m": 60, "5m": 300, "15m": 900 }[state.interval], at = (t) => { const b = state.bars.find(b => t >= b.time && t < b.time + seconds); return b ? b.time + IST : null; };
-    const marks = [];
-    for (const L of lists) for (const t of L.calls) {
-      const up = t.side === "CE", e = at(t.entryTime), x = t.exitTime != null ? at(t.exitTime) : null, tag = L.key === "Shape" ? (t.shape === "Double" ? "DZ" : t.shape) + " " : "";
-      if (e != null) marks.push({ time: e, position: up ? "belowBar" : "aboveBar", color: css(up ? "--up" : "--down"), shape: up ? "arrowUp" : "arrowDown", text: tag + t.side + " " + t.n });
-      if (x != null) marks.push({ time: x, position: up ? "aboveBar" : "belowBar", color: css("--muted"), shape: up ? "arrowDown" : "arrowUp", text: (tag ? "x" + tag.trim() : "X") + t.n });
-      if (SHOW_CALLS && t.how === "open") shapeStops.push(candles.createPriceLine({ price: t.stop, title: L.key + " stop", color: css("--down"), lineWidth: 1, lineStyle: LC.LineStyle.Dashed, axisLabelVisible: true }));
-    }
-    drawMarks("shape", marks);
-  }
+  // 15 November, the owner, with the Pine script "Volume Profile Anatomies (D / B / P / Double Zone)". The tick box puts the day's
+  // shape's name above each day's profile (rebuild, drawTodayNames; the running day's from the panel's shown shape). Its calls (the
+  // break calls and the shape calls, static/vpshape.js) had their lines and marks in the calls block and on the chart, hidden from 16
+  // November and taken off on 29 November with the whole block (the owner: "dont hide it, remove it, dont want it"); the rules stay in
+  // static/vpshape.js, unchanged, with lab/check_vpshape.js.
 
   // ---------------------------------------------------------------- the Impulse MACD (static/impulse.js)
   // 15 November, the owner, with LazyBear's Pine script "Impulse MACD": "develope a best strategy out of it and develop the same on
   // volume profile page". One tick box, off until ticked; with it off the page is as it was. On: the indicator in a pane of its own
   // under the chart (and under the RSI's), drawn as the script draws it: md as coloured bars, md minus its signal as blue bars, the
-  // signal as a line; and the Impulse calls: the page's break calls that the impulse agrees with (the rule is in impulse.js).
-  // The pane follows the candle size shown; the calls always read the 5-minute candles of the last five days. Paper only
-  let imp = null, impStop = null;
+  // signal as a line. The pane follows the candle size shown. The Impulse calls (the page's break calls that the impulse agrees with,
+  // static/impulse.js) had their lines and their Impulse call table in the calls block under the chart, hidden from 16 November and
+  // taken off on 29 November with the whole block (the owner: "dont hide it, remove it, dont want it"); the rule stays in
+  // static/impulse.js, unchanged, with lab/check_impulse.js. Paper only
+  let imp = null;
   // THE SETTINGS (29 November, the owner: "see check IMACD by Lazy bears and add the same settings which IMACD lazy bear has", then
   // "add the style and visibility settings as well", "the style and visibility settings should also come from Lazy bear indicator
   // settings", and with the indicator's Style tab on TradingView: "why you are not giving all the options same as like in the
@@ -1483,8 +1270,7 @@
           ${length("lengthMA", "Candles in the channel (the smoothed highs and lows) and in the zero-lag average. The script's default is 34.")}
           ${length("lengthSignal", "Candles in the signal line's average. The script's default is 9.")}
           <div class="row" title="Paints each price candle in its Bar Color (Style). The script's default is off.">${tick("barColors", "Enable bar colors")}</div>
-          ${SHOW_CALLS ? `<p class="hint">The Impulse calls keep ${Impulse.CFG.lengthMA} and ${Impulse.CFG.lengthSignal}, the lengths they were tested with.</p>` : ""}
-        </section>
+            </section>
         <section data-pane="1" hidden>
           <div class="row">${tick("midShow", "MidLine")}${sw("midColor", "midOpacity", "midWidth", "MidLine")}${type("mid", "MidLine")}</div>
           <div class="row">${tick("mdShow", "ImpulseMACD")}</div>
@@ -1583,157 +1369,8 @@
   }
   $("impulse-gear").hidden = !$("show-impulse").checked;
   $("impulse-gear").addEventListener("click", impulseDialog);
-  function drawImpulse() {
-    const box = $("impulse"), on = $("show-impulse").checked;
-    box.hidden = !on;
-    if (impStop) { candles.removePriceLine(impStop); impStop = null; }
-    if (!on) { drawMarks("impulse", []); return; }
-    const days = VolProfile.sessions(state.fine), fine = days[days.length - 1] || [];
-    if (!fine.length) { box.innerHTML = `<div class="line"><span class="badge">…</span><span>Reading the candles…</span></div>`; return; }
-    const have = [...state.fineVolumes.values()].some(v => v > 0), weights = have ? state.fineVolumes : null;
-    const all5 = VpShape.five(state.fine), now = Date.now() / 1000, dayNo = (t) => Math.floor((t + IST) / 86400), last = dayNo(fine[0].time);
-    const closed = all5.filter(b => dayNo(b.time) === last && b.time + 300 <= now).length;
-    const got = Impulse.calls(all5, closed, fine, weights), calls = got.calls, open = calls.find(t => t.how === "open"), c = VpShape.CFG, ic = Impulse.CFG;
-    const day = dayOf(fine[0].time), today = last === dayNo(now), clock = VpShape.hm(now);
-    const done = all5.filter(b => b.time + 300 <= now), x = done.length ? got.values.get(done[done.length - 1].time) : null;
-    // the sideways filter's reading on the last finished candle of the day: how often the closes crossed the busiest price in two hours
-    const today5 = all5.filter(b => dayNo(b.time) === last), kLast = closed - 1, before = kLast >= ic.minBars ? VpShape.read(fine.filter(m => m.time < today5[kLast].time), weights) : null;
-    const crossed = before ? Impulse.crossings(today5, kLast, before.poc) : null, choppy = crossed != null && crossed > ic.chopMax;
-    const stopped = calls.filter(t => t.how === "stop").pop(), sinceStop = stopped ? today5.findIndex(b => b.time === today5[kLast].time) - today5.findIndex(b => b.time === stopped.exitTime) : Infinity, pausing = today && !open && sinceStop < ic.pauseBars;
-    const pts = (v) => `<span class="v ${v >= 0 ? "up" : "down"}">${v >= 0 ? "+" : "−"}${num(Math.abs(v))} points</span>`;
-    const how = (t) => t.how === "stop" ? `stop ${VpShape.hm(t.exitTime)}` : t.how === "time" ? `out ${VpShape.hm(t.exitTime)}` : "open";
-    const state2 = !today || clock >= c.exit ? "the day is over" : "waiting";
-    const words = !x || x.sh == null ? "not enough candles yet" : x.md > 0 ? (x.sh > 0 ? "up and growing" : "up, fading") : x.md < 0 ? (x.sh < 0 ? "down and growing" : "down, fading") : "none (inside the channel)";
-    let html = `<div class="line"><span class="badge ${open ? open.side.toLowerCase() : ""}">${open ? "BUY " + open.side : "WAIT"}</span><span><b>Impulse calls</b> <span class="k">all day · paper only</span></span>`
-      + (open ? `<span><b>Call ${open.n}</b> · fired <span class="v">${VpShape.hm(open.entryTime)}</span> <span class="k">at</span> <span class="v">${num(open.entry)}</span></span><span><span class="k">Stop</span> <span class="v">${num(open.stop)}</span></span><span><span class="k">Now</span> ${pts(open.points)}</span>`
-              : `<span class="k">No call open (${today && clock < c.exit && choppy ? "sideways: calls are held back" : pausing ? "pause after a stop" : state2})</span>`)
-      + calls.filter(t => t !== open).map(t => `<span><span class="k">${t.n}.</span> <span class="v">${VpShape.hm(t.entryTime)} ${t.side} ${num(t.entry)}</span> <span class="k">${how(t)}</span> ${pts(t.points)}</span>`).join("")
-      + (calls.length > 1 ? `<span><span class="k">Total</span> ${pts(calls.reduce((a, t) => a + t.points, 0))}</span>` : "") + `</div>`;
-    html += `<div class="line"><span><span class="k">Impulse on the last 5-minute candle (${day}):</span> <span class="v">${words}</span></span>` + (x && x.sb != null ? `<span><span class="k">Impulse MACD</span> <span class="v">${num(x.md)}</span> <span class="k">signal</span> <span class="v">${num(x.sb)}</span></span>` : "")
-      + (crossed != null ? `<span><span class="k">Sideways check: the price crossed the busiest price</span> <span class="v ${choppy ? "down" : ""}">${crossed} time${crossed === 1 ? "" : "s"}</span> <span class="k">in the last 2 hours (calls are held back above ${ic.chopMax})</span></span>` : "") + `</div>`;
-    html += `<div class="line rule"><span class="k">Impulse calls, all day from the open with no limit on their number: a 5-minute candle closing outside the day's value area so far gives a call only when the Impulse MACD agrees and is growing on that candle: above 0 and above its signal for Buy CE, below 0 and below its signal for Buy PE${ic.bright ? ", and its bar is the bright colour, lime for Buy CE and red for Buy PE" : ""}. No call while the market is sideways (the price crossed the busiest price more than ${ic.chopMax} times in the last 2 hours), and none for ${ic.pauseBars * 5} minutes after a stopped call. Stop at the busiest price of that moment; out at the stop or at ${c.exit}.${have ? "" : " Counted by time: no volume."}</span></div>`;
-    box.innerHTML = html;
-    const seconds = { "1m": 60, "5m": 300, "15m": 900 }[state.interval], at = (t) => { const b = state.bars.find(b => t >= b.time && t < b.time + seconds); return b ? b.time + IST : null; };
-    const marks = [];
-    for (const t of calls) {
-      const up = t.side === "CE", e = at(t.entryTime), xx = t.exitTime != null ? at(t.exitTime) : null;
-      if (e != null) marks.push({ time: e, position: up ? "belowBar" : "aboveBar", color: css(up ? "--up" : "--down"), shape: up ? "arrowUp" : "arrowDown", text: "I " + t.side + " " + t.n });
-      if (xx != null) marks.push({ time: xx, position: up ? "aboveBar" : "belowBar", color: css("--muted"), shape: up ? "arrowDown" : "arrowUp", text: "xI" + t.n });
-      if (SHOW_CALLS && t.how === "open") impStop = candles.createPriceLine({ price: t.stop, title: "Impulse stop", color: css("--down"), lineWidth: 1, lineStyle: LC.LineStyle.Dashed, axisLabelVisible: true });
-    }
-    drawMarks("impulse", marks);
-  }
-
-  // ---------------------------------------------------------------- the Impulse call table
-  // 15 November, the owner: "make a separate table with header as Impulse call table as a sperate capsule tab and add all the impulse
-  // calls in that table. table should have scroll up and down button. table should have all the headers a fixed row and also should
-  // have the functionality of moving the column from left to right and right to left by holding the column itself."
-  // Every Impulse call of the days the page holds (the last five; the first of them only warms the averages up), the newest first.
-  // The header row stays while the rows move under it; a column is moved by holding its header and dragging it left or right, with
-  // the mouse or a finger; the order is remembered on this device. The calls are the ones static/impulse.js gives: nothing is decided here
-  const IMP_COLS = [["day", "Date"], ["n", "No."], ["side", "Call"], ["signal", "Signal candle"], ["entryAt", "Entry time"], ["entry", "Entry"], ["stop", "Stop"],
-                    ["exitAt", "Exit time"], ["exit", "Exit"], ["how", "Ended by"], ["points", "Points"], ["md", "Impulse MACD"], ["sb", "Signal line"], ["shape", "Shape then"]];
-  let impOrder = IMP_COLS.map(c => c[0]), impPast = new Map(), impHead = "", impBody = "", impDrag = null;
-  try { const saved = JSON.parse(localStorage.getItem("volumeProfileImpulseCols") || "null"); if (Array.isArray(saved) && saved.length === impOrder.length && impOrder.every(k => saved.includes(k))) impOrder = saved; } catch (e) {}
-  const tableShown = () => !$("imptable").hidden;
-  function impulseRows() {
-    const days = VolProfile.sessions(state.fine), have = [...state.fineVolumes.values()].some(v => v > 0), weights = have ? state.fineVolumes : null, now = Date.now() / 1000, rows = [];
-    for (let i = 1; i < days.length; i++) {  // the first day loaded has no candles before it for the averages: it only warms them up
-      const fine = days[i], lastDay = i === days.length - 1, key = `${state.name}|${fine[0].time}|${fine.length}|${have}`;
-      let calls = lastDay ? null : impPast.get(key);
-      if (!calls) {
-        const all5 = VpShape.five(days.slice(0, i + 1).flat()), dayNo = Math.floor((fine[0].time + IST) / 86400);
-        const closed = all5.filter(b => Math.floor((b.time + IST) / 86400) === dayNo && b.time + 300 <= now).length;
-        calls = Impulse.calls(all5, closed, fine, weights).calls;
-        if (!lastDay) { if (impPast.size > 40) impPast.clear(); impPast.set(key, calls); }
-      }
-      for (const t of calls) rows.push({ t, day: dayOf(fine[0].time) });
-    }
-    return rows.sort((a, b) => b.t.entryTime - a.t.entryTime);
-  }
-  function drawImpulseTable() {
-    if (!tableShown() || impDrag) return;
-    const names = new Map(IMP_COLS), head = impOrder.join(",");
-    if (head !== impHead) { impHead = head; impBody = ""; $("imptable").querySelector("thead tr").innerHTML = impOrder.map(k => `<th data-col="${k}" title="Hold and drag to move this column">${names.get(k)}</th>`).join(""); }
-    const rows = impulseRows(), sign = (x) => `${x >= 0 ? "+" : "−"}${num(Math.abs(x))}`;
-    const cell = {
-      day: (r) => `<td class="k">${r.day}</td>`, n: (r) => `<td class="k">${r.t.n}</td>`,
-      side: (r) => `<td><span class="side ${r.t.side.toLowerCase()}">Buy ${r.t.side}</span></td>`,
-      signal: (r) => `<td>${VpShape.hm(r.t.signalTime)}</td>`, entryAt: (r) => `<td>${VpShape.hm(r.t.entryTime)}</td>`, entry: (r) => `<td>${num(r.t.entry)}</td>`, stop: (r) => `<td>${num(r.t.stop)}</td>`,
-      exitAt: (r) => `<td>${r.t.exitTime != null ? VpShape.hm(r.t.exitTime) : "—"}</td>`, exit: (r) => `<td>${r.t.exit != null ? num(r.t.exit) : "—"}</td>`,
-      how: (r) => `<td class="k">${r.t.how === "stop" ? "Stop" : r.t.how === "time" ? "15:15" : "Still open"}</td>`,
-      points: (r) => `<td class="${r.t.points >= 0 ? "up" : "down"}">${sign(r.t.points)}</td>`,
-      md: (r) => `<td>${num(r.t.md)}</td>`, sb: (r) => `<td>${r.t.sb != null ? num(r.t.sb) : "—"}</td>`, shape: (r) => `<td class="k">${VpShape.NAMES[r.t.shape].split(" (")[0]}</td>`,
-    };
-    const body = rows.map(r => `<tr>${impOrder.map(k => cell[k](r)).join("")}</tr>`).join("");
-    if (body !== impBody) { impBody = body; $("imptable").querySelector("tbody").innerHTML = body; }
-    const empty = $("imptable-empty"); empty.hidden = rows.length > 0;
-    if (!rows.length) empty.textContent = state.fine.length ? "No Impulse call on the days loaded." : "Reading the candles…";
-  }
-  // a column is moved by holding its header: the header under the pointer shows on which side it will land
-  (() => {
-    const table = $("imptable"), heads = () => [...table.querySelectorAll("th")], clear = () => heads().forEach(th => th.classList.remove("before", "after", "drag"));
-    const target = (x) => { const hs = heads().filter(th => th.dataset.col !== impDrag.key); let best = null; for (const th of hs) { const r = th.getBoundingClientRect(); if (x >= r.left && x <= r.right) best = { th, after: x > r.left + r.width / 2 }; }
-      if (!best && hs.length) { const first = hs[0].getBoundingClientRect(), lastTh = hs[hs.length - 1]; best = x < first.left ? { th: hs[0], after: false } : { th: lastTh, after: true }; } return best; };
-    table.addEventListener("pointerdown", (e) => { const th = e.target.closest("th"); if (!th || (e.pointerType === "mouse" && e.button !== 0)) return; impDrag = { key: th.dataset.col, x: e.clientX, moved: false, id: e.pointerId }; try { th.setPointerCapture(e.pointerId); } catch (err) {} });
-    table.addEventListener("pointermove", (e) => { if (!impDrag || e.pointerId !== impDrag.id) return; if (!impDrag.moved && Math.abs(e.clientX - impDrag.x) < 6) return; impDrag.moved = true; e.preventDefault();
-      clear(); const own = heads().find(th => th.dataset.col === impDrag.key); if (own) own.classList.add("drag"); const t = target(e.clientX); if (t) t.th.classList.add(t.after ? "after" : "before"); });
-    const end = (e, drop) => { if (!impDrag || e.pointerId !== impDrag.id) return; const d = impDrag, t = drop && d.moved ? target(e.clientX) : null; impDrag = null; clear();
-      if (t) { const order = impOrder.filter(k => k !== d.key), at = order.indexOf(t.th.dataset.col) + (t.after ? 1 : 0); order.splice(at, 0, d.key); impOrder = order; try { localStorage.setItem("volumeProfileImpulseCols", JSON.stringify(order)); } catch (err) {} }
-      drawImpulseTable(); };
-    table.addEventListener("pointerup", (e) => end(e, true)); table.addEventListener("pointercancel", (e) => end(e, false));
-  })();
-  // the two capsules: the calls' lines, or the table
-  function showCalls(which) {
-    const tab = which === "table";
-    $("calls").hidden = tab; $("imptable").hidden = !tab;
-    $("tab-lines").classList.toggle("on", !tab); $("tab-imptable").classList.toggle("on", tab);
-    $("tab-lines").setAttribute("aria-selected", String(!tab)); $("tab-imptable").setAttribute("aria-selected", String(tab));
-    try { localStorage.setItem("volumeProfileCallsTab", tab ? "table" : "lines"); } catch (e) {}
-    drawImpulseTable(); window.dispatchEvent(new Event("resize"));
-  }
-  $("tab-lines").addEventListener("click", () => { openCalls(); showCalls("lines"); }); $("tab-imptable").addEventListener("click", () => { openCalls(); showCalls("table"); });
-  // the block's own controls: hidden (the chart takes its room), larger, the rules in words. Each is remembered on the device
-  const callsLook = { shut: true, large: false, rules: false };
-  try { Object.assign(callsLook, JSON.parse(localStorage.getItem("volumeProfileCallsLook") || "{}")); } catch (e) {}
-  function drawCallsLook() {
-    const wrap = $("calls-wrap"), set = (id, on, off, yes) => { const b = $(id); b.setAttribute("aria-pressed", String(!!on)); b.title = on ? yes : off; b.setAttribute("aria-label", b.title); };
-    wrap.classList.toggle("shut", !!callsLook.shut); wrap.classList.toggle("large", !!callsLook.large && !callsLook.shut); $("calls").classList.toggle("rules", !!callsLook.rules);
-    set("calls-hide", callsLook.shut, "Hide the calls", "Show the calls"); set("calls-size", callsLook.large, "Make the calls larger", "Make the calls small again"); set("calls-rules", callsLook.rules, "Show the rules in words", "Hide the rules in words");
-    try { localStorage.setItem("volumeProfileCallsLook", JSON.stringify(callsLook)); } catch (e) {}
-    window.dispatchEvent(new Event("resize"));
-  }
-  function openCalls() { if (callsLook.shut) { callsLook.shut = false; drawCallsLook(); } }
-  $("calls-hide").addEventListener("click", () => { callsLook.shut = !callsLook.shut; drawCallsLook(); });
-  $("calls-size").addEventListener("click", () => { callsLook.large = !callsLook.large; callsLook.shut = false; drawCallsLook(); });
-  $("calls-rules").addEventListener("click", () => { callsLook.rules = !callsLook.rules; callsLook.shut = false; drawCallsLook(); if (callsLook.rules && tableShown()) showCalls("lines"); });
+  // the note under the chart: one line; a press opens it whole
   $("note").addEventListener("click", () => $("note").classList.toggle("open"));
-  drawCallsLook();
-
-  // ---------------------------------------------------------------- the calls' scroll buttons
-  // shown only while the block that is open (the calls' lines or the Impulse call table) is longer than its room. One press moves
-  // it by ONE row (a row of text, or a row of the table): the lower button one row down, the upper one one row up; at an end its
-  // button goes pale. They follow what the block holds (a signal ticked on or off, a new call, the other capsule)
-  (() => {
-    const lines = $("calls"), table = $("imptable"), wrap = $("calls-scroll"), up = $("calls-up"), down = $("calls-down");
-    const box = () => table.hidden ? lines : table;
-    const row = () => { if (!table.hidden) { const tr = table.querySelector("tbody tr"); if (tr) return Math.round(tr.getBoundingClientRect().height); }
-      const cs = getComputedStyle($("sig")), h = parseFloat(cs.lineHeight); return Math.round((h > 0 ? h : parseFloat(cs.fontSize) * 1.4) + 2); };  // one row of the calls' text, with the gap between rows
-    const most = () => box().scrollHeight - box().clientHeight;
-    const look = () => {
-      const more = most() > 4;
-      wrap.hidden = !more;
-      lines.style.paddingRight = more && table.hidden ? "52px" : "";  // the words keep clear of the buttons
-      table.style.paddingRight = more && !table.hidden ? "52px" : "";
-      up.disabled = box().scrollTop <= 2; down.disabled = box().scrollTop >= most() - 2;
-    };
-    const go = (dir) => box().scrollTo({ top: Math.max(0, Math.min(most(), box().scrollTop + dir * row())), behavior: "smooth" });
-    up.addEventListener("click", () => go(-1)); down.addEventListener("click", () => go(1));
-    for (const el of [lines, table]) { el.addEventListener("scroll", look, { passive: true }); new MutationObserver(look).observe(el, { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden"] }); }
-    window.addEventListener("resize", look);
-    look();
-  })();
-  try { if (localStorage.getItem("volumeProfileCallsTab") === "table") showCalls("table"); } catch (e) {}
 
   // ---------------------------------------------------------------- the explanation panel
   // The owner's build document "Live Volume Profile Explanation Panel" (17 November). The server works it out with the document's
@@ -1858,7 +1495,7 @@
   $("show-panel").addEventListener("change", () => { save(); drawPanel(); loadPanel(); setVwap(); profile.requestUpdate && profile.requestUpdate(); });  // the panel's last answer is kept: today's shape label is drawn from it (18 November)
   $("show-signal").addEventListener("change", () => { save(); drawSignal(); if ($("show-signal").checked) loadSignal(); });
   $("show-shape").addEventListener("change", () => { save(); rebuild(); loadPanel(); });
-  $("show-impulse").addEventListener("change", () => { save(); $("impulse-gear").hidden = !$("show-impulse").checked; setImpulse(); drawImpulse(); drawLegend(); });
+  $("show-impulse").addEventListener("change", () => { save(); $("impulse-gear").hidden = !$("show-impulse").checked; setImpulse(); drawLegend(); });
   loadDrawings();
   press();
 
@@ -1951,7 +1588,7 @@
   // touch pad and a two-finger pinch on a phone zoom the chart only (the chart does that itself), never the page
   const pinPage = () => { if (window.scrollX || window.scrollY) window.scrollTo(0, 0); for (const el of [document.documentElement, document.body, $("main"), $("wrap")]) { if (el.scrollTop) el.scrollTop = 0; if (el.scrollLeft) el.scrollLeft = 0; } };
   window.addEventListener("scroll", pinPage, true);
-  window.addEventListener("wheel", (e) => { if (FLOW) return; if (e.ctrlKey || !e.target.closest("#chart, #tools, #info, #draw, #calls-wrap, #imp-shade")) e.preventDefault(); }, { passive: false });
+  window.addEventListener("wheel", (e) => { if (FLOW) return; if (e.ctrlKey || !e.target.closest("#chart, #tools, #info, #draw, #imp-shade")) e.preventDefault(); }, { passive: false });
   for (const kind of ["gesturestart", "gesturechange", "gestureend"]) document.addEventListener(kind, (e) => e.preventDefault());
   document.addEventListener("touchmove", (e) => { if (FLOW) return; if (e.touches.length > 1 && !e.target.closest("#chart")) e.preventDefault(); }, { passive: false });
   matchMedia("(prefers-color-scheme: dark)").addEventListener("change", paint);
