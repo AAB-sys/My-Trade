@@ -651,9 +651,23 @@ branch from `main`.
   The zoom preview column was then taken off ("remove the red box area, i dont need it": `ZOOM_PREVIEW = false`, code kept), and the AAA_V2
   frame fits the window (`fitAaa2` in detail.html: from its top edge to the window's bottom), so the time axis is in view without scrolling.
   The range presets choose only how far back the chart shows, on the time frame chosen (the owner: "If I sected 3M it automatically selects the
-  time as 30M which is wrong"; `PRESETS`, `setPreset`, `applyPreset`); a time frame change keeps the preset. For them `dhan.fetch_detail` serves
-  a range of more than 10 sessions on minute candles from `dhan.intraday_long` (up to 90 days, 30 for 1-minute, the old part kept 30 minutes;
-  every other range reads `intraday()` as before; `lab/check_intraday_long.py`). Sync in layout's crosshair also moves the other charts' legends.
+  time as 30M which is wrong"; `PRESETS`, `setPreset`, `applyPreset`); a time frame change keeps the preset. Each month preset and ALL show the
+  WHOLE period in the time frame chosen (the owner, with 3Y on 5 minutes starting on 31 August: "it should always show the all data for that time
+  frame including days, years and time as minutes to weeks"; "all time data is also present on Dhan"): the page asks `/indices/{name}/history`
+  (`?interval=1m..1w&days=N`, 0 = all) ONCE for the old candles and `/detail` (2w, or 3mo on day candles) every 20 s for the recent days, and
+  joins them (`getDeep`, `mergeDeep`). The server (`dhan.deep_history`) asks Dhan in pieces (90 days of minute candles, 1800 days of day candles
+  a request), newest first, in a thread of its own, back to the day asked or until Dhan has nothing older (an empty piece or a refusal), with no
+  limit of its own; while it works the answer is 202 with how far it got and the page says "asking Dhan ... (piece k of n)". Kept as whole
+  numbers in paise (24 bytes a candle, at most `DEEP_MAX_BARS` = 1.6 million in all, the least used dropped), today left out, the day before
+  added each new day; the answer is compressed columns of steps (`_deep_answer`), the last six kept; `/health` `feed.deep_history`.
+  `lab/check_deep_history.py` (37 checks, a stand-in for Dhan). On the page: bars thinner than a pixel are merged when drawn (`enableConflation`;
+  489,000 one-minute candles draw in about 20 ms a frame, 760 without); every series is emptied before another set of candles is put in
+  (`clearFirst`: otherwise the chart library threw "Value is null", its merged bars kept across an axis another series reshaped); from 20,000
+  candles (`BIG`) a live price and the 20-second refresh set only the candles that changed (`updateFrom`, `liveSet`, at a pace that grows with
+  the history: every price up to about 100,000 candles, about every 5 s at 489,000, every 10 s while bars are thinner than a pixel) and the
+  indicators only their last values (`refreshLast` in aaa2ind.js: on more than 50,000 candles computed on the last 10,000 when that gives the
+  same value where the two meet, else on all, at most every 30 s). `dhan.intraday_long` (PR #329) stays for a minute range of more than 10
+  sessions asked of `/detail`; AAA_V2 no longer asks one. Sync in layout's crosshair also moves the other charts' legends.
   Where Chartink draws a tool more simply than its name (Long/Short Position with no stop or target, pattern tools with no letters),
   AAA_V2 does the same: the owner asked for the same chart. It has NO rule and gives no call; no other page reads or writes it.
 - The server's own Dhan token (19 November, the owner: "what about TOTP option on Dhan ?", "yes, build it"): with `DHAN_PIN` and

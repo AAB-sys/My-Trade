@@ -153,11 +153,16 @@
   const shortOf = (k) => SHORT[k] || k.replace("m", "M").toUpperCase();
   // the range presets choose HOW FAR BACK the chart shows, on the time frame chosen (29 November, the owner: "I have selected 1M data but it is
   // not showing on 5M time frame. If I sected 3M it automatically selects the time as 30M which is wrong"; until then each preset also set a
-  // time frame of its own): [label, "s" = the last n sessions / "m" = the last n months / "all", n, the history asked of the server]. Minute
-  // candles reach back 30 days (1 minute) or 90 days (the others) at most: past that the chart shows what there is and the note says so.
+  // time frame of its own): [label, "s" = the last n sessions / "m" = the last n months / "all", n, the history asked for the "s" ones].
+  // The month presets and ALL show the WHOLE period in the time frame chosen (29 November, the owner, with 3Y on 5 minutes beginning on 31 August:
+  // "it should always show the all data for that time frame including days, years and time as minutes to weeks"): the old candles are asked
+  // once (/history: back to the day asked, or until Dhan has nothing older), the recent days every 20 s as before (/detail).
   const PRESETS = [["1D", "s", 1, "5d"], ["2D", "s", 2, "5d"], ["3D", "s", 3, "5d"], ["5D", "s", 5, "5d"], ["10D", "s", 10, "2w"], ["1M", "m", 1, "3mo"], ["2M", "m", 2, "3mo"],
     ["3M", "m", 3, "3mo"], ["4M", "m", 4, "6mo"], ["6M", "m", 6, "6mo"], ["9M", "m", 9, "1y"], ["1Y", "m", 12, "1y"], ["2Y", "m", 24, "2y"], ["3Y", "m", 36, "3y"], ["5Y", "m", 60, "5y"], ["8Y", "m", 96, "5y"], ["ALL", "all", 0, "5y"]];
   const DEFAULT_RANGE = { "1d": "1y", "1w": "2y" };
+  const candleWords = (c) => { const k = c.tf, n = parseInt(k, 10); return /m$/.test(k) ? `${n}-minute candles` : /h$/.test(k) ? `${n}-hour candles` : "day candles"; };
+  const presetWords = (p) => p[1] === "all" ? "all" : p[2] % 12 === 0 ? `${p[2] / 12} year${p[2] > 12 ? "s" : ""} of` : `${p[2]} month${p[2] > 1 ? "s" : ""} of`;
+  const BIG = 20000;  // candles: from here a live price and the 20-second refresh set only the candles that changed (years of candles stay quick)
   const CHART_TYPES = ["Candlestick", "Bar OHLC", "Bar HLC", "Line", "Line with markers", "Step line", "Hollow Candles"];
   const APPEAR_DEFAULT = { upBody: "#23a95c", downBody: "#e83c4c", upWick: "#23a95c88", downWick: "#e83c4c88", rule: "open", hShow: true, hWidth: 1, hStyle: "solid", vShow: true, vWidth: 1, vStyle: "solid" };
   const STORE = "aaaV2";  // this page's own settings, apart from every other page's
@@ -204,6 +209,39 @@
     const c = cache.get(url); if (c && Date.now() - c.at < 8000) return c.p;
     const p = fetch(url, withTab()).then(async (r) => { if (r.status === 401) { location.href = "/login"; throw new Error("login"); } if (!r.ok) { let why = "HTTP " + r.status; try { why = (await r.json()).detail || why; } catch (e) {} throw new Error(why); } return r.json(); });
     cache.set(url, { at: Date.now(), p }); p.catch(() => cache.delete(url)); return p;
+  }
+  // the old candles of a month preset or ALL (/history): asked once whoever shows them; while Dhan is asked (202) the server says how far it got
+  const deepCache = new Map();  // url -> { p: promise of the candles, progress, at }
+  const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+  function decodeDeep(body) {  // the server's columns: each value a step from the one before (seconds; paise from the previous close)
+    const n = body.count, out = new Array(n); let t = 0, pc = 0;
+    for (let i = 0; i < n; i++) { t += body.t[i]; const o = pc + body.o[i], h = pc + body.h[i], l = pc + body.l[i], c = pc + body.c[i]; pc = c; out[i] = { time: t, open: o / 100, high: h / 100, low: l / 100, close: c / 100 }; }
+    return out;
+  }
+  function getDeep(url) {
+    const hit = deepCache.get(url); if (hit && !hit.failed) return hit;
+    const entry = { progress: null, failed: null, bars: null, from: null, at: Date.now() };
+    entry.p = (async () => {
+      for (let tries = 0; ; tries++) {
+        let r; try { r = await fetch(url, withTab()); } catch (e) { if (tries > 20) throw new Error("no answer from the server"); await sleep(3000); continue; }
+        if (r.status === 401) { location.href = "/login"; throw new Error("login"); }
+        if (r.status === 202) { try { entry.progress = await r.json(); } catch (e) {} for (const c of cells) if (c.deepUrl === url) c.showNote(); await sleep(1500); continue; }
+        if (!r.ok) { let why = "HTTP " + r.status; try { why = (await r.json()).detail || why; } catch (e) {} throw new Error(why); }
+        const body = await r.json(); entry.bars = decodeDeep(body); entry.from = body.from; entry.asked = body.asked_from; entry.problem = body.problem; return entry.bars;
+      }
+    })();
+    entry.p.catch((e) => { entry.failed = e.message; entry.at = Date.now(); });
+    deepCache.set(url, entry);
+    for (const k of [...deepCache.keys()].slice(0, Math.max(0, deepCache.size - 4))) deepCache.delete(k);  // the last four kept
+    return entry;
+  }
+  function mergeDeep(deep, recent) {  // the old candles before the first recent one, then the recent ones (a week or month cut by the recent part's start: the old one is whole)
+    if (!deep || !deep.length) return recent; if (!recent.length) return deep.slice();
+    const first = recent[0].time; let a = 0, z = deep.length;
+    while (a < z) { const m = (a + z) >> 1; if (deep[m].time < first) a = m + 1; else z = m; }
+    const out = deep.slice(0, a);
+    if (a < deep.length && deep[a].time === first && recent.length > 1) { out.push(Object.assign({}, deep[a])); for (let i = 1; i < recent.length; i++) out.push(recent[i]); return out; }
+    for (const b of recent) out.push(b); return out;
   }
   const istMin = (t) => Math.floor(((t + IST) % 86400 + 86400) % 86400 / 60);
   function aggregate(raw, t) {  // a time frame from the server's candles (counted from 09:15 each session; months, quarters, years)
@@ -259,7 +297,7 @@
       autoSize: true,
       layout: { attributionLogo: false, fontSize: 12, fontFamily: getComputedStyle(document.body).fontFamily, panes: { enableResize: true, separatorColor: css("--border") } },
       rightPriceScale: { scaleMargins: { top: 0.15, bottom: 0.15 } },
-      timeScale: { timeVisible: true, secondsVisible: false, rightOffset: 8, barSpacing: 9, minBarSpacing: 0.05 },  // thin enough for a preset's months of minute candles to fit
+      timeScale: { timeVisible: true, secondsVisible: false, rightOffset: 8, barSpacing: 9, minBarSpacing: 0.05, enableConflation: true },  // bars thinner than a pixel merged when drawn: years of minute candles stay quick
       crosshair: { mode: LC.CrosshairMode.Normal },
       localization: { priceFormatter: (p) => num(p), timeFormatter: (t) => { const d = new Date(t * 1000); return d.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "2-digit", timeZone: "UTC" }) + (c.intraday() ? "  " + d.toISOString().slice(11, 16) : ""); } },
     });
@@ -289,9 +327,43 @@
     };
     c.setMain = () => {
       if (!main) return;
+      c.drawnN = c.bars.length;
       main.setData(lineLike() ? c.bars.map(b => ({ time: b.time + IST, value: b.close })) : colored(c.bars, c.ctype));
       anchor.setData(c.bars.map(b => ({ time: b.time + IST, value: b.close })));
       volume.setData(c.volume && c.intraday() ? c.bars.filter(b => b.volume != null).map((b, i, all) => ({ time: b.time + IST, value: b.volume, color: (page.appear.rule === "prev" ? (i ? b.close >= all[i - 1].close : true) : b.close >= b.open) ? "rgba(91,188,101,0.3)" : "rgba(225,82,108,0.3)" })) : []);
+    };
+    // Another set of candles (a time frame, an index, a preset, the oldest day dropping out): every series is emptied FIRST and then filled, so
+    // the time axis only ever holds the new candles. The chart library keeps the bars it merged for drawing (conflation) when ANOTHER series
+    // reshapes the axis, and then asks for a candle that is not there ("Value is null", seen on 29 November while years of candles replaced a few
+    // days of them, from the moment the price held the new candles and the line the drawings hang on still the old ones).
+    c.clearFirst = () => {
+      if (c.ind) c.ind.setBars([]);
+      for (const s of [volume, anchor, main]) if (s) try { s.setData([]); } catch (e) {}
+    };
+    c.updateFrom = (d) => {  // the candles from index d on, set one by one on the chart: the last one drawn replaced, the new ones added
+      if (!main) return;
+      const line = lineLike(), vols = c.volume && c.intraday(), drawn = c.drawnN || 0;
+      for (let i = Math.max(0, d); i < c.bars.length; i++) {
+        const b = c.bars[i], p = c.bars[i - 1];
+        try {
+          main.update(line ? { time: b.time + IST, value: b.close } : colored(c.bars.slice(Math.max(0, i - 1), i + 1), c.ctype).slice(-1)[0]);
+          if (i >= drawn - 1 && (i >= drawn || c.bars.length <= BIG)) anchor.update({ time: b.time + IST, value: b.close });  // the line the drawings hang on: a new candle (on a long history it need not follow every price)
+          if (vols && b.volume != null) volume.update({ time: b.time + IST, value: b.volume, color: (page.appear.rule === "prev" ? (p ? b.close >= p.close : true) : b.close >= b.open) ? "rgba(91,188,101,0.3)" : "rgba(225,82,108,0.3)" });
+        } catch (e) {}
+      }
+      c.drawnN = c.bars.length;
+    };
+    // The candles from index d on, on a long history. Each update costs the chart library a pass over all of a series' candles (about 180 ms a
+    // series at 489,000 one-minute candles, in proportion below), so they are set at a pace that grows with the history: every live price up to
+    // about 100,000 candles, about every 5 s at 489,000; while the candles in view are thinner than a pixel (a candle that thin cannot show its
+    // move) every 10 s. The indicators' last values (indicators: true) every 1 to 10 s the same way. Shorter histories never come here.
+    c.pendingFrom = Infinity; c.flushedAt = 0; let indAt = 0;
+    c.liveSet = (d, indicators) => {
+      c.pendingFrom = Math.min(c.pendingFrom, d); if (indicators) c.pendingInd = true;
+      const ts = chart.timeScale(), r = ts.getVisibleLogicalRange(), thin = !!r && r.to - r.from > (ts.width() || 1000), n = c.bars.length;
+      if (Date.now() - c.flushedAt < (thin ? 10000 : Math.min(10000, n / 100))) return;
+      c.updateFrom(c.pendingFrom); c.pendingFrom = Infinity; c.flushedAt = Date.now();
+      if (c.pendingInd && c.ind && Date.now() - indAt >= (thin ? 10000 : Math.min(10000, Math.max(1000, n / 50)))) { indAt = Date.now(); c.pendingInd = false; c.ind.refreshLast(c.bars); }
     };
     c.updateLast = () => { const now = c.bars[c.bars.length - 1]; if (!now || !main) return; main.update(lineLike() ? { time: now.time + IST, value: now.close } : colored(c.bars.slice(-2), c.ctype).slice(-1)[0]); anchor.update({ time: now.time + IST, value: now.close }); };
 
@@ -343,21 +415,55 @@
 
     // the candles
     c.load = async () => {
-      const seq = ++c.seq, name = c.name, t = c.tfObj(), range = c.range || DEFAULT_RANGE[t.base] || "5d", vb = ({ "1m": "1m", "5m": "5m", "15m": "15m", "30m": "15m" })[t.base];
+      const seq = ++c.seq, name = c.name, t = c.tfObj(), vb = ({ "1m": "1m", "5m": "5m", "15m": "15m", "30m": "15m" })[t.base];
+      const p = c.preset && PRESETS.find(x => x[0] === c.preset), deep = !!p && p[1] !== "s";
+      const range = deep ? (c.intraday() ? "2w" : "3mo") : c.range || DEFAULT_RANGE[t.base] || "5d";  // with old candles: the recent days alone, every 20 s
+      c.deepUrl = deep ? `/indices/${encodeURIComponent(name)}/history?interval=${t.base}&days=${p[1] === "all" ? 0 : Math.ceil(p[2] * 30.44) + 7}` : null;
+      let old = null;
+      if (deep) {
+        const hit = deepCache.get(c.deepUrl);
+        if (!hit || !hit.failed || Date.now() - hit.at > 60000) {  // a refusal is asked again after a minute
+          const e = getDeep(c.deepUrl), url = c.deepUrl;
+          if (e.bars) old = e.bars;
+          else if (!(e.waiting || (e.waiting = new Set())).has(c)) { e.waiting.add(c); e.p.then(() => { if (c.alive && c.deepUrl === url) c.load(); }, () => { if (c.alive) c.showNote(); }); }  // drawn the moment they come
+        }
+      }
       try {
         const [detail, vol] = await Promise.all([getJSON(`/indices/${encodeURIComponent(name)}/detail?range=${range}&interval=${t.base}`), vb ? getJSON(`/indices/${encodeURIComponent(name)}/volume?interval=${vb}`).catch(() => null) : null]);
         if (seq !== c.seq || !c.alive) return;
-        c.summary = detail.summary; c.raw = (detail.candles || []).map(b => Object.assign({}, b));
-        c.vol = new Map(((vol && vol.bars) || []).map(([tt, x]) => [tt, x]));
-        c.bars = aggregate(withVolume(c.raw, c.vol, BASE_SEC[t.base]), t);
-        const key = name + c.tf + range + (c.preset || ""), fresh = key !== c.shownKey; c.shownKey = key;
-        c.setMain();
-        if (c.ind) c.ind.setBars(c.bars);
+        const recent = (detail.candles || []).map(b => Object.assign({}, b)), sec = BASE_SEC[t.base];
+        c.summary = detail.summary; c.vol = new Map(((vol && vol.bars) || []).map(([tt, x]) => [tt, x]));
+        let nb, recentN;
+        if (old && old.length > BIG && typeof t.k === "number") {  // years of candles: the old part made into this time frame once, the recent part each time
+          const first = recent.length ? recent[0].time : Infinity, ck = c.deepUrl + "|" + c.tf + "|" + first + "|" + old.length;
+          if (!c.deepPart || c.deepPart.key !== ck) { let a = 0, z = old.length; while (a < z) { const m = (a + z) >> 1; if (old[m].time < first) a = m + 1; else z = m; } const cut = old.slice(0, a); c.deepPart = { key: ck, raw: cut, bars: aggregate(cut, t) }; }
+          const tail = aggregate(withVolume(recent, c.vol, sec), t);
+          c.raw = c.deepPart.raw.concat(recent); nb = c.deepPart.bars.concat(tail); recentN = tail.length;
+        } else {
+          c.deepPart = null; c.raw = mergeDeep(old, recent); nb = aggregate(withVolume(c.raw, c.vol, sec), t); recentN = nb.length;
+        }
+        const key = name + c.tf + range + (c.preset || "") + (old ? "+old" : ""), fresh = key !== c.shownKey; c.shownKey = key;
+        const prev = c.bars; let d = -1;
+        if (!fresh && nb.length > BIG && prev.length && nb[0].time === c.shownFirst && nb.length >= prev.length && nb.length - prev.length <= 3) {
+          d = prev.length;  // only the candles that differ from those drawn are set again: usually the last one, a new one now and then
+          for (let i = Math.max(0, nb.length - recentN - 2); i < prev.length; i++) { const a = prev[i], b = nb[i]; if (a.time !== b.time || a.open !== b.open || a.high !== b.high || a.low !== b.low || a.close !== b.close || a.volume !== b.volume) { d = i; break; } }
+          if (d < prev.length - 1) d = -1;  // an older candle changed: everything again
+        }
+        c.bars = nb;
+        if (d >= 0) { if (d < nb.length) c.liveSet(d, true); }  // nothing changed: nothing to set
+        else {
+          let keepView = null;
+          if (fresh || (c.bars[0] && c.bars[0].time) !== c.shownFirst) { if (!fresh) keepView = chart.timeScale().getVisibleRange(); c.clearFirst(); }
+          c.shownFirst = c.bars[0] && c.bars[0].time; c.pendingFrom = Infinity; c.pendingInd = false;
+          c.setMain();
+          if (keepView) try { chart.timeScale().setVisibleRange(keepView); } catch (e) {}
+          if (c.ind) c.ind.setBars(c.bars);
+        }
         if (fresh) { if (c.preset) c.applyPreset(); else { c.presetShort = null; chart.timeScale().scrollToRealTime(); } }
         if (c.tools) c.tools.redraw();
         c.drawLegend(); c.placeScale(); drawZoomPreview(c);
         status(detail.summary && detail.summary.open ? "Live · updated " + new Date().toLocaleTimeString("en-GB") : "Market closed · updated " + new Date().toLocaleTimeString("en-GB"));
-        if (c === cells[active]) note(!c.bars.length ? "No candles for this time frame yet." : c.presetShort ? c.presetShort : c.volume && c.intraday() && !c.vol.size ? "Volume: the futures' volume is not available now." : !c.intraday() && c.volume ? "Volume is shown on intraday time frames (the futures' minute volume)." : "");
+        c.showNote();
       } catch (e) {
         if (seq !== c.seq) return;
         status("Couldn't load (" + e.message + "). Retrying…", true); if (!c.bars.length && c === cells[active]) note(String(e.message), true);
@@ -370,9 +476,21 @@
       if (p[1] === "s") { const day = (s) => Math.floor((s + IST) / 86400), days = [...new Set(bars.map(b => day(b.time)))]; from = days[Math.max(0, days.length - p[2])] * 86400 - IST; }
       else if (p[1] === "m") { const d = new Date((last + IST) * 1000); d.setUTCMonth(d.getUTCMonth() - p[2]); from = d.getTime() / 1000 - IST; }
       let i = bars.findIndex(b => b.time >= from); if (i < 0) i = 0;
-      chart.timeScale().setVisibleLogicalRange({ from: i - 0.5, to: bars.length - 1 + 3 });
-      const short = p[1] === "m" && bars[0].time > from + 3 * 86400, startDay = new Date((bars[0].time + IST) * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
-      c.presetShort = !short ? null : c.intraday() ? `${c.preset}: these candles go back to ${startDay}, so the chart shows from there (minute candles reach back 30 days for 1 minute, 90 days for the others; choose Daily or longer to see further).` : `${c.preset}: the history goes back to ${startDay}, so the chart shows from there.`;
+      const ts = chart.timeScale(), room = ts.width() || chartEl.clientWidth || 800, need = room / (bars.length - i + 4);  // thin enough for the whole period to fit
+      if (need < 0.05) ts.applyOptions({ minBarSpacing: Math.max(0.0005, need * 0.8) });
+      ts.setVisibleLogicalRange({ from: i - 0.5, to: bars.length - 1 + 3 });
+      const e = c.deepUrl && deepCache.get(c.deepUrl), late = e && e.from && e.asked ? (Date.parse(e.from) - Date.parse(e.asked)) / 864e5 > 4 : bars[0].time > from + 4 * 86400;  // Dhan's history begins after the day asked for
+      const short = p[1] === "m" && late, startDay = new Date((bars[0].time + IST) * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+      const what = candleWords(c);
+      c.presetShort = p[1] === "all" ? `ALL: from ${startDay}, as far back as Dhan's ${what} go.` : !short ? null : `${c.preset}: Dhan's ${what} begin on ${startDay}, so the chart shows from there.`;
+    };
+    c.showNote = () => {  // the line under the chart: the old candles on their way, a refusal, a preset's reach, the volume
+      if (c !== cells[active]) return;
+      const e = c.deepUrl && deepCache.get(c.deepUrl), p = c.preset && PRESETS.find(x => x[0] === c.preset);
+      if (e && !e.bars && !e.failed) { const g = e.progress; return note(`${c.preset}: asking Dhan for ${presetWords(p)} the ${candleWords(c)}${g && g.of > 1 ? ` (piece ${Math.min(g.done + 1, g.of)} of ${g.of})` : ""}… the recent days are shown meanwhile.`); }
+      if (e && e.failed) return note(`${c.preset}: ${e.failed} Only the recent days are shown; asked again in a minute.`, true);
+      if (e && e.problem) return note(`${c.preset}: part of the history only (${e.problem}).`, true);
+      note(!c.bars.length ? "No candles for this time frame yet." : c.presetShort ? c.presetShort : c.volume && c.intraday() && !c.vol.size ? "Volume: the futures' volume is not available now." : !c.intraday() && c.volume ? "Volume is shown on intraday time frames (the futures' minute volume)." : "");
     };
     let redrawAt = 0;
     c.applyTick = (tick) => {  // a live price: the candle forming now follows it at once
@@ -380,9 +498,18 @@
       const last = c.raw[c.raw.length - 1];
       if (b.time < last.time) return;
       if (b.time === last.time) Object.assign(last, { high: Math.max(last.high, b.high), low: Math.min(last.low, b.low), close: b.close }); else c.raw.push({ time: b.time, open: b.open, high: b.high, low: b.low, close: b.close });
-      const fresh = aggregate(withVolume(c.raw, c.vol, BASE_SEC[t.base]), t), grew = fresh.length !== c.bars.length; c.bars = fresh;
-      if (grew) c.setMain(); else c.updateLast();
-      if (Date.now() - redrawAt > 1000) { redrawAt = Date.now(); if (c.ind) c.ind.setBars(c.bars); if (c.tools) c.tools.redraw(); }
+      if (c.bars.length > BIG && typeof t.k === "number") {  // years of candles: only the last candle (or a new one) made again and set
+        const n = c.bars.length, lastT = c.bars[n - 1].time; let a = 0, z = c.raw.length;
+        while (a < z) { const m = (a + z) >> 1; if (c.raw[m].time < lastT) a = m + 1; else z = m; }
+        const tail = aggregate(withVolume(c.raw.slice(a), c.vol, BASE_SEC[t.base]), t);
+        c.bars.length = n - 1; for (const x of tail) c.bars.push(x);
+        c.liveSet(n - 1, true);
+        if (Date.now() - redrawAt > 1000) { redrawAt = Date.now(); if (c.tools) c.tools.redraw(); }
+      } else {
+        const fresh = aggregate(withVolume(c.raw, c.vol, BASE_SEC[t.base]), t), grew = fresh.length !== c.bars.length; c.bars = fresh;
+        if (grew) c.setMain(); else c.updateLast();
+        if (Date.now() - redrawAt > 1000) { redrawAt = Date.now(); if (c.ind) c.ind.setBars(c.bars); if (c.tools) c.tools.redraw(); }
+      }
       if (c.hover == null) { c.drawLegend(); drawZoomPreview(c); }
     };
     c.destroy = () => { c.alive = false; try { if (c.tools) c.tools.cancel(); } catch (e) {} try { chart.remove(); } catch (e) {} tb.remove(); el.remove(); };
@@ -481,7 +608,7 @@
     if (active !== k && cells[active] && cells[active].tools) cells[active].tools.cancel();
     active = k;
     cells.forEach((c, i) => { c.el.classList.toggle("on", i === k); c.tb.classList.toggle("on", i === k); });
-    const c = cells[k]; $("tf").textContent = shortOf(c.tf); paintPresets();
+    const c = cells[k]; $("tf").textContent = shortOf(c.tf); paintPresets(); c.showNote();
   }
   $("layout").addEventListener("click", () => {
     const L = layoutOf(page.layout);
