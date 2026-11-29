@@ -12,6 +12,12 @@
 //   colour   of each md bar: (h+l+c)/3 above mi: "lime" when also above hi, else "green"; not above mi: "red" when below lo, else "orange"
 // The averages run on through the days, as on a chart; the page gives them the last five days of candles.
 //
+// THE SETTINGS (29 November, the owner: "add the same settings which IMACD lazy bear has"): the script's own three inputs, with
+// its own names and defaults: lengthMA = input(34), lengthSignal = input(9), ebc = input(false, title="Enable bar colors")
+// (barcolor(ebc ? mdc : na): each price candle painted in the colour of its md bar). They are set in the page's Impulse MACD gear
+// and change the pane and the candles' paint only. The Impulse calls below keep CFG's 34 and 9, the lengths they were tested
+// with (and are not shown on the page since 16 November).
+//
 // THE CALLS (my own rule). The Impulse MACD alone gave no rule that held on two years of NIFTY 50 5-minute candles (11 Nov 2024
 // to 9 Nov 2026): every start of an impulse, every cross of its signal, with every exit tried, lost or held on one year only.
 // As a FILTER on the page's own break calls it did better than they do alone:
@@ -43,6 +49,14 @@
   const CFG = { lengthMA: 34, lengthSignal: 9, from: "09:15", to: "15:05", minBars: 3,  // the calls' day: no time cap (the owner, 15 November)
                 chopBars: 24, chopMax: 4, pauseBars: 3 };  // the sideways filter
   const IST = 19800;
+  // the script's inputs and their defaults; settings() turns what a settings box gave into a clean set (whole numbers 1 to 1000;
+  // the bar colours on only when they were ticked); anything unreadable takes the script's default
+  const SETTINGS = { lengthMA: 34, lengthSignal: 9, barColors: false }, MAX_LENGTH = 1000;
+  function settings(x) {
+    const whole = (v, d) => { const n = Number(v); return Number.isFinite(n) && n >= 1 ? Math.min(MAX_LENGTH, Math.round(n)) : d; };
+    x = x && typeof x === "object" ? x : {};
+    return { lengthMA: whole(x.lengthMA, SETTINGS.lengthMA), lengthSignal: whole(x.lengthSignal, SETTINGS.lengthSignal), barColors: x.barColors === true };
+  }
 
   // bars: [{time, open, high, low, close}] oldest first. Returns one entry a candle: {time, hi, lo, mi, md, sb, sh, colour}
   // (hi, lo, colour null for the first 33 candles; sb, sh null for the first 41)
@@ -86,6 +100,6 @@
     return { calls: list, values };
   }
 
-  const api = { CFG, compute, agrees, crossings, calls };
+  const api = { CFG, SETTINGS, MAX_LENGTH, settings, compute, agrees, crossings, calls };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.Impulse = api;
 })(typeof window !== "undefined" ? window : globalThis);

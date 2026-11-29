@@ -27,6 +27,20 @@ check("the colours: above the average and the channel lime; above the average on
 check("the colours: below the average and the channel red; below the average only orange", [I.compute([bar(0, 10, 12, 8, 10), bar(1, 10, 12, 8, 10), bar(2, 10, 12, 8, 10), bar(3, 10, 4, 1, 2)], c3)[3].colour, I.compute([bar(0, 10, 12, 8, 10), bar(1, 10, 12, 8, 10), bar(2, 10, 12, 8, 10), bar(3, 10, 11, 8, 8.5)], c3)[3].colour], ["red", "orange"]);
 check("a flat market: md 0 on every candle, the signal 0", (() => { const f = I.compute(Array.from({ length: 60 }, (_, i) => bar(i, 100, 101, 99, 100))); return [f.every(x => x.md === 0), f[59].sb]; })(), [true, 0]);
 check("the script's own lengths are 34 and 9", [I.CFG.lengthMA, I.CFG.lengthSignal], [34, 9]);
+
+// ---- the settings (29 November, the owner: "add the same settings which IMACD lazy bear has"): the script's three inputs
+check("the settings' defaults are the script's: lengthMA 34, lengthSignal 9, Enable bar colors off", [I.SETTINGS, I.settings(null), I.settings(undefined), I.settings("junk")], [{ lengthMA: 34, lengthSignal: 9, barColors: false }, { lengthMA: 34, lengthSignal: 9, barColors: false }, { lengthMA: 34, lengthSignal: 9, barColors: false }, { lengthMA: 34, lengthSignal: 9, barColors: false }]);
+check("a settings box's text is read as whole numbers; the bar colours only when ticked", [I.settings({ lengthMA: "21", lengthSignal: "5", barColors: true }), I.settings({ lengthMA: 20.6, lengthSignal: 3.2, barColors: "yes" })], [{ lengthMA: 21, lengthSignal: 5, barColors: true }, { lengthMA: 21, lengthSignal: 3, barColors: false }]);
+check("a length below 1, blank or unreadable takes the script's default; above 1000 is held at 1000", [I.settings({ lengthMA: 0, lengthSignal: -4 }), I.settings({ lengthMA: "", lengthSignal: "abc" }), I.settings({ lengthMA: 5000, lengthSignal: 1e9 }), I.settings({ lengthMA: 1, lengthSignal: 1 })], [{ lengthMA: 34, lengthSignal: 9, barColors: false }, { lengthMA: 34, lengthSignal: 9, barColors: false }, { lengthMA: 1000, lengthSignal: 1000, barColors: false }, { lengthMA: 1, lengthSignal: 1, barColors: false }]);
+{ // the lengths reach the indicator, the bar colours do not touch its numbers
+  const walk = Array.from({ length: 120 }, (_, i) => { const p = 100 + 10 * Math.sin(i / 7) + i * 0.2; return bar(i, p, p + 2, p - 2, p + 0.5); });
+  const s21 = I.compute(walk, I.settings({ lengthMA: 21, lengthSignal: 5 })), def = I.compute(walk, I.settings(null)), painted = I.compute(walk, I.settings({ barColors: true }));
+  check("lengthMA 21: the channel is ready at the 21st candle (34 by default)", [s21[19].hi, s21[20].hi != null, def[32].hi, def[33].hi != null], [null, true, null, true]);
+  check("lengthSignal 5: the signal is the plain average of the last 5 md", [s21[23].sb, near(s21[24].sb, s21.slice(20, 25).reduce((a, x) => a + x.md, 0) / 5), near(s21[60].sb, s21.slice(56, 61).reduce((a, x) => a + x.md, 0) / 5)], [null, true, true]);
+  check("the defaults give exactly the indicator as before (the script's 34 and 9)", JSON.stringify(def) === JSON.stringify(I.compute(walk)) && JSON.stringify(painted) === JSON.stringify(def), true);
+  check("the colours a painted candle wears are the md bars' own", s21.slice(20).every(x => ["lime", "green", "orange", "red"].includes(x.colour)), true);
+  check("a lengthMA longer than the candles: no channel, no colour, md 0 everywhere", (() => { const o = I.compute(walk.slice(0, 50), I.settings({ lengthMA: 60 })); return o.every(x => x.hi == null && x.colour == null && x.md === 0 && x.sb == null); })(), true);
+}
 check("agrees: CE needs md above 0 and above its signal; PE the mirror; a candle without a signal yet never agrees",
       [I.agrees({ md: 2, sb: 1, sh: 1 }, "CE"), I.agrees({ md: 2, sb: 3, sh: -1 }, "CE"), I.agrees({ md: -2, sb: -1, sh: -1 }, "PE"), I.agrees({ md: -2, sb: -1, sh: -1 }, "CE"), I.agrees({ md: 0, sb: 0, sh: 0 }, "CE"), I.agrees({ md: 2, sb: null, sh: null }, "CE"), I.agrees(undefined, "PE")],
       [true, false, true, false, false, false, false]);
@@ -51,6 +65,7 @@ got = I.calls(d.all, d.today.length, d.today, null);
 check("a run down: Buy PE, with md below 0 and below its signal", [got.calls.length, got.calls[0].side, got.calls[0].md < 0 && got.calls[0].md < got.calls[0].sb], [1, "PE", true]);
 check("the same candles give the same calls again", JSON.stringify(I.calls(d.all, d.today.length, d.today, null).calls), JSON.stringify(got.calls));
 check("the indicator's values come back by candle time, one a candle", [got.values.size, got.values.get(d.all[d.all.length - 1].time).md < 0], [d.all.length, true]);
+check("the calls take no settings: they keep the 34 and 9 they were tested with, whatever the gear says", [I.calls.length, I.CFG.lengthMA, I.CFG.lengthSignal, JSON.stringify([...got.values.values()]) === JSON.stringify(I.compute(d.all))], [4, 34, 9, true]);
 
 // the whole day (the owner, 15 November: "fired all the day ... there should not be any time cap or call numbers limit")
 {
