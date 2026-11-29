@@ -326,8 +326,11 @@ their own logic. Read this before touching the code.
     The plots' colours default to 65% opacity, the bar colours to 100%: read from the screenshot's swatches (every plot swatch is its
     colour at alpha 0.65 over the checker; the bar swatches solid #00FF00, #008000, #FF0000, #FF7F00). OUTPUT VALUES: Precision
     (Default = 2 decimals, or 0 to 8), Labels on price scale, Values in status line; INPUT VALUES: Inputs in status line.
-    VISIBILITY Ticks, Seconds 1-59, Minutes 1-59, Hours 1-24, Days 1-366, Weeks 1-52, Months 1-12, Ranges; the page's candles are
-    minutes, so the Minutes row decides (`Impulse.visibleOn`): outside it no pane, no paint, and the row above the chart says so.
+    VISIBILITY Ticks, Seconds 1-59, Minutes 1-59, Hours 1-24, Days 1-366, Weeks 1-52, Months 1-12, Ranges; each range with its
+    from box, a slider with two thumbs on one track and its to box (the owner, 29 November: "add the slider beside each range like
+    tradingview"): a thumb stops at the other, a box and its thumb follow each other, the track between the thumbs is coloured, and
+    a row's boxes and slider are greyed while its tick is off. The page's candles are minutes, so the Minutes row decides
+    (`Impulse.visibleOn`): outside it no pane, no paint, and the row above the chart says so.
   Footer: Defaults menu (Reset settings: the defaults saved here, else LazyBear's; Save as default: `volumeProfileImpulseDefaults`,
   also what a device without saved settings starts from), Cancel, Ok. Every change shows at once; Cancel, Escape (a colour or type
   list first) or a tap outside puts all back; Ok (or Enter in a figure) keeps it.

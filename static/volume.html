@@ -173,7 +173,16 @@
   #imp-dlg .row.sub > .n { padding-left: 25px; } #imp-dlg .c { display: inline-flex; align-items: center; gap: 6px; }
   #imp-dlg h3 { margin: 14px 0 2px; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
   #imp-dlg input[type="number"], #imp-dlg select { font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 5px 8px; min-height: 32px; }
-  #imp-dlg input[type="number"] { width: 92px; } #imp-dlg input.m { width: 72px; } #imp-dlg select { min-width: 120px; }
+  #imp-dlg input[type="number"] { width: 92px; } #imp-dlg input.m { width: 62px; }
+  #imp-dlg .rg { flex: 1 1 230px; justify-content: flex-end; } #imp-dlg .rg.off { opacity: .45; }
+  #imp-dlg .rs { position: relative; flex: 1 1 90px; min-width: 80px; max-width: 160px; height: 30px; }
+  #imp-dlg .rs i { position: absolute; left: 7px; right: 7px; top: 50%; height: 4px; margin-top: -2px; border-radius: 2px; background: linear-gradient(to right, var(--border) var(--a), var(--accent) var(--a), var(--accent) var(--b), var(--border) var(--b)); }
+  #imp-dlg .rs input[type="range"] { position: absolute; left: 0; top: 0; width: 100%; height: 100%; margin: 0; background: none; pointer-events: none; -webkit-appearance: none; appearance: none; }
+  #imp-dlg .rs input[type="range"]::-webkit-slider-runnable-track { background: none; height: 30px; }
+  #imp-dlg .rs input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; pointer-events: auto; width: 14px; height: 14px; margin-top: 8px; border-radius: 50%; background: var(--surface); border: 2px solid var(--accent); box-sizing: border-box; cursor: pointer; }
+  #imp-dlg .rs input[type="range"]::-moz-range-track { background: none; }
+  #imp-dlg .rs input[type="range"]::-moz-range-thumb { pointer-events: auto; width: 10px; height: 10px; border-radius: 50%; background: var(--surface); border: 2px solid var(--accent); cursor: pointer; }
+  #imp-dlg .rs input[type="range"]:focus-visible { outline: none; } #imp-dlg .rs input[type="range"]:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 35%, transparent); } #imp-dlg select { min-width: 120px; }
   #imp-dlg input[type="checkbox"] { width: 17px; height: 17px; accent-color: var(--accent); }
   #imp-dlg .pct { color: var(--muted); font-size: 12px; } #imp-dlg .hint { color: var(--muted); font-size: 12px; line-height: 1.45; margin: 6px 0 4px; }
   /* a colour button: the colour over a checker (its opacity), then a line as thick as the plot; a plot-type button beside it */
@@ -1464,6 +1473,9 @@
     const sw = (c, o, w, name) => `<button type="button" class="sw" data-c="${c}" data-o="${o}" data-w="${w == null ? "-" : w}" aria-label="${name}: colour, opacity${w ? ", thickness" : ""}"><span class="chk"><span class="fill"></span></span>${w == null ? "" : `<span class="ln"><i></i></span>`}</button>`;
     const type = (k, name) => `<button type="button" class="ty" data-t="${k}Style" aria-label="${name}: plot type"><svg viewBox="0 0 20 20" aria-hidden="true"></svg></button>`;
     const slot = `<span class="ty-slot"></span>`;
+    // a time frame's range: the from box, a slider with two thumbs on one track (as the indicator's own Visibility tab), the to box
+    const range = (k, name) => { const max = Impulse.RANGES[k], box = (e, w) => `<input type="number" class="m" data-k="${k}${e}" min="1" max="${max}" step="1" inputmode="numeric" aria-label="${name}: ${w}">`, thumb = (e, w) => `<input type="range" data-k="${k}${e}" min="1" max="${max}" step="1" aria-label="${name}: ${w} (slider)">`;
+      return `<span class="c rg" data-r="${k}">${box("From", "from")}<span class="rs"><i></i>${thumb("From", "from")}${thumb("To", "to")}</span>${box("To", "to")}</span>`; };
     shade.innerHTML = `<div id="imp-dlg" role="dialog" aria-modal="true" aria-labelledby="imp-dlg-h"><header><h2 id="imp-dlg-h">IMACD_LB</h2><button type="button" class="x" data-do="cancel" aria-label="Close"><svg viewBox="0 0 20 20"><path d="M5 5l10 10M15 5L5 15"/></svg></button></header>
       <div class="tabs" role="tablist">${["Inputs", "Style", "Visibility"].map((t, i) => `<button type="button" role="tab" data-tab="${i}" aria-selected="${i === 0}">${t}</button>`).join("")}</div>
       <div class="body">
@@ -1489,13 +1501,21 @@
           <div class="row">${tick("inputsLine", "Inputs in status line")}</div>
         </section>
         <section data-pane="2" hidden>
-          ${IMP_TIMES.map(([k, name]) => `<div class="row">${tick(k, name)}${Impulse.RANGES[k] ? `<span class="c"><input type="number" class="m" data-k="${k}From" min="1" max="${Impulse.RANGES[k]}" step="1" inputmode="numeric" aria-label="${name}: from"><span class="pct">–</span><input type="number" class="m" data-k="${k}To" min="1" max="${Impulse.RANGES[k]}" step="1" inputmode="numeric" aria-label="${name}: to"></span>` : ""}</div>`).join("")}
+          ${IMP_TIMES.map(([k, name]) => `<div class="row">${tick(k, name)}${Impulse.RANGES[k] ? range(k, name) : ""}</div>`).join("")}
           <p class="hint">This page's candles are 1, 5 and 15 minutes, so the Minutes row decides where the Impulse MACD is drawn.</p>
         </section>
       </div><footer><button type="button" data-do="menu" aria-haspopup="menu">Defaults <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 8l4 4 4-4"/></svg></button><span class="grow"></span><button type="button" data-do="cancel">Cancel</button><button type="button" class="ok" data-do="ok">Ok</button></footer></div>`;
     document.body.appendChild(shade);
     const dlg = shade.querySelector("#imp-dlg"), q = (k) => shade.querySelector(`[data-k="${k}"]`);
-    const fill = () => { for (const el of shade.querySelectorAll("[data-k]")) { const v = work[el.dataset.k]; if (el.type === "checkbox") el.checked = !!v; else el.value = v == null ? "" : String(v); } };
+    const fill = () => { for (const el of shade.querySelectorAll("[data-k]")) { const v = work[el.dataset.k]; if (el.type === "checkbox") el.checked = !!v; else el.value = v == null ? "" : String(v); } ranges(); };
+    // the sliders: the track between the thumbs in the accent colour; a row's boxes and slider greyed while its tick is off; the
+    // from thumb on top when both stand together in the right half, so it can still be taken (the to thumb cannot go further right)
+    const ranges = () => { for (const r of shade.querySelectorAll(".rg")) {
+      const k = r.dataset.r, max = Impulse.RANGES[k], a = impSet[k + "From"], b = impSet[k + "To"], off = !impSet[k];
+      r.style.setProperty("--a", ((a - 1) / (max - 1) * 100) + "%"); r.style.setProperty("--b", ((b - 1) / (max - 1) * 100) + "%");
+      r.classList.toggle("off", off); for (const i of r.querySelectorAll("input")) i.disabled = off;
+      r.querySelector('input[type="range"]').style.zIndex = a === b && a > (max + 1) / 2 ? 2 : "";
+    } };
     const looks = () => {  // the colour buttons and the plot-type icons, from the settings now
       const S = impSet;
       for (const b of shade.querySelectorAll(".sw")) { const c = impColour(S[b.dataset.c], S[b.dataset.o]), w = b.dataset.w, ln = b.querySelector(".ln i"); b.querySelector(".fill").style.background = c; if (ln) { ln.style.background = c; ln.style.height = (w && w !== "-" ? S[w] : 1) + "px"; } }
@@ -1521,7 +1541,14 @@
     document.addEventListener("keydown", key);
     shade.addEventListener("input", (e) => {
       const el = e.target;
-      if (el.dataset.k) { work[el.dataset.k] = el.type === "checkbox" ? el.checked : el.value; apply(); return; }
+      if (el.dataset.k) {
+        const k = el.dataset.k, m = /^([a-z]+)(From|To)$/.exec(k);
+        let v = el.type === "checkbox" ? el.checked : el.value;
+        if (m && el.type === "range") { const other = Number(impSet[m[1] + (m[2] === "From" ? "To" : "From")]); v = m[2] === "From" ? Math.min(Number(v), other) : Math.max(Number(v), other); el.value = String(v); }
+        work[k] = v; apply();
+        for (const o of shade.querySelectorAll(`[data-k="${k}"]`)) if (o !== el && o.type !== "checkbox") o.value = String(impSet[k] ?? "");
+        ranges(); return;
+      }
       if (el.dataset.pk && pop) { const b = pop.anchor; work[el.dataset.pk === "c" ? b.dataset.c : b.dataset.o] = el.value; apply(); const pv = pop.querySelector(".pv"); if (pv) pv.textContent = impSet[b.dataset.o] + "%"; }
     });
     shade.addEventListener("change", (e) => { if (e.target.type === "number" && e.target.dataset.k) { work = { ...impSet }; fill(); } });  // a figure it could not take shows what was taken
