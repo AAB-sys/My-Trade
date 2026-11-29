@@ -1127,3 +1127,50 @@ console.log("New Rule Chart: the double top rule and Rule 1 match the document's
   }
   console.log("New Rule Chart: Strategies > Previous Day Break: 09:30 to 14:40, the first close 0.25 ATR past the previous day's high (low) on a day that opened on the other side, its own stop 2 ATR and trail 3 ATR, once per side per day, off until ticked, on its own (Y1 to Y9)");
 }
+
+// ---- Strategies > Previous Day Retest (29 November, the owner: "yes build it, keep it untick in strategies"): on a day that opened below the
+// previous day's high, a close above it by 0.25 ATR, then a candle back to within 0.5 ATR of it with no close back below it (by 0.25 ATR); from the
+// 09:30 to the 14:40 candle the first close above the highs since that retest by 0.25 ATR gives Buy CE; the mirror at the low gives Buy PE; its own
+// exit: the stop 2 ATR beyond the line, trailing 3 ATR behind the best close; once per side per day; off until ticked, run on its own
+{
+  const t0q = Date.parse("2026-11-20T09:15:00+05:30") / 1000, t0p = Date.parse("2026-11-19T09:15:00+05:30") / 1000;
+  const mk = (rows, t0 = t0q) => rows.map((r, i) => ({ time: t0 + i * 300, open: r[0], high: r[1], low: r[2], close: r[3] }));
+  const flat = (n, p, w = 2) => Array.from({ length: n }, () => [p, p + w, p - w, p]);
+  const prevRows = flat(30, 100).concat([[100, 110, 99, 101]], flat(20, 100), [[100, 101, 90, 99]], flat(23, 100));  // yesterday: high 110, low 90
+  const prev = mk(prevRows, t0p), R = N.PREVRETEST;
+  const run = (rows, p = prev, atr = 10) => N.runDay({ bars: mk(rows), prevBars: p, atrFixed: atr, rules: ["previous day retest"], more: false }).trades;
+  const step = (bars, k, atr = 10, p = prev) => N.prevDayRetestStep({ used: new Set() }, bars, k, atr, { prevBars: p });
+  assert(R.from === "09:30" && R.until === "14:40" && R.bufferAtr === 0.25 && R.nearAtr === 0.5 && R.stopAtr === 2 && R.trailAtr === 3, "Q1: the settings: 09:30 to 14:40, 0.25 ATR past the line, the retest within 0.5 ATR, its own stop 2 ATR and trail 3 ATR");
+  // opens at 100; 09:25 breaks above 110 (close 113 > 112.5); 09:30 and 09:35 come back to within 5 of 110 without a close below 107.5; 09:40 closes
+  // above the highs since the retest (115) by more than 2.5: Buy CE at the 09:45 open
+  const head = [[100, 103, 99, 102], [102, 105, 101, 104], [104, 114, 103, 113], [113, 115, 111, 114], [114, 114, 108, 109], [109, 118.5, 108.5, 118]];
+  const day = head.concat([[118, 120, 117, 119]], flat(58, 119));
+  const t1 = run(day);
+  assert(t1.length === 1 && t1[0].rule === "previous day retest" && t1[0].side === "CE" && t1[0].signalCandle === 5 && t1[0].L === 110 && t1[0].stopAt === 90 && t1[0].trailAtr === 3 && t1[0].entry === 118
+         && t1[0].breakTime === t0q + 2 * 300 && t1[0].retestTime === t0q + 3 * 300,
+         "Q1: the 09:40 close above the highs since the retest gives Buy CE at the next open, its own stop 2 ATR below yesterday's high: " + JSON.stringify(t1.map(t => [t.side, t.signalCandle, t.L, t.stopAt, t.entry])));
+  assert(step(mk(head), 4) === null && step(mk(head), 3) === null, "Q1: no call before the close past the highs since the retest");
+  const mirror = (rows) => rows.map(([o, h, l, c]) => [200 - o, 200 - l, 200 - h, 200 - c]);
+  const t2 = run(mirror(day), mk(mirror(prevRows), t0p));
+  assert(t2.length === 1 && t2[0].side === "PE" && t2[0].L === 90 && t2[0].stopAt === 110 && t2[0].entry === 82 && t2[0].kind === "yesterday's low retested and held", "Q2: the Buy PE side mirrors it: " + JSON.stringify(t2.map(t => [t.side, t.L, t.stopAt, t.entry])));
+  const away = head.slice(0, 3).concat([[113, 125, 118, 124], [124, 132, 123, 131], [131, 140, 130, 139]], flat(59, 139));
+  assert(run(away).length === 0, "Q3: no retest (the lows stay more than 0.5 ATR above yesterday's high): no call");
+  const lost = head.slice(0, 4).concat([[114, 114, 104, 105], [105, 125, 104.5, 124]], flat(59, 124));
+  assert(run(lost).length === 0, "Q4: a close back below yesterday's high by 0.25 ATR (105) undoes the break: no call");
+  const gapUp = [[112, 114, 111, 113], [113, 115, 111, 114], [114, 114, 108, 109], [109, 118.5, 108.5, 118]].concat(flat(61, 118));
+  assert(run(gapUp).filter(t => t.side === "CE").length === 0, "Q5: a day that opened above yesterday's high gives no Buy CE");
+  assert(run(day, []).length === 0 && run(day, null).length === 0, "Q6: no previous day, no call");
+  assert(step(mk(day), 5) && step(mk(day, t0q - 900), 5) === null, "Q7: the same candle at 09:25 gives no call (from 09:30)");
+  const twice = head.concat([[118, 120, 117, 119], [119, 119, 112, 113], [113, 124, 112.5, 123]], flat(56, 123));
+  assert(run(twice).filter(t => t.side === "CE").length === 1, "Q7: once per side per day");
+  // its own exit: a close back below the line after the entry (108 < 110) does not sell it; the 3 ATR trail does
+  const t8 = run(head.concat([[118, 119, 107, 108], [108, 146, 107, 145], [145, 145, 111, 112]], flat(56, 112)));
+  assert(t8.length === 1 && t8[0].how === "trail" && t8[0].exit === 112 && t8[0].exitTime === t0q + 8 * 300, "Q8: its own exit: held through a close back below the line (108 < 110), sold at the first close below the 3 ATR trail (115): " + JSON.stringify(t8.map(t => [t.how, t.exit, t.exitTime])));
+  for (const ix of ["NIFTY 50", "NIFTY BANK", "SENSEX"]) {
+    assert(JSON.stringify(N.rulesFor(ix, new Set(["previous day retest"]))) === JSON.stringify(N.rulesFor(ix, new Set())), `Q9: ${ix}: the page's rules are the same with Previous Day Retest ticked`);
+    assert(JSON.stringify(N.strategiesFor(ix, new Set(["previous day retest"]))) === JSON.stringify(["previous day retest"]) && !N.strategiesFor(ix, new Set()).includes("previous day retest"), `Q9: ${ix}: the strategy list holds Previous Day Retest only while ticked`);
+    const own = N.runStrategies({ bars: mk(day), prevBars: prev, atrFixed: 10, index: ix }, N.strategiesFor(ix, new Set(Object.keys(N.STRATEGIES))));
+    assert(own.filter(t => t.rule === "previous day retest").length === 1 && own.find(t => t.rule === "previous day retest").entry === 118, `Q9: ${ix}: run on its own beside the other strategies, Previous Day Retest gives its call`);
+  }
+  console.log("New Rule Chart: Strategies > Previous Day Retest: yesterday's high (low) broken, retested within 0.5 ATR and held, then the first close past the highs (lows) since, 09:30 to 14:40, its own stop 2 ATR and trail 3 ATR, once per side per day, off until ticked, on its own (Q1 to Q9)");
+}

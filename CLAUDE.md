@@ -255,7 +255,11 @@ their own logic. Read this before touching the code.
   untick and put it in stargeties"; `PREVDAY`, `prevDayBreakStep`, `prevDayOf`, tick `st_prevdaybreak`): from the 09:30 to the 14:40 candle, the first close
   0.25 ATR past the previous day's high (Buy CE) or low (Buy PE) on a day that opened on the other side of it; its own exit, Opening Drive's (the stop
   2 ATR beyond the line, trailing 3 ATR behind the best close); ticked, the chart draws "prev day high" and "prev day low" dashed from the open; NIFTY BANK's
-  and SENSEX's first halves (about 8 calls each) are negative, the owner chose to build it knowing this. `lab/newrule-check.js` Y1 to Y9. Each ticked strategy runs ON ITS OWN, one run per strategy (`NewRule.runStrategies`; the owner:
+  and SENSEX's first halves (about 8 calls each) are negative, the owner chose to build it knowing this. `lab/newrule-check.js` Y1 to Y9. The sixth, Previous Day
+  Retest (29 November, the owner: "yes build it, keep it untick in strategies"; `PREVRETEST`, `prevDayRetestStep`, tick `st_prevdayretest`): yesterday's line
+  broken (a close 0.25 ATR past it on a day that opened on the other side), retested (a candle back within 0.5 ATR, no close back through), then from the
+  09:30 to the 14:40 candle the first close 0.25 ATR past the highs (lows) since that retest; Previous Day Break's own exit; the chart marks the retest
+  candle; NIFTY BANK and SENSEX rest on 10 calls each. `lab/newrule-check.js` Q1 to Q9. Each ticked strategy runs ON ITS OWN, one run per strategy (`NewRule.runStrategies`; the owner:
   "it should not remove or delete any old fired call or signals ... New rule or strategy should fire additional signals along with the old
   signals"), so ticking one never takes a call from another or from the page's rules, and its calls go to the table "Call logs from strategy" under the calls table (the owner: "create new table give the name to the
   table as Call logs from startegy ... scroll up and down ... keep the heade row as fixed row"; `#stratlog`, `strategyLogRows`,

@@ -737,6 +737,41 @@ it. On those two indices it does not yet pass the bar of every index in both hal
 `lab/newrule-check.js` Y1 to Y9 (the settings, the previous day's high and low, the Buy CE case and its mirror, no previous day, a first close
 before 09:30, a day that opened past the line, the 0.25 ATR, once per side, its own exit, on its own beside the other strategies) and K2.
 
+## Strategies: Previous Day Retest (29 November): all three indices
+
+The owner, 29 November: "yes build it, keep it untick in strategies". Found in the research round of 29 November night (idea 22 on the Time
+Machine dashboard's list of ideas tested): the same line as Previous Day Break, a later entry.
+
+**What it is.** On a day that opened below the previous day's high, a close above it by 0.25 ATR (the break); afterwards a candle comes back to
+within 0.5 ATR of that high (the retest) with no close back below it by 0.25 ATR since the break; from the 09:30 to the 14:40 candle, the first
+close above the highs made since that retest, by 0.25 ATR, gives Buy CE at the next candle's open. Buy PE is the mirror at the previous day's low.
+The level is the previous day's high (low); ticked, the chart draws "prev day high" and "prev day low" dashed from the open, and marks the retest
+candle "retest". Once per side per day. Under Settings > Strategies, unticked; run on its own; its calls in "Call logs from strategy".
+`NewRule.PREVRETEST`, `prevDayRetestStep`. With Previous Day Break ticked as well, a day can give both: two calls, each run on its own.
+
+**Its own exit.** Previous Day Break's: the stop starts 2 ATR beyond the previous day's line and trails 3 ATR behind the best close, never back;
+out at the first close past it, or at the day's end.
+
+**Numbers** (run on its own through the page's engine, index points, no costs; NIFTY 50 Jan 2023 to 27 Nov 2026):
+
+| | Days | Calls | Won | Points | First half | Second half | Buy CE | Buy PE |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| NIFTY 50 | 943 | 170 | 84 | +2,204 | +619 | +1,585 | +1,256 | +948 |
+| NIFTY BANK | 63 | 10 | 6 | +2,799 | +228 | +2,571 | +3,252 | -453 |
+| SENSEX | 60 | 10 | 6 | +1,727 | +583 | +1,144 | +1,430 | +297 |
+
+The saved days alone (40): NIFTY 50 10 calls +821, NIFTY BANK 9 calls +2,843, SENSEX 9 calls +1,627. Against the same exit entered at every
+candle of 09:30 to 14:40, both sides (the placebo): NIFTY 50 +0.60 ATR a call against +0.09, NIFTY BANK +2.54 against +0.03, SENSEX +2.27
+against +0.09. 20 of the 60 settings around it hold on all three indices in both halves (NIFTY 50 alone 52 of 60); the settings are the middle
+of those that held (0.25 ATR past the line, the retest within 0.5 ATR), not the best. Example: NIFTY 50, 6 November: the 09:45 close above the
+5 November high (24,579.90) failed for Previous Day Break; the price came back to 24,582.85 at 10:55 without closing below the line, the 11:00
+close (24,627.70) passed the highs since: Buy CE at 24,630.40, out at the day's close 25,030.35, +399.95.
+
+**What is not proven.** NIFTY BANK and SENSEX rest on 10 calls each.
+
+`lab/newrule-check.js` Q1 to Q9 (the settings, the Buy CE case and its mirror, no retest, a close back through the line, a day that opened past
+the line, no previous day, from 09:30, once per side, its own exit, on its own beside the other strategies) and K2.
+
 ## Settings > Apply (29 November)
 
 The owner, 29 November: "add one button as Apply, when i tick or untick it, once i click on Apply then only it will be applied. in both cases
