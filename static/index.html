@@ -67,9 +67,9 @@
   #logout[hidden] { display: none; }
 
   /* the three prices in one line under the title */
-  #tape { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 24px; margin: 18px -22px 0; padding: 9px 22px; border-block: 1px solid var(--border); font-size: 17px; color: var(--ink); min-height: 46px; align-items: center; }  /* 29 November, the owner, with the line marked: bigger; the names black and bold, the prices black and not bold */
-  #tape b { color: var(--ink); font-weight: 700; }
-  #tape .chg { font-size: 15px; }
+  #tape { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 24px; margin: 18px -22px 0; padding: 9px 22px; border-block: 1px solid var(--border); font-size: 13px; color: var(--ink); min-height: 39px; align-items: center; }  /* 29 November, the owner, with the line marked: bigger; the names black and bold, the prices black and not bold; then "make the font size 2 points lower" and "make it more smaller, its still coming on eyes so badly" (17, 15, now 13) */
+  #tape b { color: var(--ink); font-weight: 600; }  /* the names less heavy (the owner, 29 November, later) */
+  #tape .chg { font-size: 12px; }
   #tape .up { color: var(--up); } #tape .down { color: var(--down); } #tape .flat { color: var(--muted); }
 
   .top { display: grid; grid-template-columns: 1.5fr 1fr; gap: 18px; align-items: end; margin: 26px 0 18px; }
@@ -89,6 +89,7 @@
   .mood, .card { background: linear-gradient(180deg, var(--card), var(--card-2)); border: 1px solid var(--border); border-radius: 20px; box-shadow: var(--shadow); }
   .mood { padding: 16px 18px; }
   .mood .hd { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+  .mood .hd span:first-child { color: var(--ink); font-weight: 700; }  /* 29 November, the owner, with the headers marked: "make it Bold Black": Market mood and the three cards' names */
   #mood-word { font-size: 24px; font-weight: 700; margin-top: 4px; letter-spacing: -0.01em; }
   #mood-gauge { display: flex; gap: 5px; margin: 10px 0 8px; }
   #mood-gauge i { flex: 1; height: 8px; border-radius: 6px; background: var(--soft); }
@@ -101,7 +102,7 @@
   .card.up { --g: var(--up); } .card.down { --g: var(--down); }
   .card::before { content: ""; position: absolute; inset: auto -20% -60% -20%; height: 70%; background: radial-gradient(closest-side, var(--g), transparent); opacity: var(--card-glow); pointer-events: none; }
   .card .in { padding: 18px 18px 0; position: relative; }
-  .card .nm { display: flex; align-items: center; gap: 8px; font-weight: 600; color: var(--ink-2); font-size: 13px; letter-spacing: 0.06em; text-transform: uppercase; }
+  .card .nm { display: flex; align-items: center; gap: 8px; font-weight: 700; color: var(--ink); font-size: 13px; letter-spacing: 0.06em; text-transform: uppercase; }
   .card .e { font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 6px; background: var(--amber-bg); color: var(--amber); letter-spacing: 0; text-transform: none; }
   .card .e[hidden] { display: none; }
   .card .key { margin-left: auto; font-size: 11px; color: var(--muted); border: 1px solid var(--border-2); border-radius: 6px; padding: 0 6px; letter-spacing: 0; }
