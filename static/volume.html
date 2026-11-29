@@ -890,7 +890,9 @@
     // every reading of the previous day in amber (19 November, the owner: "mark yesterdays every reading in amber color"): its
     // three lines with their labels here, and its three figures in the line above the chart
     const amber = css("--prev-day");
-    line(p.high, "Prev day High", amber); line(p.close, "Prev day Close", amber); line(p.low, "Prev day Low", amber);
+    // 29 November, the owner: "remove the Prev day Close line from the chart only. keep the Prev day Close figure in the side panel": the
+    // close has no line any more; its figure above the chart (and in the panel at the right) stays
+    line(p.high, "Prev day High", amber); line(p.low, "Prev day Low", amber);
     line((p.high + p.low) / 2, "Prev day Mid", css("--prev-mid"));  // 24 November, the owner: "add previous day mid line as well. Mark it with Blue color": half way between the previous day's high and low
     candles.applyOptions({ autoscaleInfoProvider: (original) => oiRange(original()) });
   }
