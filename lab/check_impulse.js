@@ -27,6 +27,59 @@ check("the colours: above the average and the channel lime; above the average on
 check("the colours: below the average and the channel red; below the average only orange", [I.compute([bar(0, 10, 12, 8, 10), bar(1, 10, 12, 8, 10), bar(2, 10, 12, 8, 10), bar(3, 10, 4, 1, 2)], c3)[3].colour, I.compute([bar(0, 10, 12, 8, 10), bar(1, 10, 12, 8, 10), bar(2, 10, 12, 8, 10), bar(3, 10, 11, 8, 8.5)], c3)[3].colour], ["red", "orange"]);
 check("a flat market: md 0 on every candle, the signal 0", (() => { const f = I.compute(Array.from({ length: 60 }, (_, i) => bar(i, 100, 101, 99, 100))); return [f.every(x => x.md === 0), f[59].sb]; })(), [true, 0]);
 check("the script's own lengths are 34 and 9", [I.CFG.lengthMA, I.CFG.lengthSignal], [34, 9]);
+
+// ---- the settings (29 November, the owner: "add the same settings which IMACD lazy bear has"): the script's three inputs
+const pick3 = (x) => ({ lengthMA: x.lengthMA, lengthSignal: x.lengthSignal, barColors: x.barColors }), D3 = { lengthMA: 34, lengthSignal: 9, barColors: false };
+check("Inputs: the defaults are the script's: lengthMA 34, lengthSignal 9, Enable bar colors off", [pick3(I.SETTINGS), pick3(I.settings(null)), pick3(I.settings(undefined)), pick3(I.settings("junk"))], [D3, D3, D3, D3]);
+check("a settings box's text is read as whole numbers; the bar colours only when ticked", [pick3(I.settings({ lengthMA: "21", lengthSignal: "5", barColors: true })), pick3(I.settings({ lengthMA: 20.6, lengthSignal: 3.2, barColors: "yes" }))], [{ lengthMA: 21, lengthSignal: 5, barColors: true }, { lengthMA: 21, lengthSignal: 3, barColors: false }]);
+check("a length below 1, blank or unreadable takes the script's default; above 1000 is held at 1000", [pick3(I.settings({ lengthMA: 0, lengthSignal: -4 })), pick3(I.settings({ lengthMA: "", lengthSignal: "abc" })), pick3(I.settings({ lengthMA: 5000, lengthSignal: 1e9 })), pick3(I.settings({ lengthMA: 1, lengthSignal: 1 }))], [D3, D3, { lengthMA: 1000, lengthSignal: 1000, barColors: false }, { lengthMA: 1, lengthSignal: 1, barColors: false }]);
+// Style and Visibility, as the indicator's own box shows them (the owner, 29 November, with its Style tab: "It is very important to
+// have the same settings"): the script's plots plot(0, gray, 1), plot(md, mdc, 4, histogram), plot(sh, blue, 4, histogram),
+// plot(sb, maroon, 2), barcolor(mdc); its swatches read from the screenshot: the plots' colours at 65% opacity, the bar colours solid
+{
+  const s = I.settings(null);
+  check("Style: the plots' colours are the script's (gray; lime, green, red, orange as Color 0 to 3; blue; maroon), each at 65% opacity", [s.midColor, s.mdColor0, s.mdColor1, s.mdColor2, s.mdColor3, s.histColor, s.sigColor, [s.midOpacity, s.mdOpacity0, s.mdOpacity1, s.mdOpacity2, s.mdOpacity3, s.histOpacity, s.sigOpacity].every(x => x === 65)], ["#808080", "#00ff00", "#008000", "#ff0000", "#ff7f00", "#0000ff", "#800000", true]);
+  check("Style: Bar Color's Color 0 to 3 are mdc's colours, solid; Bar Color ticked", [s.barColor0, s.barColor1, s.barColor2, s.barColor3, [s.barOpacity0, s.barOpacity1, s.barOpacity2, s.barOpacity3].every(x => x === 100), s.barShow], ["#00ff00", "#008000", "#ff0000", "#ff7f00", true, true]);
+  check("Style: the thicknesses and plot types are the script's: MidLine 1 line, ImpulseMACD 4 histogram, ImpulseHisto 4 histogram, ImpulseMACDCDSignal 2 line", [s.midWidth, s.midStyle, s.mdWidth, s.mdStyle, s.histWidth, s.histStyle, s.sigWidth, s.sigStyle, s.midShow && s.mdShow && s.histShow && s.sigShow], [1, "line", 4, "histogram", 4, "histogram", 2, "line", true]);
+  check("Style: Output values (Precision Default, Labels on price scale, Values in status line) and Input values (Inputs in status line)", [s.precision, s.labels, s.values, s.inputsLine], [null, true, true, true]);
+  check("mdc's colours are numbered in the script's order: lime 0, green 1, red 2, orange 3", I.COLOUR_INDEX, { lime: 0, green: 1, red: 2, orange: 3 });
+  check("the plot types of the Style tab, 11", I.STYLES.map(x => x[1]), ["Line", "Line with breaks", "Step line", "Step line with breaks", "Step line with diamonds", "Histogram", "Cross", "Area", "Area with breaks", "Columns", "Circles"]);
+  check("Visibility: every time frame ticked, with its whole range", [s.ticks, s.seconds, s.secondsFrom, s.secondsTo, s.minutes, s.minutesFrom, s.minutesTo, s.hours, s.hoursFrom, s.hoursTo, s.days, s.daysFrom, s.daysTo, s.weeks, s.weeksFrom, s.weeksTo, s.months, s.monthsFrom, s.monthsTo, s.ranges], [true, true, 1, 59, true, 1, 59, true, 1, 24, true, 1, 366, true, 1, 52, true, 1, 12, true]);
+  check("Visibility: by default drawn on the page's 1, 5 and 15 minute candles", [1, 5, 15].map(m => I.visibleOn(s, m)), [true, true, true]);
+  check("Visibility: Minutes 5 to 59 hides it on 1-minute candles only; Minutes unticked hides it everywhere", [[1, 5, 15].map(m => I.visibleOn(I.settings({ minutesFrom: 5 }), m)), [1, 5, 15].map(m => I.visibleOn(I.settings({ minutes: false }), m))], [[false, true, true], [false, false, false]]);
+  const t = I.settings({ mdColor0: "#ABCDEF", mdColor2: "red", histOpacity: 150, sigOpacity: -5, barOpacity1: "", sigWidth: 1.5, midWidth: "3", midStyle: "circles", histStyle: "bogus", precision: "4", hoursFrom: 30, hoursTo: 2, daysTo: 999, mdShow: "false", values: false });
+  check("Style's text is cleaned: a colour only as #rrggbb (else the script's), opacity 0 to 100, thickness 1 to 4, a known plot type, precision 0 to 8", [t.mdColor0, t.mdColor2, t.histOpacity, t.sigOpacity, t.barOpacity1, t.sigWidth, t.midWidth, t.midStyle, t.histStyle, t.precision, I.settings({ precision: 9 }).precision], ["#abcdef", "#ff0000", 100, 0, 100, 2, 3, "circles", "histogram", 4, null]);
+  check("a tick only a true or a false; a range held to its limits and turned round when from is above to", [t.mdShow, t.values, t.hoursFrom, t.hoursTo, t.daysTo], [true, false, 2, 24, 366]);
+  check("a set saved with the three inputs only keeps them and takes the rest from the script", JSON.stringify(I.settings({ lengthMA: 21, lengthSignal: 5, barColors: true })) === JSON.stringify({ ...I.SETTINGS, lengthMA: 21, lengthSignal: 5, barColors: true }), true);
+}
+// the plots on the chart: the custom series' builder and its drawing, on a canvas that writes down what it is asked to draw
+{
+  const view = I.plotView();
+  check("a plot drawn from 0 keeps 0 on the scale; a line only its value; a candle with no value is empty", [view.priceValueBuilder({ value: 5, base: true }), view.priceValueBuilder({ value: 5 }), view.isWhitespace({}), view.isWhitespace({ value: 0 }), view.defaultOptions().style], [[0, 5], [5], true, false, "line"]);
+  const run = (style, width, values) => {
+    const log = [], ctx = new Proxy({}, { get: (o, k) => k in o ? o[k] : (...a) => log.push([k, ...a.map(x => typeof x === "number" ? Math.round(x * 10) / 10 : x)]), set: (o, k, v) => { o[k] = v; log.push(["=" + String(k), v]); return true; } });
+    const bars = values.map((v, i) => ({ x: 10 + i * 10, barColor: "#00ff00", originalData: v == null ? {} : { value: v, alpha: 0.65 } }));
+    I.drawPlot(ctx, 1, 1, bars, 10, { style, width }, (price) => 100 - price);
+    return log;
+  };
+  const hist = run("histogram", 4, [5, -5]);
+  check("Histogram: a bar 4 pixels wide (the script's linewidth) from 0, at 65% opacity", [hist.filter(x => x[0] === "fillRect").map(x => x.slice(1)), hist.some(x => x[0] === "=globalAlpha" && x[1] === 0.65)], [[[8, 95, 4, 5], [18, 100, 4, 5]], true]);
+  check("Columns: a bar as wide as the candle's room", run("columns", 4, [5]).filter(x => x[0] === "fillRect").map(x => x[3]), [8]);
+  const steps = run("stepline", 2, [0, 10]);
+  check("Step line: across at the old value, then up to the new one", steps.filter(x => x[0] === "lineTo").map(x => x.slice(1)), [[20, 100], [20, 90]]);
+  check("Line with breaks stops at a candle without a value; Line joins over it", [run("linebr", 1, [1, null, 3]).filter(x => x[0] === "stroke").length, run("line", 1, [1, null, 3]).filter(x => x[0] === "lineTo").map(x => x.slice(1))], [0, [[30, 97]]]);
+  check("Area fills down to 0; Circles, Cross and diamonds mark each candle", [run("area", 1, [1, 2]).filter(x => x[0] === "fill").length, run("circles", 1, [1, 2]).filter(x => x[0] === "arc").length, run("cross", 1, [1, 2]).filter(x => x[0] === "stroke").length, run("steplinediamond", 1, [1, 2]).filter(x => x[0] === "fill").length], [1, 2, 2, 2]);
+  check("a line wears its thickness", run("line", 3, [1, 2]).some(x => x[0] === "=lineWidth" && x[1] === 3), true);
+}
+{ // the lengths reach the indicator, the bar colours do not touch its numbers
+  const walk = Array.from({ length: 120 }, (_, i) => { const p = 100 + 10 * Math.sin(i / 7) + i * 0.2; return bar(i, p, p + 2, p - 2, p + 0.5); });
+  const s21 = I.compute(walk, I.settings({ lengthMA: 21, lengthSignal: 5 })), def = I.compute(walk, I.settings(null)), painted = I.compute(walk, I.settings({ barColors: true }));
+  check("lengthMA 21: the channel is ready at the 21st candle (34 by default)", [s21[19].hi, s21[20].hi != null, def[32].hi, def[33].hi != null], [null, true, null, true]);
+  check("lengthSignal 5: the signal is the plain average of the last 5 md", [s21[23].sb, near(s21[24].sb, s21.slice(20, 25).reduce((a, x) => a + x.md, 0) / 5), near(s21[60].sb, s21.slice(56, 61).reduce((a, x) => a + x.md, 0) / 5)], [null, true, true]);
+  check("the defaults give exactly the indicator as before (the script's 34 and 9)", JSON.stringify(def) === JSON.stringify(I.compute(walk)) && JSON.stringify(painted) === JSON.stringify(def), true);
+  check("the colours a painted candle wears are the md bars' own", s21.slice(20).every(x => ["lime", "green", "orange", "red"].includes(x.colour)), true);
+  check("a lengthMA longer than the candles: no channel, no colour, md 0 everywhere", (() => { const o = I.compute(walk.slice(0, 50), I.settings({ lengthMA: 60 })); return o.every(x => x.hi == null && x.colour == null && x.md === 0 && x.sb == null); })(), true);
+}
 check("agrees: CE needs md above 0 and above its signal; PE the mirror; a candle without a signal yet never agrees",
       [I.agrees({ md: 2, sb: 1, sh: 1 }, "CE"), I.agrees({ md: 2, sb: 3, sh: -1 }, "CE"), I.agrees({ md: -2, sb: -1, sh: -1 }, "PE"), I.agrees({ md: -2, sb: -1, sh: -1 }, "CE"), I.agrees({ md: 0, sb: 0, sh: 0 }, "CE"), I.agrees({ md: 2, sb: null, sh: null }, "CE"), I.agrees(undefined, "PE")],
       [true, false, true, false, false, false, false]);
@@ -51,6 +104,7 @@ got = I.calls(d.all, d.today.length, d.today, null);
 check("a run down: Buy PE, with md below 0 and below its signal", [got.calls.length, got.calls[0].side, got.calls[0].md < 0 && got.calls[0].md < got.calls[0].sb], [1, "PE", true]);
 check("the same candles give the same calls again", JSON.stringify(I.calls(d.all, d.today.length, d.today, null).calls), JSON.stringify(got.calls));
 check("the indicator's values come back by candle time, one a candle", [got.values.size, got.values.get(d.all[d.all.length - 1].time).md < 0], [d.all.length, true]);
+check("the calls take no settings: they keep the 34 and 9 they were tested with, whatever the gear says", [I.calls.length, I.CFG.lengthMA, I.CFG.lengthSignal, JSON.stringify([...got.values.values()]) === JSON.stringify(I.compute(d.all))], [4, 34, 9, true]);
 
 // the whole day (the owner, 15 November: "fired all the day ... there should not be any time cap or call numbers limit")
 {

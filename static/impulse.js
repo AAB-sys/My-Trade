@@ -12,6 +12,13 @@
 //   colour   of each md bar: (h+l+c)/3 above mi: "lime" when also above hi, else "green"; not above mi: "red" when below lo, else "orange"
 // The averages run on through the days, as on a chart; the page gives them the last five days of candles.
 //
+// THE SETTINGS (29 November, the owner: "add the same settings which IMACD lazy bear has", then "add the style and visibility
+// settings as well"): Inputs, the script's own three, with its own names and defaults: lengthMA = input(34), lengthSignal =
+// input(9), ebc = input(false, title="Enable bar colors") (barcolor(ebc ? mdc : na): each price candle painted in the colour of
+// its md bar); Style, its four plots (MidLine, ImpulseMACD, ImpulseHisto, ImpulseMACDCDSignal); Visibility, the candle sizes.
+// They are set in the page's Impulse MACD gear and change the pane and the candles' paint only. The Impulse calls below keep
+// CFG's 34 and 9, the lengths they were tested with (and are not shown on the page since 16 November).
+//
 // THE CALLS (my own rule). The Impulse MACD alone gave no rule that held on two years of NIFTY 50 5-minute candles (11 Nov 2024
 // to 9 Nov 2026): every start of an impulse, every cross of its signal, with every exit tried, lost or held on one year only.
 // As a FILTER on the page's own break calls it did better than they do alone:
@@ -43,6 +50,117 @@
   const CFG = { lengthMA: 34, lengthSignal: 9, from: "09:15", to: "15:05", minBars: 3,  // the calls' day: no time cap (the owner, 15 November)
                 chopBars: 24, chopMax: 4, pauseBars: 3 };  // the sideways filter
   const IST = 19800;
+  // The settings box's three tabs and their defaults, all from LazyBear's indicator as TradingView shows it (29 November, the owner:
+  // "the style and visibility settings should also come from Lazy bear indicator settings", with the indicator's Style tab, "It is
+  // very important to have the same settings"):
+  //   Inputs      the script's three inputs: lengthMA = input(34), lengthSignal = input(9), ebc = input(false, title="Enable bar
+  //               colors") (barColors)
+  //   Style       the script's plots under their own titles, in its own order, each with its show tick, its colour or colours (a
+  //               colour and an opacity each), its thickness and its plot type:
+  //                 MidLine              plot(0, color=gray, linewidth=1)                         mid   line
+  //                 ImpulseMACD          plot(md, color=mdc, linewidth=4, style=histogram)        md    histogram, Color 0 to 3 =
+  //                                      mdc = src>mi ? src>hi ? lime : green : src<lo ? red : orange      lime, green, red, orange
+  //                 ImpulseHisto         plot(sh, color=blue, linewidth=4, style=histogram)       hist  histogram
+  //                 ImpulseMACDCDSignal  plot(sb, color=maroon, linewidth=2)                      sig   line
+  //                 Bar Color            barcolor(ebc ? mdc : na)                                 bar   Color 0 to 3, as mdc
+  //               the plots' colours at 65% opacity and the bar colours at 100%, as the indicator's own swatches show them (read
+  //               from the owner's screenshot: every plot swatch is its colour at alpha 0.65 over the checker, the bar swatches
+  //               solid); OUTPUT VALUES: Precision (null: Default, the index's 2 decimals), Labels on price scale, Values in status
+  //               line; INPUT VALUES: Inputs in status line
+  //   Visibility  the indicator's time frames: Ticks, Seconds 1-59, Minutes 1-59, Hours 1-24, Days 1-366, Weeks 1-52, Months
+  //               1-12, Ranges; this page's candles are minutes (1, 5, 15), so only the Minutes row decides here
+  // settings() turns what a settings box gave into a clean set: lengths whole numbers 1 to 1000, opacities 0 to 100, colours
+  // "#rrggbb", thicknesses 1 to 4, a plot type of STYLES, precision 0 to 8, each time frame's range within its limits (from never
+  // above to); anything unreadable takes its default; a tick only a true or a false
+  const STYLES = [["line", "Line"], ["linebr", "Line with breaks"], ["stepline", "Step line"], ["steplinebr", "Step line with breaks"], ["steplinediamond", "Step line with diamonds"],
+                  ["histogram", "Histogram"], ["cross", "Cross"], ["area", "Area"], ["areabr", "Area with breaks"], ["columns", "Columns"], ["circles", "Circles"]];
+  const RANGES = { seconds: 59, minutes: 59, hours: 24, days: 366, weeks: 52, months: 12 };
+  const COLOUR_INDEX = { lime: 0, green: 1, red: 2, orange: 3 };  // mdc's colours in the order the script names them: Color 0 to Color 3
+  const SETTINGS = { lengthMA: 34, lengthSignal: 9, barColors: false,
+    midShow: true, midColor: "#808080", midOpacity: 65, midWidth: 1, midStyle: "line",
+    mdShow: true, mdColor0: "#00ff00", mdOpacity0: 65, mdColor1: "#008000", mdOpacity1: 65, mdColor2: "#ff0000", mdOpacity2: 65, mdColor3: "#ff7f00", mdOpacity3: 65, mdWidth: 4, mdStyle: "histogram",
+    histShow: true, histColor: "#0000ff", histOpacity: 65, histWidth: 4, histStyle: "histogram",
+    sigShow: true, sigColor: "#800000", sigOpacity: 65, sigWidth: 2, sigStyle: "line",
+    barShow: true, barColor0: "#00ff00", barOpacity0: 100, barColor1: "#008000", barOpacity1: 100, barColor2: "#ff0000", barOpacity2: 100, barColor3: "#ff7f00", barOpacity3: 100,
+    precision: null, labels: true, values: true, inputsLine: true,
+    ticks: true, seconds: true, secondsFrom: 1, secondsTo: 59, minutes: true, minutesFrom: 1, minutesTo: 59, hours: true, hoursFrom: 1, hoursTo: 24,
+    days: true, daysFrom: 1, daysTo: 366, weeks: true, weeksFrom: 1, weeksTo: 52, months: true, monthsFrom: 1, monthsTo: 12, ranges: true };
+  const MAX_LENGTH = 1000, WIDTHS = [1, 2, 3, 4];
+  function settings(x) {
+    x = x && typeof x === "object" ? x : {};
+    const out = {}, given = (v) => v !== "" && v != null && typeof v !== "boolean" && Number.isFinite(Number(v));
+    for (const [k, d] of Object.entries(SETTINGS)) {
+      const v = x[k], n = Number(v), range = /^([a-z]+)(From|To)$/.exec(k);
+      if (k === "lengthMA" || k === "lengthSignal") out[k] = given(v) && n >= 1 ? Math.min(MAX_LENGTH, Math.round(n)) : d;
+      else if (typeof d === "boolean") out[k] = typeof v === "boolean" ? v : d;
+      else if (/Color\d*$/.test(k)) out[k] = typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v) ? v.toLowerCase() : d;
+      else if (/Opacity\d*$/.test(k)) out[k] = given(v) ? Math.max(0, Math.min(100, Math.round(n))) : d;
+      else if (/Width$/.test(k)) out[k] = given(v) && WIDTHS.includes(n) ? n : d;
+      else if (/Style$/.test(k)) out[k] = STYLES.some(t => t[0] === v) ? v : d;
+      else if (k === "precision") out[k] = given(v) && Number.isInteger(n) && n >= 0 && n <= 8 ? n : null;
+      else if (range && RANGES[range[1]]) out[k] = given(v) ? Math.max(1, Math.min(RANGES[range[1]], Math.round(n))) : d;
+    }
+    for (const r of Object.keys(RANGES)) if (out[r + "From"] > out[r + "To"]) [out[r + "From"], out[r + "To"]] = [out[r + "To"], out[r + "From"]];
+    return out;
+  }
+  // is the indicator drawn on candles of this many minutes? (the Visibility tab's Minutes row: the page's candles are minutes)
+  const visibleOn = (s, minutes) => !!s.minutes && minutes >= s.minutesFrom && minutes <= s.minutesTo;
+
+  // THE PLOTS ON THE CHART: each of the script's plots is one custom series of the chart library (static/vendor), drawn in the plot
+  // type chosen in Style. A point is {time, value, color (solid: the price label wears it), alpha (its opacity, 0 to 1), base (true
+  // for the types drawn from 0, so the scale keeps 0 in view)}. Histogram: a bar `width` pixels wide from 0 (the script's
+  // style=histogram, linewidth 4); Columns: a bar as wide as the candle's room; Area: the line with the room down to 0 filled;
+  // Circles, Cross: a mark on each candle, sized by the thickness; Step line with diamonds: the step line and a diamond on each
+  // candle. "with breaks" stops at a candle without a value, the others join over it. A line between two candles wears the colour
+  // of the later one
+  const BASED = new Set(["histogram", "columns", "area", "areabr"]);
+  function plotView() {
+    let bars = [], spacing = 6, opt = { style: "line", width: 1 };
+    const renderer = { draw(target, toY) { target.useBitmapCoordinateSpace((s) => drawPlot(s.context, s.horizontalPixelRatio, s.verticalPixelRatio, bars, spacing, opt, toY)); } };
+    return {
+      renderer: () => renderer,
+      update(data, options) {
+        const r = data.visibleRange; opt = options; spacing = data.barSpacing;
+        bars = r ? data.bars.slice(Math.max(0, r.from - 1), Math.min(data.bars.length, r.to + 1)) : data.bars;
+      },
+      priceValueBuilder: (d) => d.base ? [0, d.value] : [d.value],
+      isWhitespace: (d) => d.value == null,
+      defaultOptions: () => ({ color: "#808080", style: "line", width: 1 }),
+      destroy() {},
+    };
+  }
+  function drawPlot(ctx, h, v, bars, spacing, o, toY) {
+    const style = o.style, w = o.width, pts = bars.map(b => { const d = b.originalData, y = d && d.value != null ? toY(d.value) : null; return y == null ? null : { x: b.x * h, y: y * v, c: b.barColor, a: d.alpha == null ? 1 : d.alpha }; });
+    const zero = toY(0), y0 = zero == null ? null : zero * v;
+    ctx.save(); ctx.lineJoin = "round"; ctx.lineCap = "butt";
+    if (style === "histogram" || style === "columns") {
+      const bw = style === "histogram" ? Math.max(1, Math.round(w * h)) : Math.max(1, Math.floor(spacing * h * 0.8));
+      for (const p of pts) if (p && y0 != null) { ctx.globalAlpha = p.a; ctx.fillStyle = p.c; ctx.fillRect(Math.round(p.x - bw / 2), Math.round(Math.min(p.y, y0)), bw, Math.max(1, Math.round(Math.abs(p.y - y0)))); }
+    } else if (style === "circles" || style === "cross") {
+      for (const p of pts) {
+        if (!p) continue; ctx.globalAlpha = p.a; ctx.fillStyle = ctx.strokeStyle = p.c;
+        if (style === "circles") { ctx.beginPath(); ctx.arc(p.x, p.y, Math.max(1.5, w * 1.5) * h, 0, Math.PI * 2); ctx.fill(); }
+        else { const arm = Math.max(2, w * 2) * h; ctx.lineWidth = Math.max(1, Math.round(w * v / 2)); ctx.beginPath(); ctx.moveTo(p.x - arm, p.y); ctx.lineTo(p.x + arm, p.y); ctx.moveTo(p.x, p.y - arm); ctx.lineTo(p.x, p.y + arm); ctx.stroke(); }
+      }
+    } else {  // the lines, the step lines and the areas: one path for each run of points of one colour
+      const steps = style.startsWith("stepline"), breaks = style.endsWith("br"), area = style.startsWith("area"), runs = [];
+      let prev = null, run = null;
+      for (const p of pts) {
+        if (!p) { if (breaks) { prev = null; run = null; } continue; }
+        if (prev) { if (!run || run.c !== p.c || run.a !== p.a) { run = { c: p.c, a: p.a, pts: [prev] }; runs.push(run); } run.pts.push(p); }
+        prev = p;
+      }
+      ctx.lineWidth = Math.max(1, Math.round(w * v));
+      for (const r of runs) {
+        const path = () => { ctx.beginPath(); ctx.moveTo(r.pts[0].x, r.pts[0].y); for (let i = 1; i < r.pts.length; i++) { if (steps) ctx.lineTo(r.pts[i].x, r.pts[i - 1].y); ctx.lineTo(r.pts[i].x, r.pts[i].y); } };
+        ctx.globalAlpha = r.a; ctx.fillStyle = ctx.strokeStyle = r.c;
+        if (area && y0 != null) { path(); ctx.lineTo(r.pts[r.pts.length - 1].x, y0); ctx.lineTo(r.pts[0].x, y0); ctx.closePath(); ctx.fill(); }
+        path(); ctx.stroke();
+      }
+      if (style === "steplinediamond") for (const p of pts) { if (!p) continue; const s = (w + 2) * h; ctx.globalAlpha = p.a; ctx.fillStyle = p.c; ctx.beginPath(); ctx.moveTo(p.x, p.y - s); ctx.lineTo(p.x + s, p.y); ctx.lineTo(p.x, p.y + s); ctx.lineTo(p.x - s, p.y); ctx.closePath(); ctx.fill(); }
+    }
+    ctx.restore();
+  }
 
   // bars: [{time, open, high, low, close}] oldest first. Returns one entry a candle: {time, hi, lo, mi, md, sb, sh, colour}
   // (hi, lo, colour null for the first 33 candles; sb, sh null for the first 41)
@@ -86,6 +204,6 @@
     return { calls: list, values };
   }
 
-  const api = { CFG, compute, agrees, crossings, calls };
+  const api = { CFG, SETTINGS, MAX_LENGTH, WIDTHS, STYLES, RANGES, COLOUR_INDEX, BASED, settings, visibleOn, plotView, drawPlot, compute, agrees, crossings, calls };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.Impulse = api;
 })(typeof window !== "undefined" ? window : globalThis);

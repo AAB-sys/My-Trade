@@ -24,7 +24,7 @@
     --page: #ffffff; --surface: #ffffff; --border: #e0e3eb; --grid: #f0f3fa;
     --ink: #131722; --ink-2: #434651; --muted: #787b86;
     --up: #089981; --down: #f23645; --accent: #2962ff; --hover: #f0f3fa;
-    --vp-up: #5b9cf6; --vp-down: #f5b83d; --poc: #e0245e; --va: #787b86; --rsi: #7e57c2; --vwap: #0891b2; --imp-lime: #22c55e; --imp-green: #15803d; --imp-orange: #f59e0b; --imp-red: #ef4444; --imp-hist: #2962ff; --imp-signal: #800000;
+    --vp-up: #5b9cf6; --vp-down: #f5b83d; --poc: #e0245e; --va: #787b86; --rsi: #7e57c2; --vwap: #0891b2;
   }
   @media (prefers-color-scheme: dark) {
     :root {
@@ -32,7 +32,7 @@
       --page: #131722; --surface: #131722; --border: #2a2e39; --grid: #1e222d;
       --ink: #d1d4dc; --ink-2: #b2b5be; --muted: #787b86;
       --up: #089981; --down: #f23645; --accent: #5b9cf6; --hover: #2a2e39;
-      --vp-up: #3d7fd9; --vp-down: #c9912a; --poc: #ff5c8a; --va: #9598a1; --rsi: #b39ddb; --vwap: #22d3ee; --imp-lime: #4ade80; --imp-green: #16a34a; --imp-orange: #fbbf24; --imp-red: #f87171; --imp-hist: #5b9cf6; --imp-signal: #e57373;
+      --vp-up: #3d7fd9; --vp-down: #c9912a; --poc: #ff5c8a; --va: #9598a1; --rsi: #b39ddb; --vwap: #22d3ee;
     }
   }
   * { box-sizing: border-box; }
@@ -157,6 +157,55 @@
   #impulse b { color: var(--ink); font-weight: 600; }
   @media (max-width: 600px) { #shape { padding: 5px 10px; } }
   @media (max-width: 600px) { #impulse { padding: 5px 10px; } #calls-wrap #calls, #calls-wrap #imptable { max-height: 24vh; } #calls-wrap.large #calls, #calls-wrap.large #imptable { max-height: 44vh; } #calls-tabs { gap: 6px; } #calls-tabs .cap { padding: 4px 10px; } }
+  /* the Impulse MACD's gear and settings box (29 November, the owner: "add the same settings which IMACD lazy bear has") */
+  #tools #impulse-gear { width: 32px; height: 32px; min-height: 32px; padding: 0; flex: none; display: grid; place-items: center; color: var(--ink-2); } #tools #impulse-gear[hidden] { display: none; }
+  #impulse-gear svg, #imp-dlg .x svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  #imp-shade { position: fixed; inset: 0; z-index: 50; background: rgba(0,0,0,.35); display: grid; place-items: center; }
+  #imp-dlg { position: relative; width: min(440px, 94vw); max-height: min(720px, 92vh); display: flex; flex-direction: column; background: var(--surface); color: var(--ink); border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 10px 40px rgba(0,0,0,.35); font-size: 14px; }
+  #imp-dlg header, #imp-dlg .tabs, #imp-dlg footer { flex: none; }
+  #imp-dlg header { display: flex; align-items: center; gap: 8px; padding: 12px 10px 8px 16px; } #imp-dlg h2 { flex: 1; margin: 0; font-size: 17px; font-weight: 600; }
+  #imp-dlg .x { width: 32px; height: 32px; display: grid; place-items: center; background: transparent; border: 0; border-radius: 6px; color: var(--ink-2); cursor: pointer; padding: 0; } #imp-dlg .x:hover { background: var(--hover); }
+  #imp-dlg .tabs { display: flex; gap: 2px; padding: 0 10px; border-bottom: 1px solid var(--border); overflow-x: auto; }
+  #imp-dlg .tabs button { background: none; border: 0; border-bottom: 2px solid transparent; padding: 8px 10px; font: inherit; color: var(--ink-2); cursor: pointer; white-space: nowrap; }
+  #imp-dlg .tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); font-weight: 600; }
+  #imp-dlg .body { padding: 8px 16px; overflow-y: auto; flex: 1; min-height: 180px; overscroll-behavior: contain; touch-action: pan-y; }
+  #imp-dlg .row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-height: 42px; } #imp-dlg .row > .n { flex: 1 1 150px; min-width: 0; } #imp-dlg label.n { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+  #imp-dlg .row.sub > .n { padding-left: 25px; } #imp-dlg .c { display: inline-flex; align-items: center; gap: 6px; }
+  #imp-dlg h3 { margin: 14px 0 2px; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  #imp-dlg input[type="number"], #imp-dlg select { font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 5px 8px; min-height: 32px; }
+  #imp-dlg input[type="number"] { width: 92px; } #imp-dlg input.m { width: 62px; }
+  #imp-dlg .rg { flex: 1 1 230px; justify-content: flex-end; } #imp-dlg .rg.off { opacity: .45; }
+  #imp-dlg .rs { position: relative; flex: 1 1 90px; min-width: 80px; max-width: 160px; height: 30px; }
+  #imp-dlg .rs i { position: absolute; left: 7px; right: 7px; top: 50%; height: 4px; margin-top: -2px; border-radius: 2px; background: linear-gradient(to right, var(--border) var(--a), var(--accent) var(--a), var(--accent) var(--b), var(--border) var(--b)); }
+  #imp-dlg .rs input[type="range"] { position: absolute; left: 0; top: 0; width: 100%; height: 100%; margin: 0; background: none; pointer-events: none; -webkit-appearance: none; appearance: none; }
+  #imp-dlg .rs input[type="range"]::-webkit-slider-runnable-track { background: none; height: 30px; }
+  #imp-dlg .rs input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; pointer-events: auto; width: 14px; height: 14px; margin-top: 8px; border-radius: 50%; background: var(--surface); border: 2px solid var(--accent); box-sizing: border-box; cursor: pointer; }
+  #imp-dlg .rs input[type="range"]::-moz-range-track { background: none; }
+  #imp-dlg .rs input[type="range"]::-moz-range-thumb { pointer-events: auto; width: 10px; height: 10px; border-radius: 50%; background: var(--surface); border: 2px solid var(--accent); cursor: pointer; }
+  #imp-dlg .rs input[type="range"]:focus-visible { outline: none; } #imp-dlg .rs input[type="range"]:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 35%, transparent); } #imp-dlg select { min-width: 120px; }
+  #imp-dlg input[type="checkbox"] { width: 17px; height: 17px; accent-color: var(--accent); }
+  #imp-dlg .pct { color: var(--muted); font-size: 12px; } #imp-dlg .hint { color: var(--muted); font-size: 12px; line-height: 1.45; margin: 6px 0 4px; }
+  /* a colour button: the colour over a checker (its opacity), then a line as thick as the plot; a plot-type button beside it */
+  #imp-dlg .sw { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 8px 0 5px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); cursor: pointer; }
+  #imp-dlg .sw:hover, #imp-dlg .ty:hover { background: var(--hover); }
+  #imp-dlg .chk { width: 26px; height: 26px; border-radius: 4px; overflow: hidden; background: repeating-conic-gradient(#c8c8c8 0 25%, #fff 0 50%) 0 0 / 10px 10px; display: block; } #imp-dlg .fill { display: block; width: 100%; height: 100%; }
+  #imp-dlg .ln { width: 40px; display: flex; align-items: center; } #imp-dlg .ln i { display: block; width: 100%; height: 1px; }
+  #imp-dlg .sw[data-w="-"] { padding-right: 5px; }
+  #imp-dlg .ty, #imp-dlg .ty-slot { width: 36px; height: 36px; flex: none; } #imp-dlg .ty { display: grid; place-items: center; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--ink-2); cursor: pointer; padding: 0; }
+  #imp-dlg .ty svg, #imp-dlg .list svg, #imp-dlg footer svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; } #imp-dlg svg .f { fill: currentColor; fill-opacity: .35; }
+  #imp-dlg .pop { position: absolute; z-index: 2; min-width: 200px; padding: 6px 10px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 6px 24px rgba(0,0,0,.25); }
+  #imp-dlg .pop .row { min-height: 38px; } #imp-dlg .pop .row > .n { flex: 0 0 72px; } #imp-dlg .pop input[type="color"] { width: 44px; height: 30px; padding: 0; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); cursor: pointer; }
+  #imp-dlg .pop input[type="range"] { width: 110px; accent-color: var(--accent); } #imp-dlg .pv { color: var(--ink-2); font-size: 12px; min-width: 34px; font-variant-numeric: tabular-nums; }
+  #imp-dlg .th { display: inline-flex; gap: 4px; } #imp-dlg .th button { width: 30px; height: 28px; display: grid; place-items: center; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); cursor: pointer; padding: 0 6px; }
+  #imp-dlg .th button i { display: block; width: 100%; background: var(--ink); } #imp-dlg .th button[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+  #imp-dlg .list { display: flex; flex-direction: column; margin: 0 -6px; } #imp-dlg .list button { display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 0 10px; border: 0; border-radius: 6px; background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; white-space: nowrap; }
+  #imp-dlg .list button:hover { background: var(--hover); } #imp-dlg .list button[aria-checked="true"] { color: var(--accent); font-weight: 600; }
+  #imp-dlg footer { display: flex; gap: 8px; padding: 10px 16px 14px; border-top: 1px solid var(--border); } #imp-dlg footer .grow { flex: 1; }
+  #imp-dlg footer button { font: inherit; min-height: 34px; padding: 0 16px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface); color: var(--ink); cursor: pointer; display: inline-flex; align-items: center; gap: 4px; }
+  #imp-dlg footer button.ok { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  /* the indicator's status line at the top left of its pane */
+  #imp-status { position: absolute; z-index: 3; pointer-events: none; display: flex; flex-wrap: wrap; gap: 0 8px; font-size: 12px; line-height: 1.5; color: var(--ink-2); font-variant-numeric: tabular-nums; } #imp-status[hidden] { display: none; }
+  #imp-status .nm { color: var(--ink); font-weight: 600; }
   #sig .line { display: flex; flex-wrap: wrap; gap: 2px 12px; align-items: baseline; }
   #sig .line + .line { margin-top: 3px; }
   #sig .badge { font-size: 13px; font-weight: 700; padding: 1px 10px; border-radius: 6px; color: #fff; background: var(--muted); letter-spacing: 0.02em; }
@@ -299,6 +348,8 @@
     <label><input type="checkbox" id="show-shape"> Shape signal</label>
     <!-- the Impulse MACD (15 November, the owner, with LazyBear's Pine script): off until ticked; with it off the page is as it was -->
     <label><input type="checkbox" id="show-impulse"> Impulse MACD</label>
+    <!-- its settings (29 November, the owner: "add the same settings which IMACD lazy bear has"): shown while the box is ticked -->
+    <button type="button" id="impulse-gear" hidden title="Impulse MACD settings" aria-label="Impulse MACD settings"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="2.6"/><path d="M10 2.5v2.2M10 15.3v2.2M2.5 10h2.2M15.3 10h2.2M4.7 4.7l1.6 1.6M13.7 13.7l1.6 1.6M4.7 15.3l1.6-1.6M13.7 6.3l1.6-1.6"/></svg></button>
     <!-- the Live Volume Profile Explanation Panel (17 November, the owner's build document): off until ticked; with it off the
          page is exactly as it was -->
     <label><input type="checkbox" id="show-panel"> Panel</label>
@@ -405,6 +456,11 @@
   const state = { name: "NIFTY 50", interval: "5m", days: 1, bars: [], volumes: new Map(), fine: [], fineVolumes: new Map(), contract: null, problem: null, sessions: [], profiles: [], hover: null };
   try { const saved = JSON.parse(localStorage.getItem(STORE) || "null"); if (saved) { if (BARS_A_DAY[saved.interval]) state.interval = saved.interval; if ([1, 2, 3, 5].includes(saved.days)) state.days = saved.days; if (saved.name) state.name = saved.name; if (saved.volume === false) document.getElementById("show-volume").checked = false; if (saved.rsi === false) document.getElementById("show-rsi").checked = false; if (saved.vwap === true) document.getElementById("show-vwap").checked = true; if (saved.panel === true) document.getElementById("show-panel").checked = true; if (saved.shape === true) document.getElementById("show-shape").checked = true; if (saved.impulse === true) document.getElementById("show-impulse").checked = true; if (saved.signal === false) document.getElementById("show-signal").checked = false; } } catch (e) {}
   if (params.get("index")) state.name = params.get("index").toUpperCase();
+  // the Impulse MACD's settings (LazyBear's three inputs, set in its gear; see "the Impulse MACD" further down), kept on this device
+  const IMP_SET = "volumeProfileImpulseSettings", IMP_DEF = "volumeProfileImpulseDefaults";  // the settings; the defaults saved with "Save as default"
+  const impDefaults = () => { try { return Impulse.settings(JSON.parse(localStorage.getItem(IMP_DEF) || "null")); } catch (e) { return Impulse.settings(null); } };
+  let impSet = impDefaults();
+  try { const saved = localStorage.getItem(IMP_SET); if (saved) impSet = Impulse.settings(JSON.parse(saved)); } catch (e) {}
   if (EMBED) {
     document.body.classList.add("embed");
     document.documentElement.classList.add("embed");
@@ -955,7 +1011,7 @@
   }
   function setAll(fit) {
     const bars = shown().flat();
-    candles.setData(bars.map(b => ({ time: b.time + IST, open: b.open, high: b.high, low: b.low, close: b.close })));
+    paintCandles(true);  // the candles, in the Impulse MACD's colours when its "Enable bar colors" is on
     drawSessionAxis(bars);  // AAA_V1: the rest of today's session on the time axis
     rebuild(); setVolume(); setRsi(); setImpulse(); setVwap(); redraw(); drawPanel();
     // A new index, time frame or number of days: the chart shows that choice whole, its own times and its own prices. The
@@ -1037,7 +1093,7 @@
     const m = tick.bars["1m"];  // the profile's 1-minute candles follow the price too
     if (m && state.fine.length && state.fine !== state.bars) { const f = state.fine[state.fine.length - 1]; if (m.time === f.time) Object.assign(f, { high: Math.max(f.high, m.high), low: Math.min(f.low, m.low), close: m.close }); else if (m.time > f.time) state.fine.push({ ...m }); }
     const now = state.bars[state.bars.length - 1];
-    candles.update({ time: now.time + IST, open: now.open, high: now.high, low: now.low, close: now.close });
+    candles.update(candlePoint(now));
     if (Date.now() - recount > 1000) { recount = Date.now(); rebuild(); setImpulse(); updateVwap(); if (rsi) { state.rsi = rsiSeries(state.bars); const v = state.rsi.get(now.time); if (v != null) rsi.update({ time: now.time + IST, value: v }); } }
   }
 
@@ -1075,6 +1131,10 @@
         if (r && r.total > 0) info += `<span class="cut"></span><span><span class="k">At ${num(r.price)} – ${num(r.price + p.step)}</span> <span class="v">${state.timeOnly ? (r.total / p.total * 100).toFixed(1) + "% of the day's time" : short(r.total) + " (" + (r.total / p.total * 100).toFixed(1) + "% of the day)"}</span></span><span><i style="background:var(--vp-up)"></i><span class="k">rising candles</span> <span class="v">${Math.round(r.up / r.total * 100)}%</span></span><span><i style="background:var(--vp-down)"></i><span class="k">falling</span> <span class="v">${Math.round(r.down / r.total * 100)}%</span></span><span class="cut"></span>`;
       }
     }
+    // the Impulse MACD ticked but not drawn: hidden on this candle size (its Visibility tab), or a lengthMA longer than the candles the
+    // page holds: said here, so its pane is not just missing or empty
+    if ($("show-impulse").checked && !Impulse.visibleOn(impSet, { "1m": 1, "5m": 5, "15m": 15 }[state.interval])) info += `<span><span class="k">Impulse MACD</span> <span class="v">not drawn on ${state.interval.replace("m", "-minute")} candles (its Visibility settings)</span></span><span class="cut"></span>`;
+    else if ($("show-impulse").checked && state.bars.length && state.bars.length < impSet.lengthMA) info += `<span><span class="k">Impulse MACD</span> <span class="v">lengthMA ${impSet.lengthMA} needs ${impSet.lengthMA} candles; the page holds ${state.bars.length}</span></span><span class="cut"></span>`;
     if (clean != null) info = clean;  // AAA_V1: its two rows alone
     $("info").innerHTML = info.replace(/<span class="cut"><\/span>$/, "");
     $("legend").innerHTML = html;
@@ -1091,7 +1151,7 @@
     const had = state.hover;
     if (!param || param.time == null || !param.point) state.hover = null;
     else state.hover = { time: param.time - IST, price: candles.coordinateToPrice(param.point.y) };
-    if (had || state.hover) drawLegend();
+    if (had || state.hover) { drawLegend(); drawImpStatus(); }
     if (draw.first) { const at = pointAt(param); if (at) { draw.hover = { time: at.time, price: at.price }; redraw(); } }
   });
 
@@ -1320,23 +1380,209 @@
   // signal as a line; and the Impulse calls: the page's break calls that the impulse agrees with (the rule is in impulse.js).
   // The pane follows the candle size shown; the calls always read the 5-minute candles of the last five days. Paper only
   let imp = null, impStop = null;
-  function dropImpulse() { if (imp) { for (const x of [imp.md, imp.sh, imp.sb]) chart.removeSeries(x); imp = null; fitPanes(); } }
+  // THE SETTINGS (29 November, the owner: "see check IMACD by Lazy bears and add the same settings which IMACD lazy bear has", then
+  // "add the style and visibility settings as well", "the style and visibility settings should also come from Lazy bear indicator
+  // settings", and with the indicator's Style tab on TradingView: "why you are not giving all the options same as like in the
+  // screenshot. It is very important to have the same settings"): a gear beside the tick box (shown while it is ticked) opens the
+  // indicator's box, IMACD_LB (the script's shorttitle), with its three tabs and every row of them (Impulse.SETTINGS):
+  //   Inputs      lengthMA 34, lengthSignal 9, Enable bar colors off
+  //   Style       MidLine, ImpulseMACD (Color 0 to 3), ImpulseHisto, ImpulseMACDCDSignal, Bar Color (Color 0 to 3): each with its tick,
+  //               its colour button (the colour over a checker for its opacity and a line as thick as the plot; a press opens
+  //               colour, opacity and, for a plot, thickness) and, for a plot, its plot-type button (the 11 types); OUTPUT VALUES:
+  //               Precision, Labels on price scale, Values in status line; INPUT VALUES: Inputs in status line
+  //   Visibility  Ticks, Seconds, Minutes, Hours, Days, Weeks, Months, Ranges
+  // Every change shows at once; Cancel (or Escape, or a tap outside the box) puts all back, Ok keeps it on this device (impSet,
+  // IMP_SET); Defaults is a menu: Reset settings (the defaults saved here, else LazyBear's) and Save as default (IMP_DEF). They change
+  // the pane, its status line and the candles' paint; the Impulse calls keep the 34 and 9 they were tested with
+  // "Enable bar colors" with Bar Color ticked (the script's barcolor(ebc ? mdc : na)): while the Impulse MACD is drawn, each price
+  // candle, body, border and wick, wears its Bar Color (Color 0 to 3 as the candle's mdc); a candle the indicator has no colour for
+  // yet (the first lengthMA - 1 candles the page holds) keeps its own. Off (the script's default): the candles are exactly as before
+  let impPaint = null, impTone = null, paintKey = "";
+  const candlePoint = (b) => { const p = { time: b.time + IST, open: b.open, high: b.high, low: b.low, close: b.close }, c = impPaint ? impPaint.get(b.time) : undefined; if (c != null) { const t = impTone[c]; p.color = t; p.borderColor = t; p.wickColor = t; } return p; };
+  // the candles are handed to the chart again only when their paint changed (a colour, a new candle), or when asked
+  function paintCandles(force) {
+    const bars = shown().flat(), key = impPaint ? impTone.join() + "|" + bars.map(b => String(impPaint.get(b.time) ?? "-")).join("") : "";
+    if (!force && key === paintKey) return;
+    paintKey = key; candles.setData(bars.map(candlePoint));
+  }
+  const IMP_MINUTES = { "1m": 1, "5m": 5, "15m": 15 }, impShownHere = () => Impulse.visibleOn(impSet, IMP_MINUTES[state.interval]);
+  const impColour = (hex, opacity) => opacity >= 100 ? hex : alpha(hex, opacity / 100);  // a colour as set in Style, with its opacity
+  const IMP_PLOTS = [["mid", "MidLine"], ["md", "ImpulseMACD"], ["hist", "ImpulseHisto"], ["sig", "ImpulseMACDCDSignal"]];  // the script's order
+  let impValues = null;  // the indicator by candle time, for the status line
+  function dropImpulse() { if (imp) { for (const [k] of IMP_PLOTS) chart.removeSeries(imp[k]); imp = null; fitPanes(); } drawImpStatus(); }
   function setImpulse() {
-    if (!$("show-impulse").checked) { dropImpulse(); return; }
-    if (!imp) {
-      const pane = rsi ? 2 : 1, plain = { priceLineVisible: false, lastValueVisible: false, priceFormat: { type: "price", precision: 2, minMove: 0.01 } };
-      imp = { sh: chart.addSeries(LC.HistogramSeries, { ...plain, color: alpha(css("--imp-hist"), 0.55) }, pane),
-              md: chart.addSeries(LC.HistogramSeries, { ...plain, lastValueVisible: true }, pane),
-              sb: chart.addSeries(LC.LineSeries, { ...plain, color: css("--imp-signal"), lineWidth: 1.5, crosshairMarkerVisible: false }, pane) };
-      imp.md.createPriceLine({ price: 0, color: css("--muted"), lineWidth: 1, lineStyle: LC.LineStyle.Solid, axisLabelVisible: false, title: "" });
+    if (!$("show-impulse").checked || !impShownHere()) { impValues = null; dropImpulse(); if (impPaint) { impPaint = null; paintCandles(); } return; }
+    const S = impSet;
+    if (!imp) {  // each of the script's plots a series of its own, in its order, each drawn over the ones before it
+      const pane = rsi ? 2 : 1; imp = {};
+      for (const [k] of IMP_PLOTS) imp[k] = chart.addCustomSeries(Impulse.plotView(), { priceLineVisible: false }, pane);
       fitPanes();
     }
-    const values = new Map(Impulse.compute(state.bars).map(x => [x.time, x])), tone = { lime: css("--imp-lime"), green: css("--imp-green"), orange: css("--imp-orange"), red: css("--imp-red") };
-    const bars = shown().flat().map(b => values.get(b.time)).filter(x => x && x.colour);
-    imp.md.setData(bars.map(x => ({ time: x.time + IST, value: x.md, color: tone[x.colour] })));
-    imp.sh.setData(bars.filter(x => x.sh != null).map(x => ({ time: x.time + IST, value: x.sh })));
-    imp.sb.setData(bars.filter(x => x.sb != null).map(x => ({ time: x.time + IST, value: x.sb })));
+    const p = S.precision == null ? 2 : S.precision, priceFormat = { type: "price", precision: p, minMove: Math.pow(10, -p) };
+    for (const [k] of IMP_PLOTS) imp[k].applyOptions({ visible: S[k + "Show"], style: S[k + "Style"], width: S[k + "Width"], lastValueVisible: S.labels, priceFormat });
+    const values = new Map(Impulse.compute(state.bars, S).map(x => [x.time, x])), all = shown().flat(), ready = all.map(b => values.get(b.time)).filter(x => x && x.colour);
+    const point = (k, time, value, i = "") => ({ time: time + IST, value, color: S[k + "Color" + i], alpha: S[k + "Opacity" + i] / 100, base: Impulse.BASED.has(S[k + "Style"]) });
+    imp.mid.setData(all.map(b => point("mid", b.time, 0)));  // plot(0): on every candle
+    imp.md.setData(ready.map(x => point("md", x.time, x.md, Impulse.COLOUR_INDEX[x.colour])));
+    imp.hist.setData(ready.filter(x => x.sh != null).map(x => point("hist", x.time, x.sh)));
+    imp.sig.setData(ready.filter(x => x.sb != null).map(x => point("sig", x.time, x.sb)));
+    impValues = values;
+    impTone = [0, 1, 2, 3].map(i => impColour(S["barColor" + i], S["barOpacity" + i]));
+    impPaint = S.barColors && S.barShow ? new Map(ready.map(x => [x.time, Impulse.COLOUR_INDEX[x.colour]])) : null;
+    paintCandles(); drawImpStatus();
   }
+  // the status line (Values in status line, Inputs in status line): at the top left of the indicator's pane, its name, its inputs
+  // and each shown plot's value at the candle under the cross (else the last), in the plot's colour, as many decimals as Precision
+  function drawImpStatus() {
+    let el = $("imp-status");
+    if (!imp || !impValues) { if (el) el.hidden = true; return; }
+    if (!el) { el = document.createElement("div"); el.id = "imp-status"; $("wrap").appendChild(el); }
+    const S = impSet, d = S.precision == null ? 2 : S.precision;
+    let html = `<span class="nm">IMACD_LB</span>`;
+    if (S.inputsLine) html += `<span>${S.lengthMA} ${S.lengthSignal}</span>`;
+    if (S.values) {
+      const bars = shown().flat(); let at = state.hover && impValues.get(state.hover.time) && impValues.get(state.hover.time).colour ? state.hover.time : null;
+      for (let i = bars.length - 1; at == null && i >= 0; i--) { const x = impValues.get(bars[i].time); if (x && x.colour) at = bars[i].time; }
+      const x = at != null ? impValues.get(at) : null, v = (k, value, colour) => S[k + "Show"] && value != null ? `<span style="color:${colour}">${value.toFixed(d)}</span>` : "";
+      if (x) html += v("mid", 0, S.midColor) + v("md", x.md, S["mdColor" + Impulse.COLOUR_INDEX[x.colour]]) + v("hist", x.sh, S.histColor) + v("sig", x.sb, S.sigColor);
+    }
+    el.innerHTML = html; el.hidden = false;
+    requestAnimationFrame(placeImpStatus);  // where the pane stands is known once the chart has laid its panes out
+  }
+  function placeImpStatus() {
+    const el = $("imp-status"); if (!el || el.hidden || !imp) return;
+    const pane = chart.panes()[rsi ? 2 : 1], pe = pane && pane.getHTMLElement ? pane.getHTMLElement() : null;
+    if (!pe) { el.hidden = true; return; }
+    const wr = $("wrap").getBoundingClientRect(), pr = pe.getBoundingClientRect();
+    el.style.top = Math.round(pr.top - wr.top + 4) + "px"; el.style.left = Math.round(pr.left - wr.left + 8) + "px";
+  }
+  addEventListener("resize", () => requestAnimationFrame(placeImpStatus));
+
+  // the settings box, laid out as the indicator's own (the owner's screenshots of its Style tab)
+  const IMP_TIMES = [["ticks", "Ticks"], ["seconds", "Seconds"], ["minutes", "Minutes"], ["hours", "Hours"], ["days", "Days"], ["weeks", "Weeks"], ["months", "Months"], ["ranges", "Ranges"]];
+  const IMP_ICON = { line: '<path d="M2 13c3-6 5-6 8 0s5 6 8 0"/>', bars: '<path d="M4 16V9M8 16V5M12 16V8M16 16V4"/>', area: '<path d="M2 13c3-6 5-6 8 0s5 6 8 0V17H2z" class="f"/>', dots: '<circle cx="5" cy="12" r="1.6" class="f"/><circle cx="10" cy="8" r="1.6" class="f"/><circle cx="15" cy="11" r="1.6" class="f"/>', cross: '<path d="M10 5v10M5 10h10"/>', step: '<path d="M2 14h5V7h6v6h5"/>', diamond: '<path d="M2 14h5V7h6v6h5"/><path d="M10 4.5l2.5 2.5-2.5 2.5-2.5-2.5z" class="f"/>' };
+  const iconOf = (style) => IMP_ICON[style === "histogram" || style === "columns" ? "bars" : style.startsWith("area") ? "area" : style === "circles" ? "dots" : style === "cross" ? "cross" : style === "steplinediamond" ? "diamond" : style.startsWith("stepline") ? "step" : "line"];
+  function impulseDialog() {
+    if ($("imp-shade")) return;
+    const was = impSet, gear = $("impulse-gear"), shade = document.createElement("div"); shade.id = "imp-shade";
+    let work = { ...impSet }, pop = null;
+    const tick = (k, name) => `<label class="n"><input type="checkbox" data-k="${k}"> ${name}</label>`;
+    const length = (k, tip) => `<div class="row"><label class="n" for="imp-${k}" title="${tip}">${k}</label><input type="number" id="imp-${k}" data-k="${k}" min="1" max="${Impulse.MAX_LENGTH}" step="1" inputmode="numeric" title="${tip}"></div>`;
+    // a colour button: the colour over a checker (its opacity) and, for a plot, a line sample as thick as the plot (thin for the
+    // ImpulseMACD's Color 1 to 3, whose thickness is Color 0's, as the indicator shows them); w: the thickness key, "" thin, null none
+    const sw = (c, o, w, name) => `<button type="button" class="sw" data-c="${c}" data-o="${o}" data-w="${w == null ? "-" : w}" aria-label="${name}: colour, opacity${w ? ", thickness" : ""}"><span class="chk"><span class="fill"></span></span>${w == null ? "" : `<span class="ln"><i></i></span>`}</button>`;
+    const type = (k, name) => `<button type="button" class="ty" data-t="${k}Style" aria-label="${name}: plot type"><svg viewBox="0 0 20 20" aria-hidden="true"></svg></button>`;
+    const slot = `<span class="ty-slot"></span>`;
+    // a time frame's range: the from box, a slider with two thumbs on one track (as the indicator's own Visibility tab), the to box
+    const range = (k, name) => { const max = Impulse.RANGES[k], box = (e, w) => `<input type="number" class="m" data-k="${k}${e}" min="1" max="${max}" step="1" inputmode="numeric" aria-label="${name}: ${w}">`, thumb = (e, w) => `<input type="range" data-k="${k}${e}" min="1" max="${max}" step="1" aria-label="${name}: ${w} (slider)">`;
+      return `<span class="c rg" data-r="${k}">${box("From", "from")}<span class="rs"><i></i>${thumb("From", "from")}${thumb("To", "to")}</span>${box("To", "to")}</span>`; };
+    shade.innerHTML = `<div id="imp-dlg" role="dialog" aria-modal="true" aria-labelledby="imp-dlg-h"><header><h2 id="imp-dlg-h">IMACD_LB</h2><button type="button" class="x" data-do="cancel" aria-label="Close"><svg viewBox="0 0 20 20"><path d="M5 5l10 10M15 5L5 15"/></svg></button></header>
+      <div class="tabs" role="tablist">${["Inputs", "Style", "Visibility"].map((t, i) => `<button type="button" role="tab" data-tab="${i}" aria-selected="${i === 0}">${t}</button>`).join("")}</div>
+      <div class="body">
+        <section data-pane="0">
+          ${length("lengthMA", "Candles in the channel (the smoothed highs and lows) and in the zero-lag average. The script's default is 34.")}
+          ${length("lengthSignal", "Candles in the signal line's average. The script's default is 9.")}
+          <div class="row" title="Paints each price candle in its Bar Color (Style). The script's default is off.">${tick("barColors", "Enable bar colors")}</div>
+          ${SHOW_CALLS ? `<p class="hint">The Impulse calls keep ${Impulse.CFG.lengthMA} and ${Impulse.CFG.lengthSignal}, the lengths they were tested with.</p>` : ""}
+        </section>
+        <section data-pane="1" hidden>
+          <div class="row">${tick("midShow", "MidLine")}${sw("midColor", "midOpacity", "midWidth", "MidLine")}${type("mid", "MidLine")}</div>
+          <div class="row">${tick("mdShow", "ImpulseMACD")}</div>
+          ${[0, 1, 2, 3].map(i => `<div class="row sub"><span class="n">Color ${i}</span>${sw("mdColor" + i, "mdOpacity" + i, i === 0 ? "mdWidth" : "", "ImpulseMACD Color " + i)}${i === 0 ? type("md", "ImpulseMACD") : slot}</div>`).join("")}
+          <div class="row">${tick("histShow", "ImpulseHisto")}${sw("histColor", "histOpacity", "histWidth", "ImpulseHisto")}${type("hist", "ImpulseHisto")}</div>
+          <div class="row">${tick("sigShow", "ImpulseMACDCDSignal")}${sw("sigColor", "sigOpacity", "sigWidth", "ImpulseMACDCDSignal")}${type("sig", "ImpulseMACDCDSignal")}</div>
+          <div class="row">${tick("barShow", "Bar Color")}</div>
+          ${[0, 1, 2, 3].map(i => `<div class="row sub"><span class="n">Color ${i}</span>${sw("barColor" + i, "barOpacity" + i, null, "Bar Color " + i)}${slot}</div>`).join("")}
+          <h3>Output values</h3>
+          <div class="row"><span class="n">Precision</span><select data-k="precision"><option value="">Default</option>${Array.from({ length: 9 }, (_, i) => `<option value="${i}">${i}</option>`).join("")}</select></div>
+          <div class="row">${tick("labels", "Labels on price scale")}</div>
+          <div class="row">${tick("values", "Values in status line")}</div>
+          <h3>Input values</h3>
+          <div class="row">${tick("inputsLine", "Inputs in status line")}</div>
+        </section>
+        <section data-pane="2" hidden>
+          ${IMP_TIMES.map(([k, name]) => `<div class="row">${tick(k, name)}${Impulse.RANGES[k] ? range(k, name) : ""}</div>`).join("")}
+          <p class="hint">This page's candles are 1, 5 and 15 minutes, so the Minutes row decides where the Impulse MACD is drawn.</p>
+        </section>
+      </div><footer><button type="button" data-do="menu" aria-haspopup="menu">Defaults <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 8l4 4 4-4"/></svg></button><span class="grow"></span><button type="button" data-do="cancel">Cancel</button><button type="button" class="ok" data-do="ok">Ok</button></footer></div>`;
+    document.body.appendChild(shade);
+    const dlg = shade.querySelector("#imp-dlg"), q = (k) => shade.querySelector(`[data-k="${k}"]`);
+    const fill = () => { for (const el of shade.querySelectorAll("[data-k]")) { const v = work[el.dataset.k]; if (el.type === "checkbox") el.checked = !!v; else el.value = v == null ? "" : String(v); } ranges(); };
+    // the sliders: the track between the thumbs in the accent colour; a row's boxes and slider greyed while its tick is off; the
+    // from thumb on top when both stand together in the right half, so it can still be taken (the to thumb cannot go further right)
+    const ranges = () => { for (const r of shade.querySelectorAll(".rg")) {
+      const k = r.dataset.r, max = Impulse.RANGES[k], a = impSet[k + "From"], b = impSet[k + "To"], off = !impSet[k];
+      r.style.setProperty("--a", ((a - 1) / (max - 1) * 100) + "%"); r.style.setProperty("--b", ((b - 1) / (max - 1) * 100) + "%");
+      r.classList.toggle("off", off); for (const i of r.querySelectorAll("input")) i.disabled = off;
+      r.querySelector('input[type="range"]').style.zIndex = a === b && a > (max + 1) / 2 ? 2 : "";
+    } };
+    const looks = () => {  // the colour buttons and the plot-type icons, from the settings now
+      const S = impSet;
+      for (const b of shade.querySelectorAll(".sw")) { const c = impColour(S[b.dataset.c], S[b.dataset.o]), w = b.dataset.w, ln = b.querySelector(".ln i"); b.querySelector(".fill").style.background = c; if (ln) { ln.style.background = c; ln.style.height = (w && w !== "-" ? S[w] : 1) + "px"; } }
+      for (const b of shade.querySelectorAll(".ty")) { b.querySelector("svg").innerHTML = iconOf(S[b.dataset.t]); b.title = Impulse.STYLES.find(t => t[0] === S[b.dataset.t])[1]; }
+    };
+    const apply = () => { impSet = Impulse.settings(work); setImpulse(); drawLegend(); looks(); };
+    const closePop = () => { if (pop) { pop.remove(); pop = null; } };
+    const openPop = (anchor, html) => {
+      closePop(); pop = document.createElement("div"); pop.className = "pop"; pop.innerHTML = html; pop.anchor = anchor; dlg.appendChild(pop);
+      const dr = dlg.getBoundingClientRect(), ar = anchor.getBoundingClientRect(), below = ar.bottom + pop.offsetHeight + 8 <= dr.bottom;
+      pop.style.left = Math.round(Math.max(8, Math.min(ar.right - dr.left - pop.offsetWidth, dr.width - pop.offsetWidth - 8))) + "px";
+      pop.style.top = Math.round(below ? ar.bottom - dr.top + 4 : Math.max(8, ar.top - dr.top - pop.offsetHeight - 4)) + "px";
+      return pop;
+    };
+    const close = (keep) => {
+      closePop();
+      if (keep) { try { localStorage.setItem(IMP_SET, JSON.stringify(impSet)); } catch (err) {} } else { impSet = was; setImpulse(); drawLegend(); }
+      shade.remove(); document.removeEventListener("keydown", key); if (!gear.hidden) gear.focus();
+    };
+    // Escape closes a colour or type list first, then the box; Enter in a figure is Ok, stopped there or the browser hands it on to
+    // the gear (which has the focus back) and the box opens again
+    const key = (e) => { if (e.key === "Escape") { if (pop) closePop(); else close(false); } else if (e.key === "Enter" && e.target.matches("#imp-dlg .body input[type=number]")) { e.preventDefault(); close(true); } };
+    document.addEventListener("keydown", key);
+    shade.addEventListener("input", (e) => {
+      const el = e.target;
+      if (el.dataset.k) {
+        const k = el.dataset.k, m = /^([a-z]+)(From|To)$/.exec(k);
+        let v = el.type === "checkbox" ? el.checked : el.value;
+        if (m && el.type === "range") { const other = Number(impSet[m[1] + (m[2] === "From" ? "To" : "From")]); v = m[2] === "From" ? Math.min(Number(v), other) : Math.max(Number(v), other); el.value = String(v); }
+        work[k] = v; apply();
+        for (const o of shade.querySelectorAll(`[data-k="${k}"]`)) if (o !== el && o.type !== "checkbox") o.value = String(impSet[k] ?? "");
+        ranges(); return;
+      }
+      if (el.dataset.pk && pop) { const b = pop.anchor; work[el.dataset.pk === "c" ? b.dataset.c : b.dataset.o] = el.value; apply(); const pv = pop.querySelector(".pv"); if (pv) pv.textContent = impSet[b.dataset.o] + "%"; }
+    });
+    shade.addEventListener("change", (e) => { if (e.target.type === "number" && e.target.dataset.k) { work = { ...impSet }; fill(); } });  // a figure it could not take shows what was taken
+    shade.addEventListener("click", (e) => {
+      if (e.target === shade) return close(false);
+      if (pop && !pop.contains(e.target) && !pop.anchor.contains(e.target)) closePop();
+      const b = e.target.closest("button"); if (!b) return;
+      if (b.dataset.tab != null) { closePop(); for (const t of shade.querySelectorAll("[data-tab]")) t.setAttribute("aria-selected", String(t === b)); for (const s of shade.querySelectorAll("[data-pane]")) s.hidden = s.dataset.pane !== b.dataset.tab; return; }
+      if (b.classList.contains("sw")) {  // colour, opacity and, for a plot, thickness
+        if (pop && pop.anchor === b) return closePop();
+        const S = impSet, w = b.dataset.w !== "-" && b.dataset.w !== "" ? b.dataset.w : null;
+        const p = openPop(b, `<div class="row"><span class="n">Colour</span><input type="color" data-pk="c" value="${S[b.dataset.c]}"></div>
+          <div class="row"><span class="n">Opacity</span><input type="range" data-pk="o" min="0" max="100" step="1" value="${S[b.dataset.o]}"><span class="pv">${S[b.dataset.o]}%</span></div>
+          ${w ? `<div class="row"><span class="n">Thickness</span><span class="th">${Impulse.WIDTHS.map(x => `<button type="button" data-th="${x}" aria-label="${x} pixel${x > 1 ? "s" : ""}" aria-pressed="${S[w] === x}"><i style="height:${x}px"></i></button>`).join("")}</span></div>` : ""}`);
+        p.dataset.w = w || ""; return;
+      }
+      if (b.dataset.th && pop) { work[pop.dataset.w] = Number(b.dataset.th); apply(); for (const t of pop.querySelectorAll("[data-th]")) t.setAttribute("aria-pressed", String(t === b)); return; }
+      if (b.classList.contains("ty")) {  // the plot type
+        if (pop && pop.anchor === b) return closePop();
+        openPop(b, `<div class="list" role="menu">${Impulse.STYLES.map(([v, name]) => `<button type="button" role="menuitemradio" data-ty="${v}" aria-checked="${impSet[b.dataset.t] === v}"><svg viewBox="0 0 20 20" aria-hidden="true">${iconOf(v)}</svg>${name}</button>`).join("")}</div>`); return;
+      }
+      if (b.dataset.ty && pop) { work[pop.anchor.dataset.t] = b.dataset.ty; apply(); closePop(); return; }
+      if (b.dataset.do === "menu") {
+        if (pop && pop.anchor === b) return closePop();
+        openPop(b, `<div class="list" role="menu"><button type="button" role="menuitem" data-do="reset">Reset settings</button><button type="button" role="menuitem" data-do="savedef">Save as default</button></div>`); return;
+      }
+      if (b.dataset.do === "reset") { closePop(); work = { ...impDefaults() }; fill(); apply(); return; }
+      if (b.dataset.do === "savedef") { closePop(); try { localStorage.setItem(IMP_DEF, JSON.stringify(Impulse.settings(work))); } catch (err) {} return; }
+      if (b.dataset.do === "cancel" || b.dataset.do === "ok") close(b.dataset.do === "ok");
+    });
+    fill(); looks(); q("lengthMA").focus();
+  }
+  $("impulse-gear").hidden = !$("show-impulse").checked;
+  $("impulse-gear").addEventListener("click", impulseDialog);
   function drawImpulse() {
     const box = $("impulse"), on = $("show-impulse").checked;
     box.hidden = !on;
@@ -1612,7 +1858,7 @@
   $("show-panel").addEventListener("change", () => { save(); drawPanel(); loadPanel(); setVwap(); profile.requestUpdate && profile.requestUpdate(); });  // the panel's last answer is kept: today's shape label is drawn from it (18 November)
   $("show-signal").addEventListener("change", () => { save(); drawSignal(); if ($("show-signal").checked) loadSignal(); });
   $("show-shape").addEventListener("change", () => { save(); rebuild(); loadPanel(); });
-  $("show-impulse").addEventListener("change", () => { save(); setImpulse(); drawImpulse(); });
+  $("show-impulse").addEventListener("change", () => { save(); $("impulse-gear").hidden = !$("show-impulse").checked; setImpulse(); drawImpulse(); drawLegend(); });
   loadDrawings();
   press();
 
@@ -1705,7 +1951,7 @@
   // touch pad and a two-finger pinch on a phone zoom the chart only (the chart does that itself), never the page
   const pinPage = () => { if (window.scrollX || window.scrollY) window.scrollTo(0, 0); for (const el of [document.documentElement, document.body, $("main"), $("wrap")]) { if (el.scrollTop) el.scrollTop = 0; if (el.scrollLeft) el.scrollLeft = 0; } };
   window.addEventListener("scroll", pinPage, true);
-  window.addEventListener("wheel", (e) => { if (FLOW) return; if (e.ctrlKey || !e.target.closest("#chart, #tools, #info, #draw, #calls-wrap")) e.preventDefault(); }, { passive: false });
+  window.addEventListener("wheel", (e) => { if (FLOW) return; if (e.ctrlKey || !e.target.closest("#chart, #tools, #info, #draw, #calls-wrap, #imp-shade")) e.preventDefault(); }, { passive: false });
   for (const kind of ["gesturestart", "gesturechange", "gestureend"]) document.addEventListener(kind, (e) => e.preventDefault());
   document.addEventListener("touchmove", (e) => { if (FLOW) return; if (e.touches.length > 1 && !e.target.closest("#chart")) e.preventDefault(); }, { passive: false });
   matchMedia("(prefers-color-scheme: dark)").addEventListener("change", paint);

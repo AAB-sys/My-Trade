@@ -309,7 +309,41 @@ their own logic. Read this before touching the code.
   a stopped Impulse call (`Impulse.CFG.chopBars`, `chopMax`, `pauseBars`). About 80 ways were tried; asking more of the impulse
   itself did not help. With the filter the all-day calls made +899 (634 calls, 32% won; first year +89, second +810), at the
   window of 18 to 36 candles between +797 and +1,520. The Impulse lines show the count of crossings and say when calls are held. Time in place of volume, NIFTY 50 only:
-  paper only. `lab/check_impulse.js` (28 checks; with a candles file it replays it).
+  paper only. `lab/check_impulse.js` (56 checks; with a candles file it replays it).
+  Its settings (29 November, the owner: "see check IMACD by Lazy bears and add the same settings which IMACD lazy bear has", "add the
+  style and visibility settings as well", "the style and visibility settings should also come from Lazy bear indicator settings",
+  then, with the indicator's Style tab on TradingView: "why you are not giving all the options same as like in the screenshot. It is
+  very important to have the same settings"): a gear beside the "Impulse MACD" tick box (shown while it is ticked) opens IMACD_LB (the
+  script's shorttitle) with the indicator's three tabs and every row of them, as the owner's screenshots show them (`Impulse.SETTINGS`,
+  cleaned by `Impulse.settings()`, kept on the device as `volumeProfileImpulseSettings`):
+    INPUTS lengthMA 34, lengthSignal 9, Enable bar colors off.
+    STYLE in the script's order: MidLine (gray, 1, Line), ImpulseMACD with Color 0 to 3 (lime, green, red, orange: mdc in the order
+    the script names them, `Impulse.COLOUR_INDEX`; 4, Histogram), ImpulseHisto (blue, 4, Histogram), ImpulseMACDCDSignal (maroon, 2,
+    Line), Bar Color with Color 0 to 3 (the same four); each with its tick; a colour button (the colour over a checker for its
+    opacity, and for a plot a line sample as thick as the plot, thin on Color 1 to 3 as TradingView shows them) opening colour,
+    opacity and, for a plot, thickness 1 to 4; and for each plot a plot-type button with the 11 types (Line, Line with breaks, Step
+    line, Step line with breaks, Step line with diamonds, Histogram, Cross, Area, Area with breaks, Columns, Circles; `Impulse.STYLES`).
+    The plots' colours default to 65% opacity, the bar colours to 100%: read from the screenshot's swatches (every plot swatch is its
+    colour at alpha 0.65 over the checker; the bar swatches solid #00FF00, #008000, #FF0000, #FF7F00). OUTPUT VALUES: Precision
+    (Default = 2 decimals, or 0 to 8), Labels on price scale, Values in status line; INPUT VALUES: Inputs in status line.
+    VISIBILITY Ticks, Seconds 1-59, Minutes 1-59, Hours 1-24, Days 1-366, Weeks 1-52, Months 1-12, Ranges; each range with its
+    from box, a slider with two thumbs on one track and its to box (the owner, 29 November: "add the slider beside each range like
+    tradingview"): a thumb stops at the other, a box and its thumb follow each other, the track between the thumbs is coloured, and
+    a row's boxes and slider are greyed while its tick is off. The page's candles are minutes, so the Minutes row decides
+    (`Impulse.visibleOn`): outside it no pane, no paint, and the row above the chart says so.
+  Footer: Defaults menu (Reset settings: the defaults saved here, else LazyBear's; Save as default: `volumeProfileImpulseDefaults`,
+  also what a device without saved settings starts from), Cancel, Ok. Every change shows at once; Cancel, Escape (a colour or type
+  list first) or a tap outside puts all back; Ok (or Enter in a figure) keeps it.
+  ON THE CHART each plot is a custom series of the chart library (`Impulse.plotView`, drawn by `Impulse.drawPlot`): a Histogram bar
+  `width` pixels wide from 0 (the script's linewidth 4), Columns as wide as the candle's room, Area filled to 0, marks for Circles,
+  Cross and the diamonds; a point carries its solid colour (the price label wears it) and its opacity. The status line (`#imp-status`,
+  `drawImpStatus`) stands at the top left of the pane: IMACD_LB, the inputs, each shown plot's value at the candle under the cross
+  (else the last) in the plot's colour. "Enable bar colors" with Bar Color ticked paints each candle, body, border and wick, in its
+  Bar Color (Color 0 to 3 as its mdc). With the box unticked the chart is as before, pixel for pixel; ticked, the pane wears the
+  script's look (until 29 November the page's own: softer colours, one-candle-wide bars, the blue at 55%, the signal 1.5 px, one
+  label). A lengthMA longer than the candles the page holds draws nothing, and the row above the chart says so. The Impulse calls
+  keep `CFG`'s 34 and 9, the lengths they were tested with (hidden since 16 November): the settings never reach a call. Not seen in
+  the owner's screenshots, so as TradingView has them as known here: the Inputs and Visibility tabs' rows.
   Where the calls stand (15 November, the owner, with the signal lines marked: "move all the calls below the chart ... whatever
   the call page fires, move it all below the chart"): the document's Signal, the Shape signal and the Impulse calls are one block
   (`#calls`) BELOW the chart, above the note; it scrolls inside itself when it is long (at most about a third of the screen). Two round
