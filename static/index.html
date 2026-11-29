@@ -67,8 +67,9 @@
   #logout[hidden] { display: none; }
 
   /* the three prices in one line under the title */
-  #tape { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 24px; margin: 18px -22px 0; padding: 9px 22px; border-block: 1px solid var(--border); font-size: 13px; color: var(--muted); min-height: 39px; }
-  #tape b { color: var(--ink); font-weight: 600; }
+  #tape { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 24px; margin: 18px -22px 0; padding: 9px 22px; border-block: 1px solid var(--border); font-size: 17px; color: var(--ink); min-height: 46px; align-items: center; }  /* 29 November, the owner, with the line marked: bigger; the names black and bold, the prices black and not bold */
+  #tape b { color: var(--ink); font-weight: 700; }
+  #tape .chg { font-size: 15px; }
   #tape .up { color: var(--up); } #tape .down { color: var(--down); } #tape .flat { color: var(--muted); }
 
   .top { display: grid; grid-template-columns: 1.5fr 1fr; gap: 18px; align-items: end; margin: 26px 0 18px; }
@@ -482,10 +483,19 @@
     try {
       const r = await fetch("/indices/" + encodeURIComponent(name) + "/detail?range=today&interval=5m", withTab());
       if (!r.ok) return;
-      const j = await r.json(), s = j.summary || {}, candles = j.candles || [];
+      const j = await r.json(), s = j.summary || {}; let candles = j.candles || [], high = s.today_high, low = s.today_low, prevClose = s.previous_close;
+      // A day with no trading (a weekend, a holiday, or a morning before 09:15): "today" has no candles, so the card had no line and no low-to-high
+      // (29 November, seen on the live page on a Sunday). The LAST session's candles stand in, from the same request with range=5d: its line, its
+      // low and high, and the dashed line at the close of the session before it. The price, the change and the Prev day figures are as the server gives them.
+      if (!candles.length) {
+        const r5 = await fetch("/indices/" + encodeURIComponent(name) + "/detail?range=5d&interval=5m", withTab());
+        if (r5.ok) { const all = (await r5.json()).candles || [], lastKey = all.length ? ist(all[all.length - 1].time * 1000).key : null, before = all.filter(c => ist(c.time * 1000).key !== lastKey);
+          candles = all.filter(c => ist(c.time * 1000).key === lastKey);
+          if (candles.length) { high = Math.max(...candles.map(c => c.high)); low = Math.min(...candles.map(c => c.low)); if (before.length) prevClose = before[before.length - 1].close; } }
+      }
       const last = candles.length ? ist(candles[candles.length - 1].time * 1000) : null;
       const points = candles.filter(c => last && ist(c.time * 1000).key === last.key).map(c => [ist(c.time * 1000).mins - SESSION_START + 5, c.close]);
-      dayOf[name] = { at: Date.now(), high: s.today_high, low: s.today_low, prevHigh: s.previous_high, prevLow: s.previous_low, prevClose: s.previous_close, open: !!s.open, points, day: last ? last.key : null };
+      dayOf[name] = { at: Date.now(), high, low, prevHigh: s.previous_high, prevLow: s.previous_low, prevClose, open: !!s.open, points, day: last ? last.key : null };
       drawHome();
     } catch (e) {}
   }
@@ -538,7 +548,7 @@
   function drawHome() {
     const quotes = PINNED.map(n => lastQuotes[n] ? withLive(lastQuotes[n]) : null), have = quotes.filter(Boolean), open = marketOpen(), now = ist();
     // the top line
-    document.getElementById("tape").replaceChildren(...have.map(q => { const s = el("span"), d = dirOf(q); s.append(q.name + " ", el("b", null, level.format(q.level)), " ", el("span", d, glyphOf[d] + " " + plus(q.change) + " (" + plus(q.change_percent) + "%)")); return s; }));
+    document.getElementById("tape").replaceChildren(...have.map(q => { const s = el("span"), d = dirOf(q); s.append(el("b", null, q.name), " " + level.format(q.level) + " ", el("span", "chg " + d, glyphOf[d] + " " + plus(q.change) + " (" + plus(q.change_percent) + "%)")); return s; }));
     // the heading, the count and the session line
     document.getElementById("market-h").textContent = open ? "Markets are open." : "Markets are closed.";
     const newest = have.reduce((a, q) => q.time > a ? q.time : a, ""), nt = newest ? ist(new Date(newest).getTime()) : null;
