@@ -169,7 +169,7 @@ logins: dict[str, dict] = {}  # token -> {"tab", "pages": {page id: {"socket", "
 revoked: set[str] = set()  # tokens logged out on this server: never revived from the cookie
 ws_pages: dict[WebSocket, tuple[str, str]] = {}  # socket -> (token, page id)
 PAGE_PATHS = ("/", "/index/", "/docs", "/openapi.json")  # fetched by the browser itself, without the note
-PAGE_EXACT = ("/volume-profile",)  # no other page paths: the Study page went on 15 October (the owner: "remove this study tab and everything under it")
+PAGE_EXACT = ("/volume-profile", "/aaa-v2")  # no other page paths: the Study page went on 15 October (the owner: "remove this study tab and everything under it"); AAA_V2's chart page since 29 November
 
 
 # ---------------------------------------------------------------- login
@@ -1462,6 +1462,12 @@ def index_page(request: Request, name: str):
 def volume_profile_page(request: Request):
     """The Volume Profile page (the owner, 12 November): a page of its own, its chart and its profile in static/volume.html."""
     return versioned_page(request, "volume.html")
+
+
+@app.get("/aaa-v2")
+def aaa_v2_page(request: Request):
+    """AAA_V2 (the owner, 29 November): the chart page shown in the index page's AAA_V2 capsule, static/aaa2.html. No rule, no call."""
+    return versioned_page(request, "aaa2.html")
 
 
 VOLUME_MINUTES = {"1m": 1, "5m": 5, "15m": 15}  # the candle sizes of the Volume Profile page
