@@ -89,23 +89,6 @@
     border-radius: 999px; padding: 4px 14px; cursor: pointer;
   }
   #dashboard:hover, #logout:hover { border-color: var(--ink-2); }
-  /* The Index capsule (30 October, the owner: "same i want inside the page as well ... then it should be directed to the page"): the
-     main menu's pill beside Main Menu; its menu lists the three indices, a choice goes to that index's page in this tab */
-  #pick { position: relative; display: inline-block; align-self: center; }
-  #pick-btn {
-    font: inherit; font-size: 14px; font-weight: 600; color: var(--ink); background: var(--surface); border: 1px solid var(--border);
-    border-radius: 999px; padding: 4px 14px; cursor: pointer; display: inline-flex; align-items: center; gap: 8px;
-  }
-  #pick-btn:hover, #pick.open #pick-btn { border-color: var(--ink-2); }
-  #pick-btn .caret { font-size: 9px; transition: transform 0.15s; }
-  #pick.open #pick-btn .caret { transform: rotate(180deg); }
-  #pick-menu {
-    display: none; position: absolute; left: 0; top: calc(100% + 6px); z-index: 20; min-width: 170px; padding: 6px;
-    background: var(--surface); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 8px 24px rgba(11, 11, 11, 0.12);
-  }
-  #pick.open #pick-menu { display: block; }
-  #pick-menu a { display: block; padding: 8px 12px; border-radius: 8px; color: var(--ink); text-decoration: none; font-size: 14px; font-weight: 600; white-space: nowrap; }
-  #pick-menu a:hover, #pick-menu a:focus { background: var(--border); outline: none; }
   #logout[hidden] { display: none; }
   #status.error { color: var(--down); }
   #mode { display: none; font-size: 12px; font-weight: 600; letter-spacing: 0.04em; color: #fff; background: var(--down); border-radius: 4px; padding: 2px 8px; }
@@ -118,11 +101,6 @@
   #delta.up { color: var(--up); }
   #delta.down { color: var(--down); }
   #delta.flat { color: var(--muted); }
-  /* The Volume Profile capsule beside the price (19 November, the owner, with the place marked: "on the second page I want the
-     Volume profile capsule ... If I have selected Nifty 50 then volume profile page should be there, and so on for other pages"):
-     the Main Menu pill's format; it opens the Volume Profile page of THIS index */
-  #vp-link { align-self: center; font-size: 14px; font-weight: 600; text-decoration: none; color: var(--ink); background: var(--surface); border: 1px solid var(--border); border-radius: 999px; padding: 4px 14px; }
-  #vp-link:hover { border-color: var(--ink-2); }
   #asof { flex-basis: 100%; font-size: 12px; color: var(--muted); }
   #asof.closed { color: var(--ink-2); }
   #live-note { flex-basis: 100%; font-size: 13px; color: #b42318; }
@@ -400,11 +378,9 @@
 <main>
   <div class="top">
     <a href="/" id="dashboard">Main Menu</a>
-    <!-- The Index capsule (30 October, the owner's ask): "Index", a drop-down of the three indices; a choice goes to that index's page -->
-    <div id="pick">
-      <button id="pick-btn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="pick-menu">Index <span class="caret" aria-hidden="true">▼</span></button>
-      <div id="pick-menu" role="menu" aria-label="Index" hidden></div>
-    </div>
+    <!-- The Index capsule (30 October) and the Volume Profile capsule beside the price (19 November) stood here until 29 November, the owner,
+         with this page reached from the home page's Open chart: "from the second page remove the Index button and Volume profile button ... for
+         all the 3 indices". The home page's cards open each index and its Volume Profile page; Main Menu leads back there. -->
     <span id="mode">SIMULATED DATA</span>
     <div class="top-right">  <!-- the Log out button, and the "Live · updated" line under it (the owner, 16 October) -->
       <button id="logout" type="button" hidden>Log out</button>
@@ -416,7 +392,6 @@
     <h1 id="name"></h1>
     <span id="last"></span>
     <span id="delta"></span>
-    <a id="vp-link" href="/volume-profile" target="_blank" rel="noopener" title="Open this index's Volume Profile page in a new tab">Volume Profile</a>
     <span id="asof"></span>
     <span id="live-note" hidden></span>
   </div>
@@ -642,9 +617,6 @@
 <script>
   const IST_OFFSET = 19800;  // the chart labels times as UTC; shifting by 5h30 makes the labels read as IST
   const name = decodeURIComponent(location.pathname.split("/").pop());
-  // the Volume Profile capsule opens the page of this index (the page reads ?index=), in a new tab as the main menu's does, and
-  // hands it this tab's name the same way (#t=), so the price feed is shared
-  (() => { const a = document.getElementById("vp-link"), set = () => { let t = ""; try { t = TAB; } catch (e) {} a.href = "/volume-profile?index=" + encodeURIComponent(name) + (t ? "#t=" + encodeURIComponent(t) : ""); }; set(); a.addEventListener("pointerdown", set); a.addEventListener("focus", set); a.addEventListener("click", set); })();
   const state = { kind: "line", interval: "5m", pollMs: 60000, timer: null, lastTimes: "", move: "today", summary: null, days: [], candles: [], session: null,
                   feed: "", dhan: null, optionStatus: "" };  // candles: the last five days loaded (three months on day candles); session: null = the latest day, a date, or "all"
   // The Levels drop-down (15 October night, the owner's five): which days the chart shows, each with its lines over them.
@@ -2108,22 +2080,6 @@
   setInterval(() => { if (state.minutesKey.startsWith("today|")) loadMinutes(); }, 60000);  // today's one-minute candles, once a minute (the ticks bring the newest meanwhile)
 
   // ---- controls
-  // The Index capsule (30 October): the menu is the three indices; a choice goes to that index's page in this tab (the login's tab
-  // note is in this tab's sessionStorage, so the next page is still logged in and keeps the open panel)
-  (() => {
-    const pick = document.getElementById("pick"), btn = document.getElementById("pick-btn"), menu = document.getElementById("pick-menu");
-    const fill = () => menu.replaceChildren(...DHAN_INDICES.map(ix => {
-      const a = document.createElement("a");
-      a.href = "/index/" + encodeURIComponent(ix); a.setAttribute("role", "menuitem"); a.textContent = withE(ix); a.title = "Open " + ix + (expiryToday[ix] ? " (its options expire today)" : "");
-      return a;
-    }));
-    fill(); onExpiry.push(fill);
-    const show = (on) => { menu.hidden = !on; pick.classList.toggle("open", on); btn.setAttribute("aria-expanded", on ? "true" : "false"); };
-    btn.addEventListener("click", () => show(!pick.classList.contains("open")));
-    document.addEventListener("click", (e) => { if (!pick.contains(e.target)) show(false); });  // a click elsewhere closes it
-    document.addEventListener("keydown", (e) => { if (e.key === "Escape") show(false); });
-  })();
-
   document.getElementById("logout").addEventListener("click", () => {
     fetch("/logout", { method: "POST" }).finally(() => location.href = "/login");
   });
