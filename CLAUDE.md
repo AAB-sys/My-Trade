@@ -708,7 +708,11 @@ branch from `main`.
   bought", sold always LEFT and bought RIGHT (the side by place, not by colour alone: the page's green and red fail the colour-blind
   check), the row shaded by the bigger side, the busiest row outlined, an imbalance (RATIO times the other side one row across, both
   sides traded; default 3) bold with a bar at its edge, the delta and total under the candle; narrower, the thin candle and bars from a
-  middle line; narrower still, nothing (the legend says zoom in). Quantity as Dhan gives it, or lots (`dhan.lot_size`). It records
+  middle line; narrower still, nothing (the legend says zoom in). Seen on 30 November's real NIFTY 50, NIFTY BANK and SENSEX candles
+  (real futures volume, the buy and sell split estimated for the pictures): Auto also wants rows 14 px tall where the figures can show
+  (`NUMBER_PX`); the whole view takes one size of figures, 11 px down to 8 px, so no candle falls back to bars beside others in figures;
+  each candle is scaled to its own busiest row (bars and shading), not the view's: one opening rush left every other candle's bars a
+  pixel long. Quantity as Dhan gives it, or lots (`dhan.lot_size`). It records
   only from when the server listened; nothing from before, no past days. No rule reads it and it gives no call.
   `python3 lab/check_footprint.py` (35 checks: the packet against Dhan's library's layout, buy or sell, the placing, the minutes, the
   reconnect, the copy saved and read back, the half-hour stop).

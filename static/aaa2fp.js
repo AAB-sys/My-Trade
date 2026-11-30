@@ -5,7 +5,7 @@
 
    Zoomed in (a candle 64 px wide or more, a row 13 px tall or more): each row shows "sold × bought", the sold always on the LEFT and the
    bought on the RIGHT (the side is told by place, never by colour alone: the two colours are hard to tell apart for many people), the row
-   shaded by which side was bigger, a thin candle at the left edge; the busiest row outlined; under the candle its delta (bought minus
+   shaded by which side was bigger (each candle against its own rows), a thin candle at the left edge; the busiest row outlined; under the candle its delta (bought minus
    sold) and its total. A number is bold, with a bar at its edge, where it is RATIO times the other side on the next row diagonally
    (bought against the sold one row below, sold against the bought one row above; both sides traded). Less zoomed in: the thin candle at the left
    edge and each row a pair of bars from a middle line, sold to the left and bought to the right, as long as their quantity. Narrower still: nothing (the
@@ -49,11 +49,15 @@
       if (cache.size > 2000) cache.clear();
       cache.set(key, out); return out;
     }
-    function rowSize(B, i0, i1) {
+    // Auto: about TARGET_ROWS rows in a usual candle of the view, and, where the candles are wide enough for the numbers, rows tall enough
+    // to hold them (NUMBER_PX): on 30 November's real NIFTY 50 the rule of rows alone gave 2-point rows 11 px tall, and no numbers
+    const NUMBER_PX = 14;
+    function rowSize(B, i0, i1, sp, ppp) {
       if (cfg.row !== "auto") return cfg.row;
       const ranges = []; for (let i = i0; i <= i1; i++) if (B[i]) ranges.push(B[i].high - B[i].low);
       ranges.sort((x, y) => x - y); const med = ranges.length ? ranges[ranges.length >> 1] : 10;
-      return ROWS.find(r => med / r <= TARGET_ROWS) || ROWS[ROWS.length - 1];
+      const tall = sp >= 64 ? NUMBER_PX : 2;
+      return ROWS.find(r => med / r <= TARGET_ROWS && r * ppp >= tall) || ROWS.find(r => r * ppp >= tall) || ROWS[ROWS.length - 1];
     }
 
     function paint(ctx, W, Hh) {
@@ -64,33 +68,42 @@
       const i0 = Math.max(0, Math.floor(vr.from)), i1 = Math.min(B.length - 1, Math.ceil(vr.to)); if (i1 < i0) return;
       const xa = ts.logicalToCoordinate(i0), xb = ts.logicalToCoordinate(i0 + 1); if (xa == null || xb == null) return;
       const sp = Math.abs(xb - xa); if (!(sp >= 10)) return;
-      const R = rowSize(B, i0, i1); rowUsed = R;
       const yOf = (p) => series.priceToCoordinate(p);
-      const ref = B[i1].close, ya = yOf(ref), yb = yOf(ref + R); if (ya == null || yb == null) return;
+      const ref = B[i1].close, y0 = yOf(ref), y1 = yOf(ref + 1); if (y0 == null || y1 == null) return;
+      const R = rowSize(B, i0, i1, sp, Math.abs(y0 - y1)); rowUsed = R;
+      const ya = yOf(ref), yb = yOf(ref + R); if (ya == null || yb == null) return;
       const rowPx = Math.abs(ya - yb); if (rowPx < 2) return;
-      const list = []; let maxCell = 0, maxDelta = 0;
+      // each candle scaled to its OWN busiest row (the bars' length, the rows' shading): scaled to the view's, one opening rush left every
+      // other candle's bars a pixel long (30 November, real NIFTY BANK); how big a candle was, the figures under it and the volume say
+      const list = [];
       for (let i = i0; i <= i1; i++) {
         const rows = candle(i, R); if (!rows || !rows.size) continue;
         const x = ts.timeToCoordinate(B[i].time + IST); if (x == null) continue;
-        list.push({ i, x, rows });
+        let maxCell = 0, maxDelta = 0;
         for (const [, c] of rows) { maxCell = Math.max(maxCell, c[0], c[1]); maxDelta = Math.max(maxDelta, Math.abs(c[0] - c[1])); }
+        list.push({ i, x, rows, maxCell, maxDelta });
       }
       if (!list.length) return;
       mode = sp >= 64 && rowPx >= 13 ? "numbers" : "bars";
       const ink = H.css("--ink") || "#131722", muted = H.css("--muted") || "#787b86", surface = H.css("--surface") || "#ffffff", font = H.font || "sans-serif";
+      // one size of figures for the whole view, as large as lets every candle's widest row fit (11 px down to 8 px); smaller than that, bars
+      // for all: candles drawn some in figures and some in bars side by side read as two different things (30 November, real NIFTY 50)
+      let fpx = 11;
+      if (mode === "numbers") {
+        ctx.font = `11px ${font}`; let need = 0;
+        for (const one of list) for (const [, c] of one.rows) need = Math.max(need, ctx.measureText(fmt(c[0])).width, ctx.measureText(fmt(c[1])).width);
+        const room = sp * 0.94 - 10 - 16;  // the cell's width less the middle's "×" and the margins
+        fpx = need > 0 ? Math.min(11, Math.floor(11 * room / (2 * need))) : 11;
+        if (fpx < 8) mode = "bars";
+      }
       const buyC = color("buy"), sellC = color("sell");
       for (const one of list) {
         const b = B[one.i], keys = [...one.rows.keys()].sort((p, q) => q - p);  // highest row first
         const top = yOf(keys[0] + R), bot = yOf(keys[keys.length - 1]); if (top == null || bot == null) continue;
         let poc = null, pocV = -1, tb = 0, tsold = 0;
         for (const k of keys) { const c = one.rows.get(k); tb += c[0]; tsold += c[1]; if (c[0] + c[1] > pocV) { pocV = c[0] + c[1]; poc = k; } }
-        let numbers = mode === "numbers";
+        const numbers = mode === "numbers";
         const w = sp * 0.94, left = one.x - w / 2, cx0 = left + 9, cw = w - 10;
-        if (numbers) {  // the widest row must fit its half-cells
-          ctx.font = `11px ${font}`; let need = 0;
-          for (const k of keys) { const c = one.rows.get(k); need = Math.max(need, ctx.measureText(fmt(c[1])).width, ctx.measureText(fmt(c[0])).width); }
-          if (2 * need + 22 > cw) numbers = false;
-        }
         if (numbers) {
           ctx.fillStyle = surface; ctx.fillRect(left, Math.min(top, yOf(b.high) ?? top) - 1, w, Math.max(bot, yOf(b.low) ?? bot) - Math.min(top, yOf(b.high) ?? top) + 2);
           // the thin candle at the left edge
@@ -99,7 +112,7 @@
           for (let n = 0; n < keys.length; n++) {
             const k = keys[n], c = one.rows.get(k), yt = yOf(k + R), yb2 = yOf(k); if (yt == null || yb2 == null) continue;
             const h = Math.max(1, yb2 - yt - 1), d = c[0] - c[1];
-            ctx.fillStyle = d === 0 || !maxDelta ? "rgba(128,128,128,0.10)" : rgba(d > 0 ? buyC : sellC, 0.08 + 0.37 * Math.abs(d) / maxDelta);
+            ctx.fillStyle = d === 0 || !one.maxDelta ? "rgba(128,128,128,0.10)" : rgba(d > 0 ? buyC : sellC, 0.08 + 0.37 * Math.abs(d) / one.maxDelta);
             ctx.fillRect(cx0, yt, cw, h);
             if (cfg.poc && k === poc) { ctx.strokeStyle = ink; ctx.lineWidth = 1; ctx.strokeRect(cx0 + 0.5, yt + 0.5, cw - 1, h - 1); }
             const below = one.rows.get(k - R), above = one.rows.get(k + R);
@@ -109,9 +122,9 @@
             if (sellImb) { ctx.fillStyle = sellC; ctx.fillRect(cx0, yt, 3, h); }
             const ym = yt + h / 2, mid = cx0 + cw / 2;
             ctx.textBaseline = "middle";
-            ctx.fillStyle = ink; ctx.font = `${sellImb ? "bold " : ""}11px ${font}`; ctx.textAlign = "right"; ctx.fillText(fmt(c[1]), mid - 6, ym);
-            ctx.font = `${buyImb ? "bold " : ""}11px ${font}`; ctx.textAlign = "left"; ctx.fillText(fmt(c[0]), mid + 6, ym);
-            ctx.fillStyle = muted; ctx.font = `10px ${font}`; ctx.textAlign = "center"; ctx.fillText("×", mid, ym);
+            ctx.fillStyle = ink; ctx.font = `${sellImb ? "bold " : ""}${fpx}px ${font}`; ctx.textAlign = "right"; ctx.fillText(fmt(c[1]), mid - 5, ym);
+            ctx.font = `${buyImb ? "bold " : ""}${fpx}px ${font}`; ctx.textAlign = "left"; ctx.fillText(fmt(c[0]), mid + 5, ym);
+            ctx.fillStyle = muted; ctx.font = `${Math.max(8, fpx - 1)}px ${font}`; ctx.textAlign = "center"; ctx.fillText("×", mid, ym);
           }
           if (cfg.delta) {
             const yy = Math.max(bot, yOf(b.low) ?? bot) + 4; ctx.textAlign = "center"; ctx.textBaseline = "top"; ctx.fillStyle = ink;
@@ -127,8 +140,8 @@
           for (const k of keys) {
             const c = one.rows.get(k), yt = yOf(k + R), yb2 = yOf(k); if (yt == null || yb2 == null) continue;
             const h = Math.max(1, yb2 - yt - (rowPx >= 4 ? 1 : 0)), a = cfg.poc && k === poc ? 1 : 0.7;
-            if (c[1]) { ctx.fillStyle = rgba(sellC, a); const L = Math.max(1, half * c[1] / maxCell); ctx.fillRect(mid - L, yt, L, h); }
-            if (c[0]) { ctx.fillStyle = rgba(buyC, a); const L = Math.max(1, half * c[0] / maxCell); ctx.fillRect(mid, yt, L, h); }
+            if (c[1]) { ctx.fillStyle = rgba(sellC, a); const L = Math.max(1, half * c[1] / one.maxCell); ctx.fillRect(mid - L, yt, L, h); }
+            if (c[0]) { ctx.fillStyle = rgba(buyC, a); const L = Math.max(1, half * c[0] / one.maxCell); ctx.fillRect(mid, yt, L, h); }
           }
           ctx.fillStyle = muted; ctx.fillRect(mid - 0.5, top, 1, bot - top);  // the middle: sold to its left, bought to its right
           if (cfg.delta && sp >= 34) {
@@ -197,6 +210,7 @@
       update: redraw,
       legendHtml, inputsText, settings: settingsBox,
       mode: () => mode, rowSize: () => rowUsed,
+      rowsOf: (i) => { const r = candle(i, rowUsed || 1); return r ? [...r.entries()].sort((a, b) => b[0] - a[0]) : null; },  // for the page's checks
     };
   }
 
