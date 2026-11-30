@@ -13,8 +13,8 @@
    "found": "2026-11-13",
    "words": "yesterday's range under 0.8 of the usual; the first 15 minutes' break; stop at the far side; out 15:15",
    "forward": {
-    "days": 9,
-    "to": "2026-11-27",
+    "days": 10,
+    "to": "2026-11-30",
     "n": 4,
     "won": 3,
     "net": 155,
@@ -40,15 +40,15 @@
    "found": "2026-11-13",
    "words": "close above the last 12 candles' high (CE) / below the low (PE) with the averages agreeing; stop follows 5 ATR; max 3 a day",
    "forward": {
-    "days": 9,
-    "to": "2026-11-27",
-    "n": 10,
-    "won": 4,
-    "net": 422,
-    "up": 4,
+    "days": 10,
+    "to": "2026-11-30",
+    "n": 11,
+    "won": 5,
+    "net": 525,
+    "up": 5,
     "dn": 5,
     "best": 222,
-    "ce": 200,
+    "ce": 304,
     "pe": 221
    },
    "ready": false,
@@ -66,8 +66,8 @@
    "found": "2026-11-13",
    "words": "at 12:15, the day has moved 0.3 of the usual range the same way as the opening gap: go with it; stop 0.25 of the range; out 15:15",
    "forward": {
-    "days": 9,
-    "to": "2026-11-27",
+    "days": 10,
+    "to": "2026-11-30",
     "n": 2,
     "won": 1,
     "net": 31,
@@ -95,8 +95,8 @@
    "words": "NEWHIGH-TREND's call, taken only when the day opened outside yesterday's value area, the call goes the gap's way, and yesterday's edge is still untouched",
    "asFound": "Y1 56 calls +562; Y2 73 calls +1217 (halves +1004 / +213; CE +125 PE +1092)",
    "forward": {
-    "days": 5,
-    "to": "2026-11-27",
+    "days": 6,
+    "to": "2026-11-30",
     "n": 0,
     "won": 0,
     "net": 0,
@@ -108,7 +108,35 @@
    },
    "ready": false,
    "bad": false
+  },
+  {
+   "id": "EARLY-EXTREME",
+   "fam": "early",
+   "o": {
+    "at": "12:00",
+    "first": 6,
+    "need": "poc",
+    "stop": "far",
+    "trail": 0
+   },
+   "found": "2026-11-30",
+   "words": "at 12:00: the day's low was made in the first 30 minutes (and the high was not) and the price is above the day's POC: Buy CE, stop at the day's VAL; the mirror (high made early, price below the POC): Buy PE, stop at the VAH; out 15:15",
+   "asFound": "Y1 106 calls +257 (49 up / 57 down; only +17 without the best day); Y2 126 calls +1037 (61/65; halves +643 and +395); CE Y2 -166, PE Y2 +1203. Weak in year 1; the profit is on the PE side.",
+   "ready": false,
+   "bad": false,
+   "forward": {
+    "days": 0,
+    "to": null,
+    "n": 0,
+    "won": 0,
+    "net": 0,
+    "up": 0,
+    "dn": 0,
+    "best": 0,
+    "ce": 0,
+    "pe": 0
+   }
   }
  ],
- "updated": "2026-11-27T11:12:26.558Z"
+ "updated": "2026-11-30T11:13:42.126Z"
 }

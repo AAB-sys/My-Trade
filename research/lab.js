@@ -143,6 +143,14 @@ FAM.second = { grid: { from: ["10:15", "12:00"], stop: ["poc", "edge"], rr: [0, 
     if (x.close > p.vah && !(b[k - 1].close > q.vah)) { st.up.n++; if (st.up.n >= 2 && (!o.back || st.up.back) && x.hm >= o.from && x.hm <= "14:45") out = { side: "CE", stop: o.stop === "poc" ? p.poc : p.vah - 0.5 * a }; st.up.back = false; }
     if (x.close < p.val && !(b[k - 1].close < q.val)) { st.dn.n++; if (st.dn.n >= 2 && (!o.back || st.dn.back) && x.hm >= o.from && x.hm <= "14:45") out = out || { side: "PE", stop: o.stop === "poc" ? p.poc : p.val + 0.5 * a }; st.dn.back = false; }
     return out; }; } };
+// 18. (30 Nov, from question E1) THE EARLY EXTREME: the day's low was made in the first candles and, at a set time, the price stands above the day's
+// value area (or its POC): Buy CE, stop at the POC or the VAL. Mirror: the high made early and the price below the value area: Buy PE.
+FAM.early = { grid: { at: ["11:00", "12:00", "13:00"], first: [3, 6], need: ["edge", "poc"], stop: ["poc", "far"], trail: [0, 3] }, mk: (b, c, o) => { const k0 = idx(b, o.at) - 1; if (k0 < 13) return null; const va = vaAll(b);
+  return (k) => { if (k !== k0) return null; let lo = 0, hi = 0; for (let i = 1; i <= k; i++) { if (b[i].low < b[lo].low) lo = i; if (b[i].high > b[hi].high) hi = i; }
+    const p = va[k], x = b[k];
+    if (lo < o.first && hi >= o.first && x.close > (o.need === "edge" ? p.vah : p.poc)) return { side: "CE", stop: o.stop === "poc" ? p.poc : p.val };
+    if (hi < o.first && lo >= o.first && x.close < (o.need === "edge" ? p.val : p.poc)) return { side: "PE", stop: o.stop === "poc" ? p.poc : p.vah };
+    return null; }; } };
 const grid = (g) => Object.entries(g).reduce((acc, [k, vs]) => acc.flatMap(a => vs.map(v => ({ ...a, [k]: v }))), [{}]);
 // the two research years are fixed (16 Nov: a split by the middle moved with every new day and changed year 1); days after 9 Nov 2026 are forward days only
 const Y1 = dates.slice(11).filter(d => d <= "2025-11-10"), Y2 = dates.filter(d => d > "2025-11-10" && d <= "2026-11-09");
@@ -161,8 +169,8 @@ const show = (r) => console.log(`${r.fam.padEnd(6)} ${JSON.stringify(r.o).padEnd
 console.log("\nTop of year 1 per family (picked by year 1's points per call) and what year 2 did:");
 for (const fam of Object.keys(FAM)) good1.filter(r => r.fam === fam).sort((a, b) => b.y1.net / b.y1.n - a.y1.net / a.y1.n).slice(0, 3).forEach(show);
 fs.writeFileSync(__dirname + "/lab.json", JSON.stringify({ tried, good1: good1.length, held: held.length, rows: good1 }));
-{ const rows = res.filter(r => r.fam === "second"); for (const r of rows) if (!r.y2) r.y2 = score(Y2, r.fam, r.o); const g1 = rows.filter(r => r.y1.net > 0 && r.y1.up >= r.y1.dn * 0.8 && r.y1.net - r.y1.best > 0), h = g1.filter(r => r.y2.net > 0 && r.y2.net - r.y2.best > 0);
-  console.log(`\nIDEA OF THE DAY second: variants tried ${Object.keys(FAM.second.grid).reduce((q, k) => q * FAM.second.grid[k].length, 1)}, with 40+ calls in year 1: ${rows.length}, good in year 1: ${g1.length}, also good in year 2: ${h.length}`);
+{ const rows = res.filter(r => r.fam === "early"); for (const r of rows) if (!r.y2) r.y2 = score(Y2, r.fam, r.o); const g1 = rows.filter(r => r.y1.net > 0 && r.y1.up >= r.y1.dn * 0.8 && r.y1.net - r.y1.best > 0), h = g1.filter(r => r.y2.net > 0 && r.y2.net - r.y2.best > 0);
+  console.log(`\nIDEA OF THE DAY early: variants tried ${Object.keys(FAM.early.grid).reduce((q, k) => q * FAM.early.grid[k].length, 1)}, with 40+ calls in year 1: ${rows.length}, good in year 1: ${g1.length}, also good in year 2: ${h.length}`);
   rows.sort((x, y) => y.y1.net / y.y1.n - x.y1.net / x.y1.n).slice(0, 5).forEach(show); console.log("(the worst of them, by year 1:)"); rows.slice(-2).forEach(show); }
 // THE WATCH LIST (ultron/watchlist.json): each strategy fixed as found, scored only on the days after its found-on date
 { const W = __dirname + "/../ultron/watchlist.json"; if (fs.existsSync(W)) { const w = JSON.parse(fs.readFileSync(W)); console.log("\nWATCH LIST, new days only:");

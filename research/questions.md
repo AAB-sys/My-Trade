@@ -122,3 +122,11 @@ Not profits, tendencies. To be checked with real volume on the saved days (growi
   - So the first break is the best one, not the later ones. Today was the less common case. As a trade the second break failed (idea 17).
 - Q (open): shape B formed after noon in all three indices today and the afternoon went down. B at noon -> down is 71% on 14 volume days. Does B formed between 12:00 and 14:00 say the same? Count on the volume days as they grow.
 - Q (open): the POC stepped down three times before noon today (25,867 -> 25,777 -> 25,687) and the price followed. On days the POC moves the same way twice before noon, does the afternoon continue? (V2; volume days.)
+
+## 2026-11-30
+- E1 ANSWERED (ULTROAN's own question: today NIFTY 50 made its low in the first candle, stood above the POC at noon and kept rising. When the day's low (high) is made in the first 15 minutes and at 12:00 the price is above (below) the day's POC, does the afternoon go on the same way?). Price only, 495 days of NIFTY 50, the day's POC by time.
+  - 214 of 495 days were such days. The afternoon (12:00 to 15:15) went on the same way 58% of them, 12 points on average.
+  - On all days, the afternoon goes the same way as the morning 57%. So the early extreme adds almost nothing by itself: it is the ordinary drift.
+  - As a trade with a far stop it held in both years (idea 18), on the PE side mostly. On watch from today.
+- Q (open): the wick rule failed today (14 wicks through an edge, 21% came back; usually 60%). On days the price is above yesterday's VAH at noon, do wicks through today's VAH come back less? (volume days; count as they grow.)
+- Q (open): the page's Shape Buy PE at the D high lost three times today while the price stood above yesterday's value area. Count the Shape PE calls by where the price is against yesterday's value area.
