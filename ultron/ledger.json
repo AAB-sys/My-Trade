@@ -437,6 +437,115 @@
    },
    "builder": "not run (build_rules.js lost on 19 Nov, not rebuilt by the owner's word)",
    "notes": "Trend-down day. Live site still b3e764b; PRs #314, #315, #317, #319 open (the owner merges). PR #319: the new look, tables and signal boxes removed, chart fits the screen. PR #316 (shadow page) closed by the owner's word; the watch list is in the daily report."
+  },
+  {
+   "date": "2026-11-30",
+   "paper": {
+    "NIFTY 50": {
+     "signals": 9
+    },
+    "NIFTY BANK": {
+     "signals": 17
+    },
+    "SENSEX": {
+     "signals": 10
+    }
+   },
+   "paper_note": "signals only since 30 Nov (#345, #346): not scored; the calls CSV has 13 columns filled",
+   "signals": {
+    "signals": {
+     "NIFTY 50": {
+      "calls": 3,
+      "won": 1,
+      "pts": -38.25,
+      "list": [
+       "09:30 Gap day: break up CE trail -12.25",
+       "14:00 rising wedge PE trail 2.05",
+       "14:35 double top PE reclaim -28.05"
+      ]
+     },
+     "NIFTY BANK": {
+      "calls": 1,
+      "won": 0,
+      "pts": -4.4,
+      "list": [
+       "12:15 bullish symmetrical triangle CE trail -4.4"
+      ]
+     },
+     "SENSEX": {
+      "calls": 1,
+      "won": 1,
+      "pts": 57.66,
+      "list": [
+       "12:00 rising wedge CE trail 57.66"
+      ]
+     }
+    },
+    "db": {
+     "table": 0,
+     "shadow": 0,
+     "shadowOnly": 0,
+     "shadowOnlyPoints": 0
+    }
+   },
+   "vp_nifty50": {
+    "break": [
+     [
+      "12:10",
+      "CE",
+      93.1
+     ]
+    ],
+    "shape": [
+     [
+      "10:30",
+      "PE D-high",
+      -27
+     ]
+    ],
+    "impulse": "not scored (no tool)"
+   },
+   "vp_other": {
+    "NIFTY BANK": {
+     "break": [
+      [
+       "12:25",
+       "CE",
+       -159.95
+      ]
+     ],
+     "shape": [
+      [
+       "10:25",
+       "PE D-high",
+       -66.9
+      ],
+      [
+       "13:55",
+       "PE D-high",
+       -60.3
+      ]
+     ]
+    },
+    "SENSEX": {
+     "break": [
+      [
+       "12:10",
+       "CE",
+       312.34
+      ]
+     ],
+     "shape": [
+      [
+       "10:20",
+       "CE Double-up",
+       542.79
+      ]
+     ]
+    }
+   },
+   "not_run": "shadow5f, morepat_day, vp_day, allrules.json: the tools were lost with the work folder on 19 Nov and are not rebuilt; the day's numbers come from wf/evening.js and vpday/day.js",
+   "notes": "Up day. Live site 4dd292a (#345 and #346 merged before the open: Paper calls is a list of signals). Dhan gave no answer to candle requests at 12:28 and was slow at 13:34 and 14:24: page loads of 15 to 30 seconds; live ticks fine. No rule READY."
   }
  ]
 }

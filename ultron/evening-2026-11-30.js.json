@@ -1,0 +1,36 @@
+{
+ "signals": {
+  "NIFTY 50": {
+   "calls": 3,
+   "won": 1,
+   "pts": -38.25,
+   "list": [
+    "09:30 Gap day: break up CE trail -12.25",
+    "14:00 rising wedge PE trail 2.05",
+    "14:35 double top PE reclaim -28.05"
+   ]
+  },
+  "NIFTY BANK": {
+   "calls": 1,
+   "won": 0,
+   "pts": -4.4,
+   "list": [
+    "12:15 bullish symmetrical triangle CE trail -4.4"
+   ]
+  },
+  "SENSEX": {
+   "calls": 1,
+   "won": 1,
+   "pts": 57.66,
+   "list": [
+    "12:00 rising wedge CE trail 57.66"
+   ]
+  }
+ },
+ "db": {
+  "table": 0,
+  "shadow": 0,
+  "shadowOnly": 0,
+  "shadowOnlyPoints": 0
+ }
+}
