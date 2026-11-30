@@ -9,3 +9,4 @@
 - 2026-11-25: NIFTY 50 up day, above yesterday's value area 359 of 375 minutes; POC flat at 25,735; D, Double Zone, D; closed 25,819 between POC and VAH. Study N = 24.
 - 2026-11-26: NIFTY 50 opened above yesterday's value, low of the day at yesterday's POC, above today's VAH by 10:45, slid from noon through the POC to below the VAL, back to the POC by the close (25,884); shapes Double, D, P. Study N = 25. `2026-11-26.md`, `study-2026-11-26-25-days.md`, `FINDINGS.md`
 - 2026-11-27: trend-DOWN day, NIFTY 50 below yesterday's VAL from 10:25, POC stepped down, three hours at the POC, broke the VAL at 14:40 and closed below it (25,607); shapes D, Double, B. Study N = 27. `2026-11-27.md`, `study-2026-11-27-27-days.md`, `FINDINGS.md`
+- 2026-11-30: up day in all three, NIFTY 50 low in the first candle, above yesterday's VAH from noon, on the POC (25,949) from 13:15, closed 25,972 between POC and VAH; shapes D then Double Zone; SENSEX closed on its high. Study N = 29.
