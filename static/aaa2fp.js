@@ -16,7 +16,8 @@
   "use strict";
   const ROWS = [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000];
   const FP_DEFAULT = { row: "auto", ratio: 3, unit: "qty", delta: true, poc: true, buy: "", sell: "" };
-  const TARGET_ROWS = 14;  // the automatic row size: about this many rows in a usual candle of the view
+  const TARGET_ROWS = 14;
+  const SESSION = 375 * 60;  // 09:15 to 15:30: a candle at least this long holds whole sessions  // the automatic row size: about this many rows in a usual candle of the view
 
   function settings(s) { const o = Object.assign({}, FP_DEFAULT, s || {}); o.ratio = Math.max(1.1, Number(o.ratio) || 3); if (o.row !== "auto") o.row = ROWS.includes(Number(o.row)) ? Number(o.row) : "auto"; return o; }
 
@@ -32,18 +33,28 @@
 
     // the minutes of one candle, put into rows of R points: Map(row start -> [bought, sold])
     function candle(i, R) {
-      const B = H.bars(), st = store(); if (!st || !st.starts.length || !B[i]) return null;
+      const B = H.bars(), st = store(); if (!st || !(st.starts.length || (st.dayStarts && st.dayStarts.length)) || !B[i]) return null;
       const t0 = B[i].time, t1 = i + 1 < B.length ? B[i + 1].time : t0 + Math.max(60, H.sec());
       const key = t0 + "|" + t1 + "|" + R;
       if (cacheV !== st.version) { cache.clear(); cacheV = st.version; }
       if (cache.has(key)) return cache.get(key);
       let a = 0, z = st.starts.length; while (a < z) { const m = (a + z) >> 1; if (st.starts[m] < t0) a = m + 1; else z = m; }
       let out = null;
-      for (let k = a; k < st.starts.length && st.starts[k] < t1; k++) {
-        const one = st.mins.get(st.starts[k]); if (!one) continue; out = out || new Map();
+      const add = (one) => {
+        out = out || new Map();
         for (let j = 0; j < one.flat.length / 2; j++) {
           const b = one.flat[2 * j], s = one.flat[2 * j + 1]; if (!b && !s) continue;
           const r = Math.floor((one.lo + j) / R) * R, cell = out.get(r) || [0, 0]; cell[0] += b; cell[1] += s; out.set(r, cell);
+        }
+      };
+      for (let k = a; k < st.starts.length && st.starts[k] < t1; k++) { const one = st.mins.get(st.starts[k]); if (one) add(one); }
+      // a candle holding whole sessions (a day, a week, a month and longer) also takes the summary of each older day the server keeps as
+      // one (30 November, the owner: "This should work on every time frame"); a shorter candle never does (the whole day would land in it)
+      if (st.dayStarts && st.dayStarts.length && t1 - t0 >= SESSION) {
+        let d = 0, e = st.dayStarts.length; while (d < e) { const m = (d + e) >> 1; if (st.dayStarts[m] < t0) d = m + 1; else e = m; }
+        for (let k = d; k < st.dayStarts.length && st.dayStarts[k] < t1; k++) {
+          if (st.minuteDays && st.minuteDays.has(Math.floor((st.dayStarts[k] + IST) / 86400))) continue;  // that day is there by the minute
+          add(st.days.get(st.dayStarts[k]));
         }
       }
       if (cache.size > 2000) cache.clear();
@@ -63,7 +74,7 @@
     function paint(ctx, W, Hh) {
       mode = "off";
       if (!cfg) return;
-      const B = H.bars(), st = store(); if (!B.length || !st || !st.starts.length) return;
+      const B = H.bars(), st = store(); if (!B.length || !st || !(st.starts.length || (st.dayStarts && st.dayStarts.length))) return;
       const ts = chart.timeScale(), vr = ts.getVisibleLogicalRange(); if (!vr) return;
       const i0 = Math.max(0, Math.floor(vr.from)), i1 = Math.min(B.length - 1, Math.ceil(vr.to)); if (i1 < i0) return;
       const xa = ts.logicalToCoordinate(i0), xb = ts.logicalToCoordinate(i0 + 1); if (xa == null || xb == null) return;
@@ -165,7 +176,8 @@
       if (!st || st.problem) return `<span style="color:var(--muted)">${st && st.problem ? esc(st.problem) : "asking the server…"}</span>`;
       const R = rowUsed || (cfg.row === "auto" ? 1 : cfg.row), rows = B[idx] ? candle(idx, R) : null;
       const rec = st.meta && st.meta.recording ? "" : " · not recording now";
-      if (!rows || !rows.size) return `<span style="color:var(--muted)">no futures trades recorded for this candle${st.starts.length ? ` (recorded from ${hhmm(st.starts[0])}${dayOf(st.starts[0])})` : ""}${rec}</span>`;
+      const first = Math.min(st.starts.length ? st.starts[0] : Infinity, st.dayStarts && st.dayStarts.length ? st.dayStarts[0] : Infinity);
+      if (!rows || !rows.size) return `<span style="color:var(--muted)">no futures trades recorded for this candle${first < Infinity ? ` (recorded from ${hhmm(first)}${dayOf(first)})` : ""}${rec}</span>`;
       let b = 0, s = 0; for (const [, c] of rows) { b += c[0]; s += c[1]; }
       const zoom = mode === "off" ? ` <span style="color:var(--muted)">· zoom in to see the rows</span>` : "";
       return `<span>Δ ${signed(b - s)}</span> <span style="color:var(--muted)">bought ${fmt(b)} · sold ${fmt(s)}${cfg.unit === "lots" && unitOf() > 1 ? " lots" : ""}${rec}</span>${zoom}`;

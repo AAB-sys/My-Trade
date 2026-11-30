@@ -22,8 +22,12 @@ Only 09:15 to 15:30 counts (the candles' hours). The first packet after a connec
 to count from: what traded while nobody listened is not put anywhere. During the nearest contract's last ROLL_DAYS days the next
 month's contract is followed too, and both count (the index's futures trades, both months).
 
-Kept in memory, the last KEEP_DAYS days, and copied to the data branch as footprint/<date>.json.gz every PUSH_SECONDS while it
-grows (and at the close), so a restart (every merge restarts the server) does not lose the day: at start the saved days come back.
+Kept in memory, the last KEEP_DAYS days minute by minute, and copied to the data branch as footprint/<date>.json.gz every PUSH_SECONDS
+while it grows (and at the close), so a restart (every merge restarts the server) does not lose the day: at start the saved days come back.
+Every time frame (30 November, the owner: "This should work on every time frame for example 1 min 5 min 15 min 30 min 1 day etc etc"): a
+day older than KEEP_DAYS is not dropped but kept as ONE summary (its rows, a point each, the whole day's buying and selling), every day
+recorded, in footprint/days.json.gz (written when a day leaves the minutes and once after each close, read back at start); the page puts
+the summaries into the candles that hold whole sessions (a day, a week, a month and longer), the minutes into all the others.
 It decides nothing and gives no call; no rule reads it.
 """
 import asyncio
@@ -51,10 +55,14 @@ SEGMENT_BYTE = {2: "NSE_FNO", 8: "BSE_FNO"}          # the feed's segment byte o
 
 _lock = threading.Lock()
 _days: dict = {}       # (index name, day iso) -> {minute start (epoch): {row (index price, whole points): [buy, sell]}}
+_dayrows: dict = {}    # (index name, day iso) -> {row: [buy, sell]}: a day older than KEEP_DAYS, as one summary of the whole day
+DAYS_FILE = "footprint/days.json.gz"
+DAY_KEEP = 800         # day summaries kept per index (a few years of sessions; each is a few kilobytes)
 _contracts: dict = {}  # (segment, security id) -> the contract's state: name, expiry, label, vol, bid, ask, ltp, side, basis
 _index: dict = {}      # index name -> its last price from the feed
 _stats: dict = {}      # index name -> {"trades", "qty", "last_trade", "skipped"}
 _state = {"connected": False, "since": None, "version": 0, "pushed_at": None, "pushed_version": 0, "problem": None, "restored": 0,
+          "days_version": 0, "days_pushed_version": 0, "days_pushed_for": None,
           "subscribed_at": 0.0, "connected_at": 0.0, "strikes": 0, "off_until": 0.0, "off_why": None}
 STRIKE_SECONDS = 30   # the index prices come first: two connections in a row that end this soon after the futures are added, and the
 PAUSE_SECONDS = 1800  # footprint stops adding them for half an hour (said on /health), so the prices' connection is never at stake
@@ -226,10 +234,34 @@ def feed(raw: bytes, now: float) -> int:
     return len(got)
 
 
+def _fold(mins: dict) -> dict:
+    """A day's minutes as one summary: each row's buying and selling over the whole day."""
+    out = {}
+    for rows in mins.values():
+        for r, (b, s) in rows.items():
+            c = out.setdefault(r, [0, 0])
+            c[0] += b
+            c[1] += s
+    return out
+
+
 def _trim(name: str) -> None:
+    """At most KEEP_DAYS days minute by minute; an older day becomes its summary (never dropped), at most DAY_KEEP of them."""
     days = sorted(d for n, d in _days if n == name)
     for d in days[:-KEEP_DAYS]:
-        _days.pop((name, d), None)
+        mins = _days.pop((name, d), None)
+        if mins:
+            _dayrows[(name, d)] = _fold(mins)
+            _state["days_version"] += 1
+    olds = sorted(d for n, d in _dayrows if n == name)
+    for d in olds[:-DAY_KEEP]:
+        _dayrows.pop((name, d), None)
+
+
+def _day_start(day: str) -> int:
+    """The epoch of a day's 09:15 IST: where the chart stamps its day candle."""
+    y, m, d = map(int, day.split("-"))
+    return int(datetime(y, m, d, 9, 15, tzinfo=IST).timestamp())
 
 
 # ---------------------------------------------------------------- what the page reads
@@ -253,10 +285,12 @@ def _pack(minutes: dict, since=None) -> list:
 
 
 def answer(name: str, since: int | None = None) -> dict:
-    """The footprint of one index: the minutes kept (from `since`, a minute start, when given), the row size (1 point), the market
-    lot (to count in lots), the contracts followed, and whether the server records now."""
+    """The footprint of one index: the minutes kept (from `since`, a minute start, when given), and without `since` also `day_rows`, the
+    summaries of the older days ([[the day's 09:15, lowest row, [buy, sell, ...]], ...]); the row size (1 point), the market lot (to count
+    in lots), the contracts followed, and whether the server records now."""
     with _lock:
         days = {d: dict(m) for (n, d), m in _days.items() if n == name}
+        olds = {} if since is not None else {_day_start(d): dict(r) for (n, d), r in _dayrows.items() if n == name and (n, d) not in _days}
         minutes = {}
         for d in sorted(days):
             minutes.update({m: dict(rows) for m, rows in days[d].items()})
@@ -268,8 +302,11 @@ def answer(name: str, since: int | None = None) -> dict:
         lot = dhan.lot_size(name)
     except Exception:  # noqa: BLE001
         lot = None
-    return {"name": name, "row": 1, "minutes": _pack(minutes, since), "first": first, "days": sorted(days), "lot": lot,
-            "contracts": contracts, "recording": recording, "last_trade": st.get("last_trade"), "version": _state["version"]}
+    out = {"name": name, "row": 1, "minutes": _pack(minutes, since), "first": first, "minute_days": sorted(days), "lot": lot,
+           "contracts": contracts, "recording": recording, "last_trade": st.get("last_trade"), "version": _state["version"]}
+    if since is None:
+        out["day_rows"] = _pack(olds)
+    return out
 
 
 def report() -> dict:
@@ -287,7 +324,8 @@ def report() -> dict:
                          "not_placed": st.get("skipped", 0)}
         stopped = _state["off_why"] if time.time() < _state["off_until"] else None
         return {"recording": _state["connected"] and bool(_contracts), "indices": per, "saved_at": _state["pushed_at"],
-                "restored_minutes": _state["restored"], "problem": _state["problem"], "stopped": stopped}
+                "restored_minutes": _state["restored"], "problem": _state["problem"], "stopped": stopped,
+                "day_summaries": {n: len([1 for (m, _) in _dayrows if m == n]) for n in dhan.QUOTE_IDS}}
 
 
 # ---------------------------------------------------------------- the copy on the data branch
@@ -319,6 +357,43 @@ def restore(data: bytes) -> int:
     return got
 
 
+def dump_days() -> bytes | None:
+    """Every day recorded, each as its summary (the days still kept by the minute folded too), compressed:
+    {"row", "indices": {name: [[day iso, lowest row, [buy, sell, ...]], ...]}}; None when there is none."""
+    with _lock:
+        every = {k: dict(r) for k, r in _dayrows.items()}
+        every.update({k: _fold(m) for k, m in _days.items() if m})
+    indices = {}
+    for (n, d) in sorted(every):
+        rows = every[(n, d)]
+        if not rows:
+            continue
+        lo, hi = min(rows), max(rows)
+        flat = []
+        for r in range(lo, hi + 1):
+            b, s_ = rows.get(r, (0, 0))
+            flat += [b, s_]
+        indices.setdefault(n, []).append([d, lo, flat])
+    if not indices:
+        return None
+    return gzip.compress(json.dumps({"row": 1, "indices": indices}, separators=(",", ":")).encode(), 6)
+
+
+def restore_days(data: bytes) -> int:
+    """The saved summaries back into memory (a day still kept by the minute keeps its minutes). Returns how many days."""
+    body = json.loads(gzip.decompress(data))
+    got = 0
+    with _lock:
+        for name, packed in (body.get("indices") or {}).items():
+            for d, lo, flat in packed:
+                if (name, d) in _days:
+                    continue
+                _dayrows[(name, d)] = {lo + k: [flat[2 * k], flat[2 * k + 1]] for k in range(len(flat) // 2) if flat[2 * k] or flat[2 * k + 1]}
+                got += 1
+            _trim(name)
+    return got
+
+
 def push(day: str) -> bool:
     import record
     data = dump(day)
@@ -328,22 +403,39 @@ def push(day: str) -> bool:
     return True
 
 
+def push_days() -> bool:
+    import record
+    data = dump_days()
+    if data is None:
+        return False
+    record.push_bytes(DAYS_FILE, data, "Footprint: every day's summary")
+    return True
+
+
 def pull_saved() -> int:
-    """At start: the last KEEP_DAYS days saved on the data branch. Returns the minutes taken."""
+    """At start: every day's summary, then the last KEEP_DAYS days minute by minute, from the data branch. Returns the minutes taken."""
     import record
     got = 0
+    raw = {"Accept": "application/vnd.github.raw"}  # the file itself, whatever its size
     with record._github() as http:
         listing = http.get(f"/repos/{record.REPO}/contents/footprint", params={"ref": record.BRANCH})
         if listing.status_code == 404:
             return 0
         if listing.status_code != 200:
             raise record._why(listing, "listing the footprints on the data branch")
-        names = sorted(i.get("name", "") for i in listing.json() if str(i.get("name", "")).endswith(".json.gz"))[-KEEP_DAYS:]
+        files = [str(i.get("name", "")) for i in listing.json()]
+        if DAYS_FILE.split("/")[1] in files:
+            one = http.get(f"/repos/{record.REPO}/contents/{DAYS_FILE}", params={"ref": record.BRANCH}, headers=raw)
+            if one.status_code != 200:
+                raise record._why(one, f"reading {DAYS_FILE}")
+            restore_days(one.content)
+        names = sorted(n for n in files if n.endswith(".json.gz") and n[:4].isdigit())[-KEEP_DAYS:]
         for n in names:
-            one = http.get(f"/repos/{record.REPO}/contents/footprint/{n}", params={"ref": record.BRANCH})
+            one = http.get(f"/repos/{record.REPO}/contents/footprint/{n}", params={"ref": record.BRANCH}, headers=raw)
             if one.status_code != 200:
                 raise record._why(one, f"reading footprint/{n}")
-            got += restore(base64.b64decode(one.json()["content"]))
+            got += restore(one.content)
+    _state["days_pushed_version"] = _state["days_version"]  # what was just read back is on the branch already
     return got
 
 
@@ -370,6 +462,15 @@ async def footprint_forever(dhan_on: bool) -> None:
                     _state["pushed_at"] = datetime.now(IST).strftime("%H:%M:%S")
                     _state["problem"] = None
                 _state["pushed_version"], pushed_at = version, now
+            # the summaries: when a day left the minutes, and once after each close (with that day in them)
+            today = _day_of(now)
+            closed = not in_hours(now) and _state["days_pushed_for"] != today and any(d == today for (_, d) in list(_days))
+            if _state["days_version"] != _state["days_pushed_version"] or closed:
+                version = _state["days_version"]
+                await asyncio.to_thread(push_days)
+                _state["days_pushed_version"] = version
+                if closed:
+                    _state["days_pushed_for"] = today
         except Exception as exc:  # noqa: BLE001 - GitHub down: tried again after PUSH_SECONDS
             pushed_at = time.time()
             _state["problem"] = f"the copy on the data branch failed: {exc}"[:200]

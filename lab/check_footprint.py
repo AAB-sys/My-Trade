@@ -122,11 +122,33 @@ fp.restore(data)
 check("a minute recorded since the start is kept, not the older saved copy of it", fp._days[(N, "2026-11-30")][int(at(10, 0))] == {26000: [1, 1]})
 
 # 6. five days kept
+before30 = {m: {r: list(c) for r, c in rows.items()} for m, rows in fp._days[(N, "2026-11-30")].items()}
 for d in range(1, 8):
     t = datetime(2026, 12, d, 10, 0, tzinfo=IST).timestamp()
     if datetime.fromtimestamp(t, IST).weekday() < 5:
         fp.note_index(N, 26000.0, t); fp.feed(full(2, 51234, 26100.0, 2_000_000 + d * 1000, 26099.5, 26100.0), t + 1)
-check("at most five days kept", len([1 for (n_, d) in fp._days if n_ == N]) <= fp.KEEP_DAYS, sorted(d for (n_, d) in fp._days if n_ == N))
+check("at most five days kept minute by minute", len([1 for (n_, d) in fp._days if n_ == N]) <= fp.KEEP_DAYS, sorted(d for (n_, d) in fp._days if n_ == N))
+
+# 6b. every time frame (30 November, the owner: "This should work on every time frame ... 1 day etc etc"): an older day is not dropped but kept
+# as one summary of the whole day, given to the page as day_rows at its 09:15, saved in footprint/days.json.gz and read back
+olds = sorted(d for (n_, d) in fp._dayrows if n_ == N)
+check("the days older than five kept as summaries, none dropped", olds and set(olds).isdisjoint({d for (n_, d) in fp._days if n_ == N}) and "2026-11-30" in olds, olds)
+sum_rows = fp._dayrows[(N, "2026-11-30")]
+want = {}
+for rows in before30.values():
+    for r, (b, s_) in rows.items():
+        want.setdefault(r, [0, 0]); want[r][0] += b; want[r][1] += s_
+check("a summary is the day's minutes added up, row by row", sum_rows == want, (sum_rows, want))
+a = fp.answer(N)
+starts = [x[0] for x in a["day_rows"]]
+check("the answer gives the summaries at each day's 09:15, the minutes' days apart", starts and all(datetime.fromtimestamp(t, IST).strftime("%H:%M") == "09:15" for t in starts)
+      and {datetime.fromtimestamp(t, IST).date().isoformat() for t in starts} == set(olds), (starts, olds))
+check("a refresh with `since` carries no summaries (they do not change)", "day_rows" not in fp.answer(N, since=int(at(10, 0))))
+data_days = fp.dump_days(); body_days = json.loads(gzip.decompress(data_days))
+check("days.json.gz holds every day, the minutes' days folded too", {d for d, _, _ in body_days["indices"][N]} == set(olds) | {d for (n_, d) in fp._days if n_ == N}, [d for d, _, _ in body_days["indices"][N]])
+keep_rows = {k: dict(v) for k, v in fp._dayrows.items()}; fp._dayrows.clear()
+fp.restore_days(data_days)
+check("read back: the same summaries, and a day kept by the minute keeps its minutes", fp._dayrows == keep_rows, (len(fp._dayrows), len(keep_rows)))
 
 # 7. /health's line
 r = fp.report()

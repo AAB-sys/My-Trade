@@ -712,10 +712,18 @@ branch from `main`.
   (real futures volume, the buy and sell split estimated for the pictures): Auto also wants rows 14 px tall where the figures can show
   (`NUMBER_PX`); the whole view takes one size of figures, 11 px down to 8 px, so no candle falls back to bars beside others in figures;
   each candle is scaled to its own busiest row (bars and shading), not the view's: one opening rush left every other candle's bars a
-  pixel long. Quantity as Dhan gives it, or lots (`dhan.lot_size`). It records
-  only from when the server listened; nothing from before, no past days. No rule reads it and it gives no call.
-  `python3 lab/check_footprint.py` (35 checks: the packet against Dhan's library's layout, buy or sell, the placing, the minutes, the
-  reconnect, the copy saved and read back, the half-hour stop).
+  pixel long. Quantity as Dhan gives it, or lots (`dhan.lot_size`). EVERY TIME FRAME (30 November, the owner: "This should work on every
+  time frame for example 1 min 5 min 15 min 30 min 1 day etc etc"): a candle takes the minutes between its start and the next candle's,
+  so 1 minute to 4 hours, a day, a week, a month, a quarter and a year all have it; a day older than `KEEP_DAYS` is not dropped but kept
+  as ONE summary of the whole day (`_dayrows`, `_fold`; the answer's `day_rows` at each day's 09:15; `footprint/days.json.gz`, written
+  when a day leaves the minutes and once after each close, read back at start, `DAY_KEEP` = 800 a index), which only candles at least a
+  session long take (`SESSION` in aaa2fp.js; a shorter one would get the whole day in its 09:15 candle). So day, week and month candles
+  keep their footprint for every recorded day; the intraday candles of a day older than five have none. Checked on the 8 saved days of
+  all three indices (18 to 30 November; the last five by the minute, the three before as summaries): all 21 time frames of the menu, each
+  candle's bought and sold equal to the sums made straight from the data. It records only from when the server listened; nothing from
+  before. No rule reads it and it gives no call.
+  `python3 lab/check_footprint.py` (41 checks: the packet against Dhan's library's layout, buy or sell, the placing, the minutes, the
+  reconnect, the copy saved and read back, the half-hour stop, the day summaries).
 - The server's own Dhan token (19 November, the owner: "what about TOTP option on Dhan ?", "yes, build it"): with `DHAN_PIN` and
   `DHAN_TOTP_SECRET` set in the host's settings (never in the repo or a chat), `dhan.py` makes a 24-hour token itself
   (`renew_token`: POST `auth.dhan.co/app/generateAccessToken` with the client id, the PIN and the 6-digit code, `totp_code`): each

@@ -214,12 +214,20 @@
   // the old candles of a month preset or ALL (/history): asked once whoever shows them; while Dhan is asked (202) the server says how far it got
   // the Footprint's minutes (aaa2fp.js), per index, from /indices/<name>/footprint: the whole of them every 5 minutes, the newest every 3 s
   // while the market is open (once a minute while it is closed), only while a chart of that index shows the Footprint
-  const fpStore = {};  // index name -> { mins: Map(minute start -> { lo, flat }), starts, version, meta, problem, since, fullAt, at, busy }
+  const fpStore = {};  // index name -> { mins: Map(minute start -> { lo, flat }), starts, days: Map(a day's 09:15 -> { lo, flat }), dayStarts, minuteDays, version, meta, problem, since, fullAt, at, busy }
+  function fpMerge(st, a, full) {  // an answer of /footprint into the store: the whole of it (full), or the newest minutes
+    if (full) { st.mins.clear(); st.days = new Map((a.day_rows || []).map(([t, lo, flat]) => [t, { lo, flat }])); st.dayStarts = [...st.days.keys()].sort((x, y) => x - y); }
+    for (const [m, lo, flat] of a.minutes || []) st.mins.set(m, { lo, flat });
+    st.starts = [...st.mins.keys()].sort((x, y) => x - y);
+    st.minuteDays = new Set(st.starts.map(t => Math.floor((t + IST) / 86400)));  // the days kept by the minute: their summaries are not used
+    st.since = st.starts.length ? st.starts[st.starts.length - 1] : null;
+    st.meta = { lot: a.lot, recording: a.recording, contracts: a.contracts, last_trade: a.last_trade }; st.problem = null;
+  }
   async function fpPoll(only, now) {
     const want = new Set(cells.filter(c => c.alive && c.fp && c.fp.on()).map(c => c.name));
     for (const name of want) {
       if (only && name !== only) continue;
-      const st = fpStore[name] || (fpStore[name] = { mins: new Map(), starts: [], version: 0, meta: null, problem: null, since: null, fullAt: 0, at: 0, busy: false });
+      const st = fpStore[name] || (fpStore[name] = { mins: new Map(), starts: [], days: new Map(), dayStarts: [], minuteDays: new Set(), version: 0, meta: null, problem: null, since: null, fullAt: 0, at: 0, busy: false });
       if (st.busy) continue;
       const open = cells.some(c => c.name === name && c.summary && c.summary.open), full = !st.fullAt || Date.now() - st.fullAt > 300000;
       if (!now && !full && Date.now() - st.at < (open ? 3000 : 60000)) continue;
@@ -229,11 +237,7 @@
         if (r.status === 401) { location.href = "/login"; return; }
         const a = await r.json().catch(() => ({}));
         if (!r.ok) throw new Error(a.detail || "HTTP " + r.status);
-        if (full) { st.mins.clear(); st.fullAt = Date.now(); }
-        for (const [m, lo, flat] of a.minutes || []) st.mins.set(m, { lo, flat });
-        st.starts = [...st.mins.keys()].sort((x, y) => x - y);
-        st.since = st.starts.length ? st.starts[st.starts.length - 1] : null;
-        st.meta = { lot: a.lot, recording: a.recording, contracts: a.contracts, last_trade: a.last_trade }; st.problem = null;
+        fpMerge(st, a, full); if (full) st.fullAt = Date.now();
       } catch (e) { st.problem = String(e.message || e); }
       finally { st.busy = false; st.at = Date.now(); st.version++; }
       for (const c of cells) if (c.name === name && c.fp) { c.fp.update(); if (c.ind) c.ind.paintLegend(); }
@@ -803,7 +807,7 @@
     if (e.origin !== location.origin || !e.data || typeof e.data.aaa2Shown !== "boolean") return;
     if (!e.data.aaa2Shown) { if (!parked) rest(); } else if (parked) resume();
   });
-  window.__aaa2 = { cells, page, LAYOUTS, setActive, applyLayout, fpStore, fpPoll };  // for the page's own checks
+  window.__aaa2 = { cells, page, LAYOUTS, setActive, applyLayout, fpStore, fpPoll, fpMerge };  // for the page's own checks
 })();
 </script>
 </body>
