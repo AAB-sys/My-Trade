@@ -690,6 +690,28 @@ branch from `main`.
   sessions asked of `/detail`; AAA_V2 no longer asks one. Sync in layout's crosshair also moves the other charts' legends.
   Where Chartink draws a tool more simply than its name (Long/Short Position with no stop or target, pattern tools with no letters),
   AAA_V2 does the same: the owner asked for the same chart. It has NO rule and gives no call; no other page reads or writes it.
+  The Footprint (30 November, the owner: "yes build it on AAA_V2 for all 3 indices"): an entry of the Indicators window (first of
+  the built-in list; `kind: "footprint"`, no layers, its settings in `fp`, its gear `aaa2fp.js` settingsBox) that shows inside each
+  candle, at each price, how much of the index FUTURES was bought (at the seller's price) and sold (at the buyer's price). The server
+  records it (`footprint.py`): `main.stream_forever` adds each index's nearest futures contract (and the next month's in the last
+  `dhan.ROLL_DAYS` days) to its ONE feed connection in Dhan's Full mode (request 21; the packet as DhanHQ-py 2.3.0 reads it:
+  '<BHBIfHIfIIIIIIffff100s', the day's volume at byte 22, the best bid and ask at bytes 74 and 78); each packet's new volume is a buy
+  at or above the ask standing before it, a sell at or below the bid, between them by the price's move; placed at the INDEX price of
+  that moment (the futures' price less its gap to the index at the last index tick), per minute (the server's clock), a row a point;
+  09:15 to 15:30 only; the first packet after a connection only sets the volume to count from. Kept 5 days in memory and copied to the
+  data branch as `footprint/<date>.json.gz` every 5 minutes while it grows (`footprint_forever`), read back at start, so a merge does
+  not lose the day. Two connections ending within 30 s of adding the futures stop it for half an hour (`STRIKE_SECONDS`,
+  `PAUSE_SECONDS`): the index prices on that connection come first. `/indices/{name}/footprint?since=` (the page: all every 5 minutes,
+  the newest every 3 s while the market is open, once a minute when closed; `fpStore`, `fpPoll` in aaa2.html); `/health`
+  `feed.footprint`. The page (`static/aaa2fp.js`, a primitive on the chart's invisible line) puts the minutes into the chart's candles
+  and rows of the row size (Auto: about 14 rows a candle, or 1 to 1000 points): a candle 64 px wide and rows 13 px tall show "sold x
+  bought", sold always LEFT and bought RIGHT (the side by place, not by colour alone: the page's green and red fail the colour-blind
+  check), the row shaded by the bigger side, the busiest row outlined, an imbalance (RATIO times the other side one row across, both
+  sides traded; default 3) bold with a bar at its edge, the delta and total under the candle; narrower, the thin candle and bars from a
+  middle line; narrower still, nothing (the legend says zoom in). Quantity as Dhan gives it, or lots (`dhan.lot_size`). It records
+  only from when the server listened; nothing from before, no past days. No rule reads it and it gives no call.
+  `python3 lab/check_footprint.py` (35 checks: the packet against Dhan's library's layout, buy or sell, the placing, the minutes, the
+  reconnect, the copy saved and read back, the half-hour stop).
 - The server's own Dhan token (19 November, the owner: "what about TOTP option on Dhan ?", "yes, build it"): with `DHAN_PIN` and
   `DHAN_TOTP_SECRET` set in the host's settings (never in the repo or a chat), `dhan.py` makes a 24-hour token itself
   (`renew_token`: POST `auth.dhan.co/app/generateAccessToken` with the client id, the PIN and the 6-digit code, `totp_code`): each

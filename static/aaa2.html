@@ -8,6 +8,7 @@
 <script src="/static/vendor/lightweight-charts.js"></script>
 <script src="/static/aaa2draw.js"></script>
 <script src="/static/aaa2ind.js"></script>
+<script src="/static/aaa2fp.js"></script>
 <!-- AAA_V2 (29 November, the owner: "reverse engineer the chart from the chartink. Collect all the tools from the chart with all
      the settings which are included in the tools"; then "build it on new page, Page name should be AAA_V2. Put this new page to
      the right side to the page AAA_V1. No existing logic of any other page should be touched"; "AAA_V2 should be having chart and
@@ -211,6 +212,33 @@
     cache.set(url, { at: Date.now(), p }); p.catch(() => cache.delete(url)); return p;
   }
   // the old candles of a month preset or ALL (/history): asked once whoever shows them; while Dhan is asked (202) the server says how far it got
+  // the Footprint's minutes (aaa2fp.js), per index, from /indices/<name>/footprint: the whole of them every 5 minutes, the newest every 3 s
+  // while the market is open (once a minute while it is closed), only while a chart of that index shows the Footprint
+  const fpStore = {};  // index name -> { mins: Map(minute start -> { lo, flat }), starts, version, meta, problem, since, fullAt, at, busy }
+  async function fpPoll(only, now) {
+    const want = new Set(cells.filter(c => c.alive && c.fp && c.fp.on()).map(c => c.name));
+    for (const name of want) {
+      if (only && name !== only) continue;
+      const st = fpStore[name] || (fpStore[name] = { mins: new Map(), starts: [], version: 0, meta: null, problem: null, since: null, fullAt: 0, at: 0, busy: false });
+      if (st.busy) continue;
+      const open = cells.some(c => c.name === name && c.summary && c.summary.open), full = !st.fullAt || Date.now() - st.fullAt > 300000;
+      if (!now && !full && Date.now() - st.at < (open ? 3000 : 60000)) continue;
+      st.busy = true;
+      try {
+        const r = await fetch(`/indices/${encodeURIComponent(name)}/footprint${full || st.since == null ? "" : "?since=" + st.since}`, withTab());
+        if (r.status === 401) { location.href = "/login"; return; }
+        const a = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(a.detail || "HTTP " + r.status);
+        if (full) { st.mins.clear(); st.fullAt = Date.now(); }
+        for (const [m, lo, flat] of a.minutes || []) st.mins.set(m, { lo, flat });
+        st.starts = [...st.mins.keys()].sort((x, y) => x - y);
+        st.since = st.starts.length ? st.starts[st.starts.length - 1] : null;
+        st.meta = { lot: a.lot, recording: a.recording, contracts: a.contracts, last_trade: a.last_trade }; st.problem = null;
+      } catch (e) { st.problem = String(e.message || e); }
+      finally { st.busy = false; st.at = Date.now(); st.version++; }
+      for (const c of cells) if (c.name === name && c.fp) { c.fp.update(); if (c.ind) c.ind.paintLegend(); }
+    }
+  }
   const deepCache = new Map();  // url -> { p: promise of the candles, progress, at }
   const sleep = (ms) => new Promise(r => setTimeout(r, ms));
   function decodeDeep(body) {  // the server's columns: each value a step from the one before (seconds; paise from the previous close)
@@ -372,7 +400,9 @@
     const host = { chart, series: anchor, IST, LC, css, num, wrap, chartEl, toolbar: tb, toolbarHome: $("draw"),
       name: () => c.name, interval: () => c.tf, sec: () => secOf(c.tfObj()), bars: () => c.bars, legend: () => c.drawLegend(),
       isActive: () => c.alive && cells[active] === c, isAlive: () => c.alive };
-    c.ind = window.AaaInd ? AaaInd.attach(Object.assign({}, host, { storeKey: k === 0 ? "aaaV2Indicators" : "aaaV2Indicators:" + k, onBuilt: () => { if (!c.alive) return; c.placeScale(); if (c.tools) c.tools.syncPanes(); } })) : null;
+    c.fp = window.AaaFootprint ? AaaFootprint.attach({ chart, series: anchor, IST, css, short, font: getComputedStyle(document.body).fontFamily, bars: () => c.bars, sec: () => secOf(c.tfObj()),
+      up: () => page.appear.upBody, down: () => page.appear.downBody, store: () => fpStore[c.name], want: (on) => { if (on) setTimeout(() => fpPoll(c.name, true), 0); }, changed: () => { if (c.alive && c.ind) c.ind.paintLegend(); } }) : null;
+    c.ind = window.AaaInd ? AaaInd.attach(Object.assign({}, host, { footprint: c.fp, storeKey: k === 0 ? "aaaV2Indicators" : "aaaV2Indicators:" + k, onBuilt: () => { if (!c.alive) return; c.placeScale(); if (c.tools) c.tools.syncPanes(); } })) : null;
     if (c.ind) Object.assign(host, { panes: () => c.ind.panesInfo(), magnetValues: (t, key) => c.ind.magnetValues(t, key), indicatorCount: () => c.ind.count(), removeIndicators: () => c.ind.removeAll(), organizeIndicators: () => c.ind.organizeHtml(),
       onOrganizeClick: (e) => { const b = e.target.closest("[data-ind-del]"); if (!b) return false; c.ind.removeAt(Number(b.dataset.indDel)); return true; } });
     host.menuExtra = () => [{ m: "appear", label: "Appearance for all charts" }, { m: "volume", label: c.volume ? "Hide volume" : "Show volume" }].concat(ZOOM_PREVIEW && cells.length === 1 ? [{ m: "zoom", label: page.zoomPreview ? "Hide zoom preview" : "Show zoom preview" }] : []).concat([{ m: "template", label: "Save template", after: true }]);
@@ -623,7 +653,7 @@
   // ---------------------------------------------------------------- the top bar acts on the chart in use (and on all of them where synced)
   const status = (s, bad) => { $("status").className = bad ? "error" : ""; $("status").textContent = s; };
   const note = (s, bad) => { $("note").className = bad ? "warn" : ""; $("note").textContent = s; };
-  function setName(c, name) { for (const o of page.sync.symbol ? cells : [c]) { if (o.name === name && o.raw.length) continue; o.name = name; o.raw = []; o.bars = []; if (o.tools) o.tools.reload(); o.drawLegend(); o.load(); } wantSockets(); save(); }
+  function setName(c, name) { for (const o of page.sync.symbol ? cells : [c]) { if (o.name === name && o.raw.length) continue; o.name = name; o.raw = []; o.bars = []; if (o.tools) o.tools.reload(); o.drawLegend(); o.load(); if (o.fp && o.fp.on()) { o.fp.update(); fpPoll(o.name, true); } } wantSockets(); save(); }
   function setTf(key) {  // a new time frame keeps the range preset chosen: the same period, in other candles
     for (const c of page.sync.tf ? cells : [cells[active]]) { c.tf = key; c.bars = []; c.load(); c.drawLegend(); }
     $("tf").textContent = shortOf(key); paintPresets(); save();
@@ -751,6 +781,7 @@
   beat().then(() => { started = true; loadAll(); wantSockets(); });
   setInterval(beat, 15000);
   setInterval(() => { if (!document.hidden && !parked) loadAll(); }, 20000);  // the closed candles, every 20 s
+  setInterval(() => { if (!document.hidden && !parked && started) fpPoll(); }, 3000);  // the Footprint's newest minutes (fpPoll decides how often)
   setInterval(() => {  // a silent live price in market hours: a fresh connection (then 10, 20, 40, 60 s apart)
     if (parked || document.hidden || !tickHours()) return;
     for (const [n, s] of Object.entries(socks)) { if (Date.now() - Math.max(s.lastTick, s.lastKick) < s.kickWait) continue; s.kickWait = Math.min(s.kickWait * 2, 60000); reconnect(n, Date.now() - Math.max(s.lastTick, s.lastFull) >= FULL_AFTER); }
@@ -772,7 +803,7 @@
     if (e.origin !== location.origin || !e.data || typeof e.data.aaa2Shown !== "boolean") return;
     if (!e.data.aaa2Shown) { if (!parked) rest(); } else if (parked) resume();
   });
-  window.__aaa2 = { cells, page, LAYOUTS, setActive, applyLayout };  // for the page's own checks
+  window.__aaa2 = { cells, page, LAYOUTS, setActive, applyLayout, fpStore, fpPoll };  // for the page's own checks
 })();
 </script>
 </body>

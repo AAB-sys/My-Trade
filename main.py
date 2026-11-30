@@ -21,6 +21,7 @@ import httpx
 import websockets
 
 import dhan
+import footprint
 import memwatch
 import timing
 import vpsignal
@@ -690,6 +691,8 @@ async def stream_forever() -> None:
                 store["dhan"]["stream"] = f"Stream: tick-by-tick from Dhan, connected at {now_ist()[11:19]}"
                 wait = 2
                 options, checked, saved = {}, 0.0, 0.0  # the option contracts behind open calls ride the same connection
+                fp_subs, fp_said = {}, False  # AAA_V2's footprint (30 November): each index's futures in Full mode, on this same connection
+                footprint.connected(True)
                 while feed_wanted() and in_tick_hours():  # else nobody needs it, or the market closed: hang up
                     now = time.time()
                     if now - checked >= 1:  # calls enter and end: subscribe to their contracts, drop the ended ones
@@ -700,6 +703,18 @@ async def stream_forever() -> None:
                                 for segment in sorted({s for s, _ in keys}):
                                     await feed_subscribe(ws, code, segment, [sid for s, sid in keys if s == segment])
                         options = wanted
+                        try:  # the footprint's contracts: never in the way of the prices
+                            fp_want = footprint.wanted()
+                            if set(fp_want) != set(fp_subs):
+                                for code, keys in ((footprint.FULL, [k for k in fp_want if k not in fp_subs]), (footprint.FULL + 1, [k for k in fp_subs if k not in fp_want])):
+                                    for segment in sorted({s for s, _ in keys}):
+                                        await feed_subscribe(ws, code, segment, [sid for s, sid in keys if s == segment])
+                                fp_subs = fp_want
+                                footprint.subscribed(fp_subs)
+                        except Exception as exc:  # noqa: BLE001
+                            if not fp_said:
+                                fp_said = True
+                                log.warning("footprint: the futures could not be added to the feed: %s", exc)
                     try:
                         raw = await asyncio.wait_for(ws.recv(), timeout=1)
                     except asyncio.TimeoutError:
@@ -707,8 +722,16 @@ async def stream_forever() -> None:
                     if not isinstance(raw, (bytes, bytearray)):
                         continue  # Dhan's text acknowledgements
                     now = time.time()
+                    if fp_subs:
+                        try:
+                            footprint.feed(bytes(raw), now)
+                        except Exception as exc:  # noqa: BLE001
+                            if not fp_said:
+                                fp_said = True
+                                log.warning("footprint: a packet could not be read: %s", exc)
                     for segment, sid, last in feed_packets(bytes(raw)):
                         if segment == dhan.SEGMENT and sid in by_id:
+                            footprint.note_index(by_id[sid], last, now)
                             fold_tick(by_id[sid], last, now, "stream")
                             stream_at = now
                             store["dhan"]["stream_tick"] = live[by_id[sid]]["time"]
@@ -722,13 +745,16 @@ async def stream_forever() -> None:
                             if now - saved >= 5:
                                 saved = now
                                 dhan.save_records()
+            footprint.connected(False)
             store["dhan"]["stream"] = "Stream: off (nobody watching, or the market is closed)"
             continue
         except FeedClosed as exc:  # Dhan hung up on purpose, with a reason: no point hammering it
+            footprint.connected(False)
             store["dhan"]["stream"] = f"Stream: off, {exc}. Prices once a second meanwhile."
             log.warning("Dhan feed closed: %s", exc)
             wait = 60
         except Exception as exc:
+            footprint.connected(False)
             if "HTTP 429" in str(exc):  # Dhan: too many connections, or too many tries: knocking every 30 s does not help (3 November), so 1, 2, 4, then 5 minutes
                 cap, wait = 300, max(wait, 60)
             else:
@@ -1029,7 +1055,7 @@ async def lifespan(app: FastAPI):
         log.warning("DASHBOARD_PASSWORD is not set: anyone who can reach this server can see the dashboard.")
     tasks = [asyncio.create_task(give_memory_back_forever()),
              asyncio.create_task(refresh_forever()), asyncio.create_task(tick_forever()), asyncio.create_task(stream_forever()),
-             asyncio.create_task(record.record_forever(DHAN_ON))]  # the daily save (back on 21 October: "bring back the daily save, without study page")
+             asyncio.create_task(record.record_forever(DHAN_ON)), asyncio.create_task(footprint.footprint_forever(DHAN_ON))]  # the daily save (back on 21 October: "bring back the daily save, without study page")
     if DHAN_ON:
         tasks.append(asyncio.create_task(warm_option_ids()))
         tasks.append(asyncio.create_task(token_forever()))
@@ -1152,7 +1178,7 @@ def feed_state() -> dict:
             "tick_rate": tick_rate_report(),  # how many ticks a minute each index gets from Dhan, and the longest wait between two (12 November)
             "watch": {"setting": WATCH_SETTING, **watch_state},
             "ids": dhan.id_problem(),  # null, or what Dhan's instrument list says differs from the index ids this code uses
-            "volume_profile": {"page_file": (STATIC / "volume.html").is_file() and (STATIC / "volprofile.js").is_file(), **dhan.volume_report()}, "volume_history": VOLUME_HISTORY, "oi_walls": dhan.oi_report(), "deep_history": dhan.deep_report(),  # the Volume Profile page's check (13 November)
+            "volume_profile": {"page_file": (STATIC / "volume.html").is_file() and (STATIC / "volprofile.js").is_file(), **dhan.volume_report()}, "volume_history": VOLUME_HISTORY, "oi_walls": dhan.oi_report(), "deep_history": dhan.deep_report(), "footprint": footprint.report(),  # the Volume Profile page's check (13 November)
             "option_list": dhan.list_report()}  # what Dhan's instrument list gave (9 October, SENSEX): option ids per underlying, SENSEX's expiries and rows
 
 
@@ -1290,6 +1316,17 @@ async def index_history(name: str, interval_key: str = Query("5m", alias="interv
     if state == "pending":
         return JSONResponse(value, status_code=202, headers={"Cache-Control": "no-store"})
     raise HTTPException(status_code=503, detail=f"Dhan refused the longer history: {value}")
+
+
+@app.get("/indices/{name}/footprint")
+async def index_footprint(name: str, since: int | None = Query(None, ge=0)):
+    """AAA_V2's Footprint (30 November, the owner: "yes build it on AAA_V2 for all 3 indices"): the futures' buying and selling at
+    each index price, per minute, as recorded from Dhan's live feed (footprint.py); `since` (a minute start) gives that minute and
+    the later ones only, for the page's refresh every few seconds."""
+    key = known_index(name)
+    if not (DHAN_ON and key in dhan.QUOTE_IDS):
+        raise HTTPException(status_code=503, detail="The footprint is recorded from Dhan's live feed, which is not set up here.")
+    return footprint.answer(key, since)
 
 
 @app.get("/indices/{name}/volume")
