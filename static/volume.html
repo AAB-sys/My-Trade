@@ -354,6 +354,85 @@
   const state = { name: "NIFTY 50", interval: "5m", days: 1, bars: [], volumes: new Map(), fine: [], fineVolumes: new Map(), contract: null, problem: null, sessions: [], profiles: [], hover: null };
   try { const saved = JSON.parse(localStorage.getItem(STORE) || "null"); if (saved) { if (BARS_A_DAY[saved.interval]) state.interval = saved.interval; if ([1, 2, 3, 5].includes(saved.days)) state.days = saved.days; if (saved.name) state.name = saved.name; if (saved.volume === false) document.getElementById("show-volume").checked = false; if (saved.rsi === false) document.getElementById("show-rsi").checked = false; if (saved.vwap === true) document.getElementById("show-vwap").checked = true; if (saved.panel === true) document.getElementById("show-panel").checked = true; if (saved.shape === true) document.getElementById("show-shape").checked = true; if (saved.impulse === true) document.getElementById("show-impulse").checked = true; if (saved.signal === false) document.getElementById("show-signal").checked = false; } } catch (e) {}
   if (params.get("index")) state.name = params.get("index").toUpperCase();
+  // ---- AAA_V1's longer lists (2 December, the owner, with its Time frame and Days boxes marked: "increase the time frame and days same like
+  // AAA_V2"; "it should not change any logic on AAA_V1"; "PLS DONT CHANGE ANYTHING ON AAA_V1 apart from asked thing"). The two boxes carry
+  // AAA_V2's lists (static/aaa2.html TF and PRESETS). A choice the page had before (1m, 5m or 15m with 1D, 2D, 3D or 5D) runs exactly as
+  // before: state.interval and state.days, the same requests, the same code. Any other choice is "wide": the candles come as AAA_V2 gets
+  // them (the server's 1, 5, 15, 30 minute, day and week candles, the other sizes built from them within each session from 09:15; the old
+  // ones from /history) and Days says where the view opens. The tools are the same tools reading the candles shown; on day candles and
+  // larger they have nothing to read (their rules are made for a session's candles) and rest.
+  const WIDE_TF = [["1m", "1m", 1], ["2m", "1m", 2], ["3m", "1m", 3], ["5m", "5m", 1], ["10m", "5m", 2], ["15m", "15m", 1], ["20m", "5m", 4], ["25m", "5m", 5], ["30m", "30m", 1], ["45m", "15m", 3], ["75m", "15m", 5], ["125m", "5m", 25],
+    ["1h", "30m", 2], ["2h", "30m", 4], ["3h", "30m", 6], ["4h", "30m", 8], ["1D", "1d", 1], ["1W", "1w", 1], ["1M", "1d", "month"], ["1Q", "1d", "quarter"], ["1Y", "1d", "year"]].map(([key, base, k]) => ({ key, base, k }));
+  const TFK = Object.fromEntries(WIDE_TF.map(t => [t.key, t])), BASE_SEC = { "1m": 60, "5m": 300, "15m": 900, "30m": 1800, "1d": 86400, "1w": 7 * 86400 };
+  const WIDE_PRESETS = [["1D", "s", 1, "5d"], ["2D", "s", 2, "5d"], ["3D", "s", 3, "5d"], ["5D", "s", 5, "5d"], ["10D", "s", 10, "2w"], ["1M", "m", 1], ["2M", "m", 2], ["3M", "m", 3], ["4M", "m", 4], ["6M", "m", 6], ["9M", "m", 9],
+    ["1Y", "m", 12], ["2Y", "m", 24], ["3Y", "m", 36], ["5Y", "m", 60], ["8Y", "m", 96], ["ALL", "all", 0]];
+  const PRESET = Object.fromEntries(WIDE_PRESETS.map(x => [x[0], x])), OLD_DAYS = { "1D": 1, "2D": 2, "3D": 3, "5D": 5 };
+  state.tf = state.interval; state.preset = state.days + "D";
+  if (EMBED) try { const saved = JSON.parse(localStorage.getItem(STORE) || "null"); if (saved && TFK[saved.tf] && PRESET[saved.preset]) { state.tf = saved.tf; state.preset = saved.preset; } } catch (e) {}
+  const wide = () => EMBED && !(BARS_A_DAY[state.tf] && OLD_DAYS[state.preset]);  // a choice the page did not have before
+  const dayCandles = () => wide() && BASE_SEC[TFK[state.tf].base] >= 86400;         // day candles and larger: the tools rest
+  const tfSeconds = (t) => typeof t.k === "number" ? BASE_SEC[t.base] * t.k : t.k === "month" ? 30 * 86400 : t.k === "quarter" ? 91 * 86400 : 365 * 86400;
+  function choose() { state.interval = state.tf; if (!wide()) state.days = OLD_DAYS[state.preset]; }  // an old choice: the page's own two settings, as ever
+  if (EMBED) choose();
+  const istMin = (t) => Math.floor(((t + IST) % 86400 + 86400) % 86400 / 60);
+  const bucketOf = (time, t) => { const step = BASE_SEC[t.base] * t.k, day0 = time - (istMin(time) - 555) * 60; return day0 + Math.floor((time - day0) / step) * step; };  // 555: 09:15
+  function aggregate(raw, t) {  // AAA_V2's own (aaa2.html): a time frame from the server's candles, counted from 09:15 each session; months, quarters, years
+    if (t.k === 1) return raw.map(b => Object.assign({}, b));
+    const out = []; let cur = null, key = null;
+    for (const b of raw) {
+      let k;
+      if (typeof t.k === "number") k = bucketOf(b.time, t);
+      else { const d = new Date((b.time + IST) * 1000), y = d.getUTCFullYear(), mo = d.getUTCMonth(); k = t.k === "month" ? y * 12 + mo : t.k === "quarter" ? y * 4 + Math.floor(mo / 3) : y; }
+      if (k !== key) { if (cur) out.push(cur); key = k; cur = { time: typeof t.k === "number" ? k : b.time, open: b.open, high: b.high, low: b.low, close: b.close, volume: b.volume }; }
+      else { cur.high = Math.max(cur.high, b.high); cur.low = Math.min(cur.low, b.low); cur.close = b.close; if (b.volume != null) cur.volume = (cur.volume || 0) + b.volume; }
+    }
+    if (cur) out.push(cur);
+    return out;
+  }
+  function withVolume(raw, vol, sec) {  // the futures' volume, added to the candle whose time span holds it (aaa2.html)
+    if (!vol.size || !raw.length) return raw;
+    const out = raw.map(b => Object.assign({}, b, { volume: null }));
+    for (const [t, v] of vol) {
+      if (t < out[0].time) continue; let a = 0, z = out.length - 1;
+      while (a < z) { const m = (a + z + 1) >> 1; if (out[m].time <= t) a = m; else z = m - 1; }
+      if (t < out[a].time + sec) out[a].volume = (out[a].volume || 0) + v;
+    }
+    return out;
+  }
+  function mergeDeep(deep, recent) {  // the old candles before the first recent one, then the recent ones (aaa2.html)
+    if (!deep || !deep.length) return recent; if (!recent.length) return deep.slice();
+    const first = recent[0].time; let a = 0, z = deep.length;
+    while (a < z) { const m = (a + z) >> 1; if (deep[m].time < first) a = m + 1; else z = m; }
+    const out = deep.slice(0, a);
+    if (a < deep.length && deep[a].time === first && recent.length > 1) { out.push(Object.assign({}, deep[a])); for (let i = 1; i < recent.length; i++) out.push(recent[i]); return out; }
+    for (const b of recent) out.push(b); return out;
+  }
+  const deepCache = new Map();  // /history url -> { p, bars, progress, failed, at }: the old candles, asked once (aaa2.html getDeep)
+  function getDeep(url) {
+    const hit = deepCache.get(url); if (hit && !hit.failed) return hit;
+    const entry = { progress: null, failed: null, bars: null, at: Date.now() }, sleep = (ms) => new Promise(r => setTimeout(r, ms));
+    entry.p = (async () => {
+      for (let tries = 0; ; tries++) {
+        let r; try { r = await fetch(url, withTab()); } catch (e) { if (tries > 20) throw new Error("no answer from the server"); await sleep(3000); continue; }
+        if (r.status === 401) { location.href = "/login"; throw new Error("login"); }
+        if (r.status === 202) { try { entry.progress = await r.json(); } catch (e) {} wideNote(); await sleep(1500); continue; }
+        if (!r.ok) { let why = "HTTP " + r.status; try { why = (await r.json()).detail || why; } catch (e) {} throw new Error(why); }
+        const body = await r.json(), n = body.count, out = new Array(n); let t = 0, pc = 0;  // the server's columns: each value a step from the one before
+        for (let i = 0; i < n; i++) { t += body.t[i]; const o = pc + body.o[i], h = pc + body.h[i], l = pc + body.l[i], c = pc + body.c[i]; pc = c; out[i] = { time: t, open: o / 100, high: h / 100, low: l / 100, close: c / 100 }; }
+        entry.bars = out; return out;
+      }
+    })();
+    entry.p.catch((e) => { entry.failed = e.message; entry.at = Date.now(); });
+    deepCache.set(url, entry);
+    for (const k of [...deepCache.keys()].slice(0, Math.max(0, deepCache.size - 4))) deepCache.delete(k);
+    return entry;
+  }
+  // what a wide choice is doing, in the status line above the chart's tools (the page's note is not shown inside the index page)
+  function wideNote() {
+    if (!wide()) return ""; const e = state.deepUrl && deepCache.get(state.deepUrl), g = e && e.progress;
+    const text = e && !e.bars && !e.failed ? `asking Dhan for the older candles${g && g.of > 1 ? ` (piece ${Math.min(g.done + 1, g.of)} of ${g.of})` : ""}… the recent days are shown meanwhile` : e && e.failed ? `the older candles did not come (${e.failed}); the recent days are shown, asked again in a minute` : dayCandles() ? "FVG, BOS, CHoCH, MSS and the drawn profiles read a session's candles: they rest on day candles and larger" : "";
+    state.wideNote = text; return text;
+  }
   // the Impulse MACD's settings (LazyBear's three inputs, set in its gear; see "the Impulse MACD" further down), kept on this device
   const IMP_SET = "volumeProfileImpulseSettings", IMP_DEF = "volumeProfileImpulseDefaults";  // the settings; the defaults saved with "Save as default"
   const impDefaults = () => { try { return Impulse.settings(JSON.parse(localStorage.getItem(IMP_DEF) || "null")); } catch (e) { return Impulse.settings(null); } };
@@ -599,7 +678,7 @@
   // With the pointer, a tap on a drawing picks it, the bin deletes it, and a drawing is dragged to a new place: by its body the
   // whole drawing moves, by one of its round ends only that end (the owner, 12 November: "Fib, dragging all I want"). A drawing is kept by its time and price, per index, in this
   // browser only (nothing goes to the server), so it stays where it was drawn on every candle size. Escape drops a tool.
-  const SECONDS = { "1m": 60, "5m": 300, "15m": 900 };
+  const SECONDS = { "1m": 60, "5m": 300, "15m": 900 }; for (const t of WIDE_TF) if (!SECONDS[t.key]) SECONDS[t.key] = tfSeconds(t);  // the wide sizes added (2 December); the three old ones as they were
   const draw = { tool: "", first: null, hover: null, picked: -1, items: [], drag: null };
   const KINDS = ["line", "hline", "vline", "box", "fib", "text"];
   const FIB = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1];
@@ -782,31 +861,38 @@
   // an empty space (the owner, 13 November: "whenever i make that chart ... shrink it should by default show previous days
   // data ... and it should go till 3 days back").
   const DAYS_BACK = 3;
+  let wideDays = null, wideDaysOf = null, wideDaysN = -1;
   function shown() {
+    if (wide()) {  // a wide choice: every candle loaded is on the chart (Days says where the view opens, fitDays); split into days once per load, not on every call
+      if (wideDaysOf !== state.bars || wideDaysN !== state.bars.length) { const all = state.bars; wideDays = VolProfile.sessions(all); wideDays.flat = () => all; wideDaysOf = all; wideDaysN = all.length; }
+      return wideDays;
+    }
     const days = VolProfile.sessions(state.bars);
     return days.slice(-Math.max(state.days, DAYS_BACK + 1));
   }
+  // the candles the tools read: the candles shown, as ever. On a wide choice: the last five sessions of them (what the tools read on 5D), and none on day candles and larger
+  const toolBars = () => !wide() ? shown().flat() : dayCandles() ? [] : shown().slice(-5).reduce((a, d) => a.concat(d), []);
   // AAA_V1 only: the two volume profile tools (see vpTool at the top). They read the candles shown and their volume, and the
   // 1-minute candles under them; they draw on this chart and nowhere else, and are kept apart from the page's other drawings.
   if (EMBED && window.VpTool && VpTool.attach) vpTool = VpTool.attach({
-    chart, series: candles, IST, wrap: $("wrap"), toolbar: $("draw"), name: () => state.name, interval: () => state.interval,
-    bars: () => shown().flat(), volumes: () => state.volumes, fine: () => state.fine !== state.bars ? state.fine : null, fineVolumes: () => state.fineVolumes,
+    chart, series: candles, IST, wrap: $("wrap"), toolbar: $("draw"), name: () => state.name, interval: () => state.interval, minutes: () => SECONDS[state.interval] / 60,
+    bars: () => dayCandles() ? [] : shown().flat(), volumes: () => state.volumes, fine: () => state.fine !== state.bars ? state.fine : null, fineVolumes: () => state.fineVolumes,
     xOf, yOf, placeOf, timeOf, pointAt, num, short, css, holdChart, setTool, changed: drawButtons,
   });
   if (EMBED && window.Fvg && Fvg.attach) fvgTool = Fvg.attach({
-    chart, series: candles, IST, tools: $("tools"), infoRow: $("inforow"), name: () => state.name, interval: () => state.interval,
-    bars: () => shown().flat(), fine: () => state.fine, num, css, now: () => Date.now() / 1000,
+    chart, series: candles, IST, tools: $("tools"), infoRow: $("inforow"), name: () => state.name, interval: () => state.interval, minutes: () => SECONDS[state.interval] / 60,
+    bars: toolBars, fine: () => state.fine, num, css, now: () => Date.now() / 1000,
   });
   if (EMBED && window.FvgSig && FvgSig.attach) fvgSigTool = FvgSig.attach({
-    chart, series: candles, IST, tools: $("tools"), infoRow: $("inforow"), name: () => state.name, interval: () => state.interval,
-    bars: () => shown().flat(), fvg: () => fvgTool, get: (url) => fetch(url, withTab()), num, css, now: () => Date.now() / 1000,
+    chart, series: candles, IST, tools: $("tools"), infoRow: $("inforow"), name: () => state.name, interval: () => state.interval, minutes: () => SECONDS[state.interval] / 60,
+    bars: toolBars, fvg: () => fvgTool, get: (url) => fetch(url, withTab()), num, css, now: () => Date.now() / 1000,
   });
-  if (EMBED && window.Mss && Mss.attach) mssTool = Mss.attach({ chart, series: candles, IST, tools: $("tools"), interval: () => state.interval, bars: () => shown().flat(), css, now: () => Date.now() / 1000 });
+  if (EMBED && window.Mss && Mss.attach) mssTool = Mss.attach({ chart, series: candles, IST, tools: $("tools"), interval: () => state.interval, minutes: () => SECONDS[state.interval] / 60, bars: toolBars, css, now: () => Date.now() / 1000 });
   if (EMBED) { const volumeBox = $("show-volume").closest("label"); volumeBox.style.display = ""; $("tools").appendChild(volumeBox); }  // AAA_V1: the Volume tick box stands last in the top row, after the FVG gear
   function rebuild() {
     // the count is made from each day's 1-minute candles and their volume, whatever candle size is shown; where those
     // are missing, from the candles shown
-    const days = shown(), fineDays = new Map(VolProfile.sessions(state.fine).map(d => [Math.floor((d[0].time + IST) / 86400), d]));
+    const days = wide() ? shown().slice(-(DAYS_BACK + 1)) : shown(), fineDays = new Map(VolProfile.sessions(state.fine).map(d => [Math.floor((d[0].time + IST) / 86400), d]));
     const useFine = state.fine.length > 0 && (state.fineVolumes.size > 0 || state.volumes.size === 0);
     const vols = useFine ? state.fineVolumes : state.volumes;
     const have = [...vols.values()].some(v => v > 0);
@@ -941,7 +1027,20 @@
     roomOnTop();
   }
   $("nav").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) navigate(b.dataset.nav); });
+  const MIN_SPACING = 1;  // the chart's own smallest candle width (its options above)
+  function fitWide() {  // AAA_V2's applyPreset: the view from the start of the period (the n-th last session, or n months back) to the last candle
+    const p = PRESET[state.preset], bars = state.bars; if (!p || !bars.length) return;
+    const last = bars[bars.length - 1].time; let from = -Infinity;
+    if (p[1] === "s") { const days = shown(); from = days[Math.max(0, days.length - p[2])][0].time; }
+    else if (p[1] === "m") { const d = new Date((last + IST) * 1000); d.setUTCMonth(d.getUTCMonth() - p[2]); from = d.getTime() / 1000 - IST; }
+    let i = bars.findIndex(b => b.time >= from); if (i < 0) i = 0;
+    const ts = chart.timeScale(), room = ts.width() || 800, need = room / (bars.length - i + 4);
+    ts.applyOptions({ minBarSpacing: need < MIN_SPACING ? Math.max(0.0005, need * 0.8) : MIN_SPACING });  // thin enough for the whole period to fit
+    ts.setVisibleLogicalRange({ from: i - 1.5, to: bars.length + (state.axisBars || 0) + 3 });
+  }
   function fitDays() {
+    if (wide()) { fitWide(); return; }
+    if (EMBED && chart.timeScale().options().minBarSpacing !== MIN_SPACING) chart.timeScale().applyOptions({ minBarSpacing: MIN_SPACING });  // back from a wide choice
     const days = shown(), n = days.flat().length; if (!n) return;
     const first = days.slice(0, Math.max(0, days.length - state.days)).flat().length;  // where the first day of the opening view starts
     const day = BARS_A_DAY[state.interval], lastStart = n - days[days.length - 1].length;  // room on the right for the running day's profile
@@ -955,6 +1054,8 @@
   let loadSeq = 0, shownKey = "";
   async function load() {
     const seq = ++loadSeq, name = state.name, interval = state.interval, status = $("status");
+    if (wide()) { loadWide(seq, name, status); return; }
+    state.deepUrl = null; state.wideNote = "";
     try {
       const get = (url) => fetch(url, withTab());
       const at = (kind, size) => get(`/indices/${encodeURIComponent(name)}/${kind}${kind === "detail" ? "?range=5d&" : "?"}interval=${size}`);
@@ -981,10 +1082,71 @@
     }
   }
 
+  // a wide choice (2 December): the candles as AAA_V2 loads them, then the page draws them as it draws any candles
+  async function loadWide(seq, name, status) {
+    const tf = state.tf, preset = state.preset, t = TFK[tf], p = PRESET[preset], intraday = BASE_SEC[t.base] < 86400, deep = p[1] !== "s";
+    const range = deep ? (intraday ? "2w" : "3mo") : intraday ? p[3] : t.base === "1w" ? "2y" : "1y", vb = ({ "1m": "1m", "5m": "5m", "15m": "15m", "30m": "15m" })[t.base];
+    const url = deep ? `/indices/${encodeURIComponent(name)}/history?interval=${t.base}&days=${p[1] === "all" ? 0 : Math.ceil(p[2] * 30.44) + 7}` : null;
+    state.deepUrl = url; let old = null;
+    if (deep) {
+      const hit = deepCache.get(url);
+      if (!hit || !hit.failed || Date.now() - hit.at > 60000) {  // a refusal is asked again after a minute
+        const e = getDeep(url);
+        if (e.bars) old = e.bars;
+        else if (!e.waiting) { e.waiting = true; e.p.then(() => { if (state.deepUrl === url) load(); }, () => { wideNote(); drawLegend(); }); }  // drawn the moment they come
+      }
+    }
+    try {
+      const get = (u) => fetch(u, withTab()), at = (kind, size, r) => get(`/indices/${encodeURIComponent(name)}/${kind}${kind === "detail" ? `?range=${r}&` : "?"}interval=${size}`);
+      const fineWanted = intraday && t.base !== "1m" || intraday && t.k !== 1;  // the 1-minute candles under the tools, as the page asks them
+      const [d, v, fd, fv] = await Promise.all([at("detail", t.base, range), vb ? at("volume", vb) : null, fineWanted ? at("detail", "1m", "5d") : null, fineWanted ? at("volume", "1m") : null]);
+      if (d.status === 401) { location.href = "/login"; return; }
+      if (seq !== loadSeq) return;
+      if (!d.ok) { let why = "HTTP " + d.status; try { why = (await d.json()).detail || why; } catch (e) {} throw new Error(why); }
+      const detail = await d.json(), vol = v && v.ok ? await v.json() : { bars: [], problem: v ? "HTTP " + v.status : null };
+      const volMap = new Map((vol.bars || []).map(([tt, x]) => [tt, x])), recent = (detail.candles || []).map(b => Object.assign({}, b));
+      const raw = mergeDeep(old, recent), bars = aggregate(withVolume(raw, volMap, BASE_SEC[t.base]), t);
+      state.summary = detail.summary; state.contract = vol.contract; state.problem = vol.problem; state.rolled = vol.rolled || null;
+      state.volumes = new Map(bars.filter(b => b.volume > 0).map(b => [b.time, b.volume]));
+      if (!fineWanted) { state.fine = intraday ? bars : []; state.fineVolumes = intraday ? state.volumes : new Map(); }
+      else { const fine = fd && fd.ok ? await fd.json() : null, fineVol = fv && fv.ok ? await fv.json() : null;
+        state.fine = fine && fine.candles || []; state.fineVolumes = new Map((fineVol && fineVol.bars || []).map(([tt, x]) => [tt, x])); }
+      const k = name + tf + preset + (old ? "+old" : ""), prev = state.bars, same = k === shownKey && prev.length > 5000 && bars.length >= prev.length && bars.length - prev.length <= 3 && bars[0].time === prev[0].time;
+      state.bars = bars; wideNote();
+      if (same) {  // years of candles, nothing but the last ones new: only those are set again (the whole chart is not drawn again every 20 s)
+        for (let i = Math.max(0, prev.length - 2); i < bars.length; i++) candles.update(candlePoint(bars[i]));
+        rebuild(); drawPanel();
+      } else setAll(k !== shownKey);
+      shownKey = k;
+      status.className = ""; status.textContent = (detail.summary && detail.summary.open ? "Live · " : "Market closed · ") + "updated " + new Date().toLocaleTimeString("en-GB");
+    } catch (e) {
+      if (seq !== loadSeq) return;
+      status.className = "error"; status.textContent = "Couldn't load (" + e.message + "). Retrying…";
+      $("note").className = "warn"; if (!state.bars.length) $("note").textContent = String(e.message);
+    }
+  }
+  // a wide choice's live price: the candle forming now takes it; a candle of a new time span is added (minutes and hours), a new day waits for the next load
+  function wideTick(tick) {
+    const t = TFK[state.tf], intraday = BASE_SEC[t.base] < 86400, b = tick.bars[t.base] || tick.bars["1m"] || tick.bars["5m"]; if (!b || !state.bars.length) return null;
+    const last = state.bars[state.bars.length - 1], day = (x) => Math.floor((x + IST) / 86400);
+    if (intraday) { const k = bucketOf(b.time, t); if (k < last.time) return null;
+      if (k === last.time) Object.assign(last, { high: Math.max(last.high, b.high), low: Math.min(last.low, b.low), close: b.close }); else state.bars.push({ time: k, open: b.open, high: b.high, low: b.low, close: b.close }); }
+    else { if (day(b.time) < day(last.time) || (t.k === 1 && t.base === "1d" && day(b.time) > day(last.time))) return null;
+      Object.assign(last, { high: Math.max(last.high, b.high), low: Math.min(last.low, b.low), close: b.close }); }
+    return state.bars[state.bars.length - 1];
+  }
   // a live price: the candle forming now follows it at once; the profile is counted again at most once a second
   let recount = 0;
   function applyTick(tick) {
     if (tick.name !== state.name || !tick.bars) return;
+    if (wide()) {
+      const now = wideTick(tick); if (!now) return;
+      const m = tick.bars["1m"];
+      if (m && state.fine.length && state.fine !== state.bars) { const f = state.fine[state.fine.length - 1]; if (m.time === f.time) Object.assign(f, { high: Math.max(f.high, m.high), low: Math.min(f.low, m.low), close: m.close }); else if (m.time > f.time) state.fine.push({ ...m }); }
+      candles.update(candlePoint(now));
+      if (Date.now() - recount > 1000) { recount = Date.now(); rebuild(); }
+      return;
+    }
     const b = tick.bars[state.interval]; if (!b || !state.bars.length) return;
     const last = state.bars[state.bars.length - 1];
     if (b.time < last.time) return;
@@ -1004,7 +1166,7 @@
     const day = state.profiles.find(s => s.bars.includes(at)) || state.profiles[state.profiles.length - 1], p = day && day.profile;
     const v = state.volumes.get(at.time);
     const f = (label, x) => `<span><span class="k">${label}</span> <span class="v ${tone}">${num(x)}</span></span>`;
-    let html = `<div class="row"><span class="sym">${withE(state.name)}</span><span class="k">${state.interval} · ${dayOf(at.time)} ${hhmm(at.time)}</span>${f("O", at.open)}${f("H", at.high)}${f("L", at.low)}${f("C", at.close)}<span class="v ${ch >= 0 ? "up" : "down"}">${ch >= 0 ? "+" : "−"}${num(Math.abs(ch))} (${(ch / before * 100 >= 0 ? "+" : "−") + Math.abs(ch / before * 100).toFixed(2)}%)</span></div>`;
+    let html = `<div class="row"><span class="sym">${withE(state.name)}</span><span class="k">${state.interval} · ${dayCandles() ? new Date((at.time + IST) * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }) : dayOf(at.time) + " " + hhmm(at.time)}</span>${f("O", at.open)}${f("H", at.high)}${f("L", at.low)}${f("C", at.close)}<span class="v ${ch >= 0 ? "up" : "down"}">${ch >= 0 ? "+" : "−"}${num(Math.abs(ch))} (${(ch / before * 100 >= 0 ? "+" : "−") + Math.abs(ch / before * 100).toFixed(2)}%)</span></div>`;
     let info = "";  // the indicators' figures: in the line above the chart, not on it
     // AAA_V1's two rows of figures: the previous day's high, low and close with the candle's volume, and under them the running
     // day's high and low (the owner: "add the boxes for current days high low below the previous days high low boxes ... should be
@@ -1017,7 +1179,7 @@
       const dn = Math.floor((last[0].time + IST) / 86400), who = dn === Math.floor((Date.now() / 1000 + IST) / 86400) ? "Today's" : new Date(dn * 86400000).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
       const prev = (k, x) => `<span class="prev"><span class="k">${k}</span> <span class="v">${x}</span></span>`;
       const one = [pd ? prev("Prev day High", num(pd.high)) : "", pd ? prev("Prev day Low", num(pd.low)) : "", pd ? prev("Prev day Close", num(pd.close)) : "", pd ? `<span class="prev mid"><span class="k">Prev day Mid</span> <span class="v">${num((pd.high + pd.low) / 2)}</span></span>` : "", state.timeOnly || v == null ? "" : cell("Volume" + (state.contract ? " (" + state.contract.name + ")" : ""), short(v))].filter(Boolean).join(cut);
-      clean = `<div class="r">${one}</div><div class="r">${cell(who + " High", num(hi))}${cut}${cell(who + " Low", num(lo))}</div>`;
+      clean = `<div class="r">${one}</div><div class="r">${cell(who + " High", num(hi))}${cut}${cell(who + " Low", num(lo))}</div>` + (wide() && state.wideNote ? `<div class="r">${cell("Note", state.wideNote)}</div>` : "");
     }
     if (!state.oi && $("show-oi").checked) info += `<span><span class="k">OI walls</span> <span class="v">${state.oiWhy ? "no data: " + state.oiWhy : "reading the option chain…"}</span></span><span class="cut"></span>`;
     if (state.oi) info += `<span><i class="line" style="background:var(--down)"></i><span class="k">Call OI wall</span> <span class="v">${state.oi.call ? num(state.oi.call.strike, 0) + " (" + short(state.oi.call.oi) + ")" : "—"}</span></span><span><i class="line" style="background:var(--up)"></i><span class="k">Put OI wall</span> <span class="v">${state.oi.put ? num(state.oi.put.strike, 0) + " (" + short(state.oi.put.oi) + ")" : "—"}</span></span><span class="cut"></span>`;
@@ -1506,10 +1668,19 @@
   }
 
   // ---------------------------------------------------------------- the tool row
-  const save = () => { try { localStorage.setItem(STORE, JSON.stringify({ name: state.name, interval: state.interval, days: state.days, volume: $("show-volume").checked, rsi: $("show-rsi").checked, vwap: $("show-vwap").checked, panel: $("show-panel").checked, signal: $("show-signal").checked, shape: $("show-shape").checked, impulse: $("show-impulse").checked })); } catch (e) {} };
-  function press() { $("interval").value = state.interval; $("days").value = String(state.days); }
-  $("interval").addEventListener("change", () => { state.interval = $("interval").value; state.bars = []; state.fine = []; save(); load(); });
-  $("days").addEventListener("change", () => { state.days = Number($("days").value); save(); shownKey = state.name + state.interval + state.days; setAll(true); });
+  const save = () => { try { localStorage.setItem(STORE, JSON.stringify({ name: state.name, interval: BARS_A_DAY[state.interval] ? state.interval : "5m", days: state.days, ...(EMBED ? { tf: state.tf, preset: state.preset } : {}), volume: $("show-volume").checked, rsi: $("show-rsi").checked, vwap: $("show-vwap").checked, panel: $("show-panel").checked, signal: $("show-signal").checked, shape: $("show-shape").checked, impulse: $("show-impulse").checked })); } catch (e) {} };
+  if (EMBED) {  // AAA_V1: AAA_V2's lists in the two boxes (2 December)
+    $("interval").innerHTML = WIDE_TF.map(t => `<option value="${t.key}">${t.key}</option>`).join(""); $("days").innerHTML = WIDE_PRESETS.map(x => `<option value="${x[0]}">${x[0]}</option>`).join("");
+  }
+  function press() { if (EMBED) { $("interval").value = state.tf; $("days").value = state.preset; return; } $("interval").value = state.interval; $("days").value = String(state.days); }
+  $("interval").addEventListener("change", () => {
+    if (EMBED) { state.tf = $("interval").value; choose(); state.bars = []; state.fine = []; save(); load(); return; }
+    state.interval = $("interval").value; state.bars = []; state.fine = []; save(); load(); });
+  $("days").addEventListener("change", () => {
+    if (EMBED) { const was = wide(); state.preset = $("days").value; choose();
+      if (was || wide()) { state.bars = []; state.fine = []; save(); load(); return; }  // into, out of or within the wide choices: the candles are asked again
+      save(); shownKey = state.name + state.interval + state.days; setAll(true); return; }
+    state.days = Number($("days").value); save(); shownKey = state.name + state.interval + state.days; setAll(true); });
   $("index").addEventListener("change", () => { state.signal = null; drawSignal(); setTimeout(loadSignal, 0); state.panel = null; drawPanel(); setTimeout(loadPanel, 0); state.name = $("index").value; state.bars = []; state.fine = []; loadDrawings(); save(); load(); reconnect(); });
   // every indicator but the profile has its switch, and the page remembers how each was left
   $("show-volume").addEventListener("change", () => { setVolume(); roomOnTop(); save(); if (EMBED) try { localStorage.setItem("aaaVolume", $("show-volume").checked ? "1" : "0"); } catch (e) {} });
