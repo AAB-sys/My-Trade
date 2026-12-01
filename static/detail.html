@@ -346,6 +346,27 @@
   @media (max-width: 600px) { #chart { height: 300px; } h1 { font-size: 22px; } #last { font-size: 19px; } }
 
   footer { margin-top: 24px; font-size: 12px; color: var(--muted); }
+  /* THE COMPACT TOP (2 December, the owner: the header moved up beside Main Menu, small but bold and dark; the three boxes smaller and higher;
+     "it will make more space to the chart and makr the char more fit into the page"). The chart then takes the height that is left (fitChart). */
+  main { padding-top: 10px; }
+  .top { align-items: center; gap: 4px 14px; }
+  .top .hero { margin: 0; gap: 0 10px; align-items: baseline; min-width: 0; }
+  .top h1 { font-size: 17px; font-weight: 800; color: var(--ink); }
+  .top #last { font-size: 17px; font-weight: 800; color: var(--ink); }
+  .top #delta { font-size: 13px; font-weight: 700; }
+  .top #asof { flex-basis: auto; font-size: 11px; }
+  .summary { gap: 6px; margin: 8px 0 8px; }
+  .stat { padding: 4px 10px 5px; border-radius: 7px; }
+  .stat .gk { font-size: 10px; }
+  .stat .figs { margin-top: 1px; gap: 0 14px; }
+  .fig { flex: 0 1 auto; display: flex; align-items: baseline; gap: 5px; }
+  .fig .k { font-size: 11px; } .fig .v { font-size: 13px; font-weight: 700; }
+  main > .controls.levels { display: inline-flex; vertical-align: middle; margin: 0 16px 6px 0; }
+  /* Main Menu in a colour of its own (2 December, the owner: "on every page Main menu button should have a distinct color ... so that it should be
+     recognizable"): the home page's indigo, white words, in white and in dark alike */
+  #dashboard { background: #4f46e5; border-color: #4f46e5; color: #ffffff; }
+  #dashboard:hover { background: #4338ca; border-color: #4338ca; color: #ffffff; }
+  @media (max-width: 600px) { .top h1, .top #last { font-size: 16px; } .top .hero { flex-basis: 100%; order: 3; } .summary { margin: 6px 0; } .fig { gap: 4px; } }
 </style>
 </head>
 <body>
@@ -356,18 +377,19 @@
          with this page reached from the home page's Open chart: "from the second page remove the Index button and Volume profile button ... for
          all the 3 indices". The home page's cards open each index and its Volume Profile page; Main Menu leads back there. -->
     <span id="mode">SIMULATED DATA</span>
+    <!-- the index's name, price and change stand in the top line, beside Main Menu (2 December, the owner, with that place marked: "Move this
+         header to the yelllow marked place with small font but keep it in dark bold font ... it will make more space to the chart") -->
+    <div class="hero">
+      <h1 id="name"></h1>
+      <span id="last"></span>
+      <span id="delta"></span>
+      <span id="asof"></span>
+      <span id="live-note" hidden></span>
+    </div>
     <div class="top-right">  <!-- the Log out button, and the "Live · updated" line under it (the owner, 16 October) -->
       <span class="top-btns"><button id="theme" type="button"></button><button id="logout" type="button" hidden>Log out</button></span>
       <span id="status">Loading…</span>
     </div>
-  </div>
-
-  <div class="hero">
-    <h1 id="name"></h1>
-    <span id="last"></span>
-    <span id="delta"></span>
-    <span id="asof"></span>
-    <span id="live-note" hidden></span>
   </div>
 
   <section class="summary" id="summary" aria-label="Summary"></section>
@@ -1756,6 +1778,15 @@
     f.style.height = Math.max(420, Math.floor(window.innerHeight - top - 8)) + "px";
   }
   window.addEventListener("resize", fitAaa2);
+  // The index page's own chart takes the height left under the top line, the boxes and the choices (2 December, the owner: "makr the char more
+  // fit into the page"), with room kept for the row of tabs under it; never lower than it was on a phone (300) or 360 on the web. The chart follows
+  // its box by itself (autoSize). Asked again when the window changes, when the boxes arrive and when a tab is opened.
+  function fitChart() {
+    const el = document.getElementById("chart"); if (!el || !el.offsetParent) return;
+    const top = el.getBoundingClientRect().top + window.scrollY, least = matchMedia("(max-width: 600px)").matches ? 300 : 360;
+    const h = Math.max(least, Math.floor(window.innerHeight - top - 78)) + "px"; if (el.style.height !== h) el.style.height = h;
+  }
+  window.addEventListener("resize", fitChart); new ResizeObserver(fitChart).observe(document.getElementById("summary")); setTimeout(fitChart, 0); setTimeout(fitChart, 1500);
   function showPanel(which) {
     try { sessionStorage.setItem("panel", which); } catch (e) {}  // kept across this tab's reloads (17 October, the owner: an open OI chart came back on Paper calls after a deploy)
     document.getElementById("panels").dataset.panel = which;
