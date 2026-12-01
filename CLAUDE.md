@@ -707,7 +707,10 @@ branch from `main`.
   09:15 to 15:30 only; the first packet after a connection only sets the volume to count from. Kept 5 days in memory and copied to the
   data branch as `footprint/<date>.json.gz` every 5 minutes while it grows (`footprint_forever`), read back at start, so a merge does
   not lose the day. Two connections ending within 30 s of adding the futures stop it for half an hour (`STRIKE_SECONDS`,
-  `PAUSE_SECONDS`): the index prices on that connection come first. LIVE, NO DELAY (30 November, the owner: "i want it live data feed
+  `PAUSE_SECONDS`): the index prices on that connection come first. The futures are added only once the connection has carried an index
+  price (Dhan accepted it; `fp_ready` in `stream_forever`), and only that connection's futures count (`subscribed_at` is cleared on each
+  connect): 1 December, after Render resumed the suspended service at 10:02, the expired pasted token was refused twice before the server's
+  own token was made, and those two ends stopped the footprint until 10:33 although the futures had nothing to do with them. LIVE, NO DELAY (30 November, the owner: "i want it live data feed
   and with all live numbers with no delay because it has a huge impact while taking the decision for trade"): every packet of Dhan's
   that adds trades is sent at once to the AAA_V2 pages of that index over the live connection they already hold (`/ws?live=<index>&fp=1`,
   `fp_subs`, `push_footprint` right after the price ticks of the same packet; `footprint.feed` returns the minutes it changed,

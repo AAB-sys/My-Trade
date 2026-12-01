@@ -121,6 +121,7 @@ def connected(on: bool) -> None:
         now = time.time()
         if on:
             _state["connected_at"] = now
+            _state["subscribed_at"] = 0.0  # only this connection's futures can be blamed for its end (1 December)
         elif _state["connected"]:
             if _state["subscribed_at"] and now - _state["subscribed_at"] < STRIKE_SECONDS:
                 _state["strikes"] += 1
