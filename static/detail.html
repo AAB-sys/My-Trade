@@ -315,6 +315,11 @@
   .stat .figs { margin-top: 1px; gap: 0 14px; }
   .fig { flex: 0 1 auto; display: flex; align-items: baseline; gap: 5px; }
   .fig .k { font-size: 11px; } .fig .v { font-size: 13px; font-weight: 700; }
+  /* 2 December, the owner, with the boxes' words marked: "make the highlighted word Bold and readable , and Numbers should be in normal font": the
+     three boxes' titles and the words Open, High, Low, Close are bold and dark, a size larger; their figures are in the normal weight */
+  .stat .gk { font-size: 11px; font-weight: 700; color: var(--ink); }
+  .fig .k { font-size: 12px; font-weight: 700; color: var(--ink); } .fig .v { font-weight: 400; }
+  #chain-head .stat span { color: var(--ink); font-weight: 700; } #chain-head .stat b { font-weight: 400; }  /* the Open OI chart's figures the same way */
   main > .controls.levels { display: inline-flex; vertical-align: middle; margin: 0 16px 6px 0; }
   /* Main Menu in a colour of its own (2 December, the owner: "on every page Main menu button should have a distinct color ... so that it should be
      recognizable"): the home page's indigo, white words, in white and in dark alike */
