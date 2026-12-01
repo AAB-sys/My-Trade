@@ -546,6 +546,119 @@
    },
    "not_run": "shadow5f, morepat_day, vp_day, allrules.json: the tools were lost with the work folder on 19 Nov and are not rebuilt; the day's numbers come from wf/evening.js and vpday/day.js",
    "notes": "Up day. Live site 4dd292a (#345 and #346 merged before the open: Paper calls is a list of signals). Dhan gave no answer to candle requests at 12:28 and was slow at 13:34 and 14:24: page loads of 15 to 30 seconds; live ticks fine. No rule READY."
+  },
+  {
+   "date": "2026-12-01",
+   "paper": {
+    "NIFTY 50": {
+     "signals": 19
+    },
+    "NIFTY BANK": {
+     "signals": 22
+    },
+    "SENSEX": {
+     "signals": 17
+    }
+   },
+   "signals": {
+    "signals": {
+     "NIFTY 50": {
+      "calls": 2,
+      "won": 0,
+      "pts": -67.65,
+      "list": [
+       "11:15 falling wedge CE reclaim -39",
+       "12:20 Rounding Bottom CE reclaim -28.65"
+      ]
+     },
+     "NIFTY BANK": {
+      "calls": 3,
+      "won": 1,
+      "pts": 288.05,
+      "list": [
+       "11:10 falling wedge CE trail -4.2",
+       "11:30 double bottom CE trail 313.25",
+       "14:30 falling wedge CE trail -21"
+      ]
+     },
+     "SENSEX": {
+      "calls": 1,
+      "won": 0,
+      "pts": -76.02,
+      "list": [
+       "11:25 double bottom PE reclaim -76.02"
+      ]
+     }
+    },
+    "db": {
+     "table": 3,
+     "shadow": 2,
+     "shadowOnly": 0,
+     "shadowOnlyPoints": 0
+    }
+   },
+   "vp_nifty50": {
+    "break": [
+     [
+      "12:20",
+      "CE",
+      -57.99
+     ],
+     [
+      "12:50",
+      "PE",
+      -64.81
+     ]
+    ],
+    "shape": [
+     [
+      "12:05",
+      "CE Double-up",
+      -48.96
+     ],
+     [
+      "13:50",
+      "CE D-low",
+      113
+     ]
+    ],
+    "impulse": "not scored (no tool)"
+   },
+   "vp_other": {
+    "NIFTY BANK": {
+     "break": [
+      [
+       "12:10",
+       "CE",
+       -145.5
+      ]
+     ],
+     "shape": [
+      [
+       "10:30",
+       "CE D-low",
+       265.35
+      ]
+     ]
+    },
+    "SENSEX": {
+     "break": [
+      [
+       "12:20",
+       "CE",
+       -117.58
+      ]
+     ],
+     "shape": [
+      [
+       "12:05",
+       "CE D-low",
+       288.08
+      ]
+     ]
+    }
+   },
+   "notes": "Range day. Live site 37520db (#347, AAA_V2 footprint, merged 07:56 by the owner from another session). The server restarted by itself at 10:03 (no merge), back in a minute. Dhan slow at 14:24 again. Found: the saved index 1-minute candles are flat from about 15:15 to 15:29 on every saved day (12 Nov to 1 Dec), then jump to the close. No rule READY."
   }
  ]
 }
