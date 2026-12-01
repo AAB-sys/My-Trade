@@ -110,7 +110,7 @@
     const any = () => st.bos || st.choch || st.mss;
     function refresh() {
       if (!any()) { st.list = []; redraw(); return; }
-      const bars = A.bars(), step = STEP[A.interval()] || 300; let finished = bars.length;
+      const bars = A.bars(), step = STEP[A.interval()] || (A.minutes && A.minutes() * 60) || 300; let finished = bars.length;
       if (finished && bars[finished - 1].time + step > A.now()) finished--;  // the candle still forming is never read
       st.list = calc(bars, finished, A.IST);
       redraw();

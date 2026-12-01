@@ -208,7 +208,7 @@
     // The day's finished candles in the chosen time frame, as the rules want them; null with the reason when they cannot be had.
     function source() {
       const bars = A.bars(); if (!bars.length) return { why: "no candles yet" };
-      const iv = MIN[A.interval()], tf = st.tf === "chart" ? iv : Number(st.tf), day = dayOf(bars[bars.length - 1].time), start = day * 86400 - A.IST, now = A.now();
+      const iv = MIN[A.interval()] || (A.minutes && A.minutes()) || undefined, tf = st.tf === "chart" ? iv : Number(st.tf), day = dayOf(bars[bars.length - 1].time), start = day * 86400 - A.IST, now = A.now();
       const of = (list, m) => { const d = list.filter(b => dayOf(b.time) === day); if (d.length && now < d[d.length - 1].time + m * 60 + GRACE) d.pop(); return d.map(b => ({ hm: hmOf(Math.floor((b.time - start) / 60)), o: b.open, h: b.high, l: b.low, c: b.close })); };
       const fine = A.fine() || [];
       let cs;

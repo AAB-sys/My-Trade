@@ -192,7 +192,7 @@
       const bars = cs.map(x => ({ d: day, t: mins(x.hm), o: x.o, h: x.h, l: x.l, c: x.c, time: s.start + mins(x.hm) * 60 }));
       const zones = fo.list.map(g => ({ id: g.id, no: fo.no.get(g.id), i: bars.findIndex(b => b.t === mins(g.made_hm) - fo.tf), side: g.kind === "bullish" ? 1 : -1, lo: g.bottom, hi: g.top, mid: (g.bottom + g.top) / 2 })).filter(z => z.i >= 0);
       const trend = needs ? trendDirection(bars, c, dl) : null;
-      const { signals } = scanZones(bars, zones, Object.assign({}, c, { interval: fo.tf, carry_days: 0 }), trend, null), ivm = MINS[A.interval()] || fo.tf;
+      const { signals } = scanZones(bars, zones, Object.assign({}, c, { interval: fo.tf, carry_days: 0 }), trend, null), ivm = MINS[A.interval()] || (A.minutes && A.minutes()) || fo.tf;  // A.minutes: the chart's candle size on AAA_V1's longer time frames (2 December); the three old sizes as before
       const no = new Map(zones.map(z => [z.i, z.no]));
       const list = signals.map((g, k) => Object.assign({}, g, { n: k + 1, time: bars[g.i].time, anchor: bars[g.i].time + Math.max(0, fo.tf - ivm) * 60, zone_time: bars[g.zone_i].time, bar: bars[g.i], zone_bar: bars[g.zone_i], gap_no: g.zone_id != null ? zones.find(z => z.id === g.zone_id).no : no.get(g.zone_i) }));
       st.out = { list, read: bars.length, last: bars.length ? hmOf(bars[bars.length - 1].t) : null, today: day, tf: fo.tf, trend: trend ? trend[bars.length - 1] : null, trendOn: needs, fill: c.fill_level, gaps: zones.length };
