@@ -68,6 +68,9 @@
   .cell .legend .k { color: var(--muted); } .cell .legend .up { color: var(--up); } .cell .legend .down { color: var(--down); }
   .cell .legend select { pointer-events: auto; font: inherit; font-weight: 600; color: var(--ink); background: transparent; border: 0; padding: 0 2px; cursor: pointer; border-radius: 4px; }
   .cell .legend select:hover { background: var(--hover); }
+  .cell .legend button.tfl { pointer-events: auto; font: inherit; color: var(--ink-2); background: transparent; border: 0; padding: 0 3px; cursor: pointer; border-radius: 4px; display: inline-flex; align-items: center; gap: 2px; }
+  .cell .legend button.tfl:hover { background: var(--hover); color: var(--ink); }
+  .cell .legend button.tfl svg { width: 10px; height: 10px; fill: none; stroke: currentColor; stroke-width: 2; }
   .cell .legend button { pointer-events: auto; border: 0; background: transparent; color: var(--muted); cursor: pointer; padding: 0 2px; border-radius: 4px; }
   .cell .legend button:hover { color: var(--ink); background: var(--hover); }
   .cell .legend svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.6; vertical-align: -2px; }
@@ -328,7 +331,7 @@
     const c = { k, name: init.name, tf: TFK[init.tf] ? init.tf : "5m", range: init.range || null, preset: init.preset || null, ctype: CHART_TYPES.includes(init.ctype) ? init.ctype : "Candlestick",
       log: !!init.log, volume: init.volume !== false, volumeRow: init.volumeRow !== false, raw: [], bars: [], vol: new Map(), summary: null, alive: true, shownKey: "", seq: 0, hover: null, presetShort: null };
     const el = document.createElement("div"); el.className = "cell"; el.dataset.k = k;
-    el.innerHTML = `<div class="wrap"><div class="legend"><div class="row"><select class="ix" aria-label="Index">${NAMES.map(n => `<option>${n}</option>`).join("")}</select><span class="k tfl"></span><span class="vals" style="display:contents"></span>`
+    el.innerHTML = `<div class="wrap"><div class="legend"><div class="row"><select class="ix" aria-label="Index">${NAMES.map(n => `<option>${n}</option>`).join("")}</select><button type="button" class="tfl" title="Time frame of this chart" aria-label="Time frame of this chart"><span class="tft"></span><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5l3 3 3-3"/></svg></button><span class="vals" style="display:contents"></span>`
       + `<button type="button" class="ap" title="Appearance for all charts" aria-label="Appearance for all charts"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="2.6"/><path d="M10 2.5v2M10 15.5v2M2.5 10h2M15.5 10h2M4.7 4.7l1.4 1.4M13.9 13.9l1.4 1.4M4.7 15.3l1.4-1.4M13.9 6.1l1.4-1.4"/></svg></button></div></div>`
       + `<div class="scale"><button type="button" class="auto" title="Auto fit data" aria-label="Auto fit data">A</button><button type="button" class="log" title="Logarithmic scale" aria-label="Logarithmic scale">L</button></div><div class="chart"></div></div>`
       + `<div class="zp" hidden title="Zoom preview: the candle under the pointer and its neighbours"><canvas></canvas></div>`;
@@ -430,7 +433,7 @@
 
     // the legend: the index (a box: another index can be shown), the time frame, O H L C V and the change; the gear opens the appearance
     c.drawLegend = () => {
-      q(".tfl").textContent = shortOf(c.tf); if (q(".ix").value !== c.name) q(".ix").value = c.name;
+      q(".tft").textContent = shortOf(c.tf); if (q(".ix").value !== c.name) q(".ix").value = c.name;
       const bars = c.bars; if (!bars.length) return;  // while a time frame loads, the last figures stay
       let i = bars.length - 1; if (c.hover != null) { const j = bars.findIndex(x => x.time === c.hover); if (j >= 0) i = j; }
       const b = bars[i], prev = bars[i - 1], ch = prev ? b.close - prev.close : null, cls = ch == null ? "" : ch >= 0 ? "up" : "down";
@@ -441,6 +444,7 @@
     };
     q(".ap").addEventListener("click", () => appearance());
     q(".ix").addEventListener("change", (e) => setName(c, e.target.value));
+    q(".tfl").addEventListener("click", (e) => { setActive(cells.indexOf(c)); tfMenu(e.currentTarget); });
     q(".auto").addEventListener("click", () => chart.priceScale("right").applyOptions({ autoScale: true }));
     q(".log").addEventListener("click", () => { c.log = !c.log; save(); c.applyColors(); });
     c.placeScale = () => { try { const p = chart.panes()[0].getHTMLElement().getBoundingClientRect(), w = wrap.getBoundingClientRect(); q(".scale").style.top = (p.bottom - w.top - 26) + "px"; q(".scale").style.right = (chart.priceScale("right").width() + 4) + "px"; } catch (e) {} };  // just left of the price axis, so they cover no price
@@ -684,16 +688,17 @@
     paintPresets(); save();
   }
   let menu2 = null; const closeMenu2 = () => { if (menu2) { menu2.remove(); menu2 = null; } };
-  document.addEventListener("pointerdown", (e) => { if (menu2 && !menu2.contains(e.target) && !e.target.closest("#tf, #ctype")) closeMenu2(); }, true);
+  document.addEventListener("pointerdown", (e) => { if (menu2 && !menu2.contains(e.target) && !e.target.closest("#tf, #ctype, .tfl")) closeMenu2(); }, true);
   function openMenu2(anchorEl, html, onPick) {
     closeMenu2(); menu2 = document.createElement("div"); menu2.className = "aaa2-menu2"; menu2.innerHTML = html; document.body.appendChild(menu2);
-    const r = anchorEl.getBoundingClientRect(), mr = menu2.getBoundingClientRect(); menu2.style.left = Math.min(r.left, innerWidth - mr.width - 8) + "px"; menu2.style.top = (r.bottom + 4) + "px";
+    const r = anchorEl.getBoundingClientRect(), mr = menu2.getBoundingClientRect(); menu2.style.left = Math.min(r.left, innerWidth - mr.width - 8) + "px"; menu2.style.top = (r.bottom + 4 + mr.height <= innerHeight - 8 ? r.bottom + 4 : r.top - 4 - mr.height >= 8 ? r.top - 4 - mr.height : Math.max(8, innerHeight - 8 - mr.height)) + "px";  // under its button, or above it when a chart low in a layout leaves no room
     menu2.addEventListener("click", (e) => { const b = e.target.closest("button[data-k]"); if (!b) return; closeMenu2(); onPick(b.dataset.k); });
   }
-  $("tf").addEventListener("click", (e) => {
+  $("tf").addEventListener("click", (e) => tfMenu(e.currentTarget));
+  function tfMenu(anchorEl) {
     const cur = cells[active].tf, groups = [["Minutes", TF.filter(t => !t.hidden && /m$/.test(t.key))], ["Hours", TF.filter(t => !t.hidden && /h$/.test(t.key))], ["Days", TF.filter(t => /^1[DWMQY]$/.test(t.key))]];
-    openMenu2(e.currentTarget, groups.map(([g, list]) => `<div class="hd">${g}</div>` + list.map(t => `<button type="button" data-k="${t.key}" class="${t.key === cur ? "on" : ""}">${t.label}</button>`).join("")).join("<hr>"), (k) => setTf(k));
-  });
+    openMenu2(anchorEl, groups.map(([g, list]) => `<div class="hd">${g}</div>` + list.map(t => `<button type="button" data-k="${t.key}" class="${t.key === cur ? "on" : ""}">${t.label}</button>`).join("")).join("<hr>"), (k) => setTf(k));
+  }
   $("ctype").addEventListener("click", (e) => openMenu2(e.currentTarget, CHART_TYPES.map(t => `<button type="button" data-k="${t}" class="${t === cells[active].ctype ? "on" : ""}">${t}</button>`).join("") + `<hr><button type="button" data-k="appear">Colours &amp; grid lines for all charts…</button>`,
     (k) => { if (k === "appear") return appearance(); const c = cells[active]; c.ctype = k; save(); c.makeMain(); if (c.tools) c.tools.redraw(); }));
   $("ind-open").addEventListener("click", () => { const c = cells[active]; if (c.ind) c.ind.openPicker(); });

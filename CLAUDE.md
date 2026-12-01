@@ -694,6 +694,10 @@ branch from `main`.
   Now the buttons are always shown, and the volume has its own legend row on the price (intraday time frames): the eye hides it, the cross
   removes it and its row, kept per chart (`volumeRow` beside `volume` in `aaaV2`), the right-click menu's "Show volume" brings it back
   (`extraRows` / `onExtra` given to aaa2ind.js). The rows on the price start under the chart's line of figures, which wraps on a phone.
+  Each chart's own time frame (1 December, the owner: in a split screen "there no option available to change the time frame ... It should
+  be changeable always at any point of time and with any time frame"): the "15M" beside each chart's index box was text and only the top
+  bar's button changed the chart in use (the one tapped last). It is now a button (`.tfl`) that opens the top bar's list (`tfMenu`) for
+  that chart; Sync in layout's Timeframe still makes every chart follow. The list opens above its button when there is no room below.
   Where Chartink draws a tool more simply than its name (Long/Short Position with no stop or target, pattern tools with no letters),
   AAA_V2 does the same: the owner asked for the same chart. It has NO rule and gives no call; no other page reads or writes it.
   The Footprint (30 November, the owner: "yes build it on AAA_V2 for all 3 indices"): an entry of the Indicators window (first of
