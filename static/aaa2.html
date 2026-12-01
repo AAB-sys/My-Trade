@@ -688,10 +688,17 @@
     for (const c of page.sync.tf ? cells : [cells[active]]) { c.preset = off ? null : label; c.range = off ? null : p[3]; c.load(); }
     paintPresets(); save();
   }
-  let menu2 = null; const closeMenu2 = () => { if (menu2) { menu2.remove(); menu2 = null; } };
-  document.addEventListener("pointerdown", (e) => { if (menu2 && !menu2.contains(e.target) && !e.target.closest("#tf, #ctype, .tfl")) closeMenu2(); }, true);
+  // A drop-down goes away when a choice is made, when its own button is pressed again, when anything else is pressed (on this page, or on the
+  // index page around it: this frame then loses the focus), and on Escape (2 December, the owner, with the time frame and chart type buttons
+  // marked: "if i click on anywhere on the page the drop down doesnt go ... either i select one or if i click on that option again the drop
+  // down should go away"). Until then a second press on the button opened the list again at once, and a press outside the frame did nothing.
+  let menu2 = null, menu2For = null; const closeMenu2 = () => { if (menu2) { menu2.remove(); menu2 = null; menu2For = null; } };
+  document.addEventListener("pointerdown", (e) => { if (menu2 && !menu2.contains(e.target) && !(menu2For && menu2For.contains(e.target))) closeMenu2(); }, true);  // its own button: left to the button's click, which closes it
+  window.addEventListener("blur", closeMenu2);
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeMenu2(); });
   function openMenu2(anchorEl, html, onPick) {
-    closeMenu2(); menu2 = document.createElement("div"); menu2.className = "aaa2-menu2"; menu2.innerHTML = html; document.body.appendChild(menu2);
+    if (menu2 && menu2For === anchorEl) { closeMenu2(); return; }  // the same button pressed again: the list goes away
+    closeMenu2(); menu2For = anchorEl; menu2 = document.createElement("div"); menu2.className = "aaa2-menu2"; menu2.innerHTML = html; document.body.appendChild(menu2);
     const r = anchorEl.getBoundingClientRect(), mr = menu2.getBoundingClientRect(); menu2.style.left = Math.min(r.left, innerWidth - mr.width - 8) + "px"; menu2.style.top = (r.bottom + 4 + mr.height <= innerHeight - 8 ? r.bottom + 4 : r.top - 4 - mr.height >= 8 ? r.top - 4 - mr.height : Math.max(8, innerHeight - 8 - mr.height)) + "px";  // under its button, or above it when a chart low in a layout leaves no room
     menu2.addEventListener("click", (e) => { const b = e.target.closest("button[data-k]"); if (!b) return; closeMenu2(); onPick(b.dataset.k); });
   }
