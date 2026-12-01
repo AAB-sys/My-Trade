@@ -375,6 +375,11 @@ automatically selects the time as 30M which is wrong"). On Chartink each preset 
   - For each number: side by side, one above another, a grid, one large on the left or on top, two rows, two columns.
 - **Every chart in a layout is a full chart of its own:** its index (the box in its legend), its time frame, chart type, scale,
   indicators and drawings.
+- **Each chart's time frame is a drop-down in its legend**, beside its index box (1 December, the owner: in a layout "there no option
+  available to change the time frame ... It should be changeable always at any point of time and with any time frame"): the "15M"
+  was text, and only the top bar's button changed the chart in use. Now it opens the same 21 time frames for that chart alone (all
+  of them while Sync in layout's Timeframe is ticked). The list opens above its button when a chart low in a layout leaves no room
+  below. A chart added to a layout starts on the first chart's time frame, as before.
 - **The chart in use** is outlined: tap a chart to use it. The top bar and the drawing toolbar act on it.
 - **Columns are made wider or narrower** by dragging the line between them; the page remembers the widths of each layout.
 - **Gap:** 8 px.
