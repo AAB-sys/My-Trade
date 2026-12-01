@@ -708,6 +708,10 @@ async def stream_forever() -> None:
                 wait = 2
                 options, checked, saved = {}, 0.0, 0.0  # the option contracts behind open calls ride the same connection
                 fp_contracts, fp_said = {}, False  # AAA_V2's footprint (30 November): each index's futures in Full mode, on this same connection
+                # ... added only once this connection has carried an index price, so Dhan has accepted it (1 December: after the restart at
+                # 10:02 the old pasted token was refused twice before the server's own token was made, and those two ends, right after the
+                # futures were added, stopped the footprint for half an hour although the futures had nothing to do with them)
+                fp_ready = False
                 footprint.connected(True)
                 while feed_wanted() and in_tick_hours():  # else nobody needs it, or the market closed: hang up
                     now = time.time()
@@ -720,7 +724,7 @@ async def stream_forever() -> None:
                                     await feed_subscribe(ws, code, segment, [sid for s, sid in keys if s == segment])
                         options = wanted
                         try:  # the footprint's contracts: never in the way of the prices
-                            fp_want = footprint.wanted()
+                            fp_want = footprint.wanted() if fp_ready else {}
                             if set(fp_want) != set(fp_contracts):
                                 for code, keys in ((footprint.FULL, [k for k in fp_want if k not in fp_contracts]), (footprint.FULL + 1, [k for k in fp_contracts if k not in fp_want])):
                                     for segment in sorted({s for s, _ in keys}):
@@ -749,6 +753,7 @@ async def stream_forever() -> None:
                     for segment, sid, last in feed_packets(bytes(raw)):
                         if segment == dhan.SEGMENT and sid in by_id:
                             footprint.note_index(by_id[sid], last, now)
+                            fp_ready = True
                             fold_tick(by_id[sid], last, now, "stream")
                             stream_at = now
                             store["dhan"]["stream_tick"] = live[by_id[sid]]["time"]

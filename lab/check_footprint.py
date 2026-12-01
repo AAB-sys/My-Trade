@@ -175,4 +175,11 @@ fp._state.update(strikes=0, off_until=0.0, off_why=None)
 fp.connected(True); fp.subscribed(fp.wanted()); fp._state["subscribed_at"] -= 600; fp._state["connected_at"] -= 600; fp.connected(False)
 fp.connected(True); fp.subscribed(fp.wanted()); fp.connected(False)
 check("an end long after the futures were added is no strike", fp.wanted() != {} and fp._state["strikes"] <= 1, fp._state["strikes"])
+# 1 December: a connection Dhan refuses (the token) ends before the futures are added (main adds them after the first index price):
+# it is no strike, even right after a connection whose futures were added and which ended soon after
+fp._state.update(strikes=0, off_until=0.0, off_why=None)
+fp.connected(True); fp.subscribed(fp.wanted()); fp.connected(False)
+for k in range(3):
+    fp.connected(True); fp.connected(False)
+check("connections that end before their futures are added are no strikes", fp.wanted() != {} and fp._state["strikes"] == 1 and fp.report()["stopped"] is None, (fp._state["strikes"], fp.report()["stopped"]))
 print(f"{ok} passed, {bad} failed"); sys.exit(1 if bad else 0)
