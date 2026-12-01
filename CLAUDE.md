@@ -688,6 +688,12 @@ branch from `main`.
   indicators only their last values (`refreshLast` in aaa2ind.js: on more than 50,000 candles computed on the last 10,000 when that gives the
   same value where the two meet, else on all, at most every 30 s). `dhan.intraday_long` (PR #329) stays for a minute range of more than 10
   sessions asked of `/detail`; AAA_V2 no longer asks one. Sync in layout's crosshair also moves the other charts' legends.
+  Removing an indicator or the volume (1 December, the owner: "I am not able to remove the RSI and volume indicator from the chart from
+  the AAA_V2 page"): the legend's buttons (hide, settings, up, down, remove) were shown only while a mouse pointer rested on the row, so a
+  phone never showed them and a laptop gave no sign of them; the volume had no button at all, only the right-click menu's "Hide volume".
+  Now the buttons are always shown, and the volume has its own legend row on the price (intraday time frames): the eye hides it, the cross
+  removes it and its row, kept per chart (`volumeRow` beside `volume` in `aaaV2`), the right-click menu's "Show volume" brings it back
+  (`extraRows` / `onExtra` given to aaa2ind.js). The rows on the price start under the chart's line of figures, which wraps on a phone.
   Where Chartink draws a tool more simply than its name (Long/Short Position with no stop or target, pattern tools with no letters),
   AAA_V2 does the same: the owner asked for the same chart. It has NO rule and gives no call; no other page reads or writes it.
   The Footprint (30 November, the owner: "yes build it on AAA_V2 for all 3 indices"): an entry of the Indicators window (first of

@@ -347,7 +347,7 @@
       .aaa2-ilegend { position: absolute; inset: 0; pointer-events: none; z-index: 4; font-size: 12px; }
       .aaa2-ilegend .row { position: absolute; left: 8px; display: flex; flex-wrap: wrap; gap: 0 8px; align-items: center; color: var(--ink-2); pointer-events: auto; max-width: calc(100% - 90px); }
       .aaa2-ilegend .nm { font-weight: 600; color: var(--ink); cursor: pointer; } .aaa2-ilegend .in { color: var(--muted); } .aaa2-ilegend .off { opacity: .45; }
-      .aaa2-ilegend .bt { display: none; gap: 2px; } .aaa2-ilegend .row:hover .bt { display: inline-flex; }
+      .aaa2-ilegend .bt { display: inline-flex; gap: 2px; }
       .aaa2-ilegend button { border: 0; background: var(--pop); color: var(--ink-2); width: 22px; height: 22px; border-radius: 4px; display: grid; place-items: center; cursor: pointer; padding: 0; }
       .aaa2-ilegend button:hover { background: var(--hover); color: var(--ink); }
       .aaa2-ilegend svg, .aaa2-iwin svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
@@ -386,7 +386,10 @@
     function paintLegend() {
       const paneTops = chart.panes().map(p => { try { const el = p.getHTMLElement(); const r = el.getBoundingClientRect(), wr = A.wrap.getBoundingClientRect(); return Math.round(r.top - wr.top); } catch (e) { return 0; } });
       const idx = hoverT == null ? bars.length - 1 : bars.findIndex(b => b.time === hoverT);
-      const key = JSON.stringify([sets.map(s => [s.name, s.visible, s.sub, s.layers.length, s.kind === "footprint" ? JSON.stringify(s.fp || {}) : s.layers.map(paramText)]), collapsed, paneTops, built.length]);
+      const extra = A.extraRows ? A.extraRows() : [];  // the chart's own rows on the price (the volume), from the page
+      // the rows on the price start under the chart's own line of figures, which takes two lines on a phone (1 December: at a fixed 30 px they lay on its second line)
+      const own = A.wrap.querySelector(".legend"), base = own ? Math.max(30, Math.round(own.getBoundingClientRect().bottom - A.wrap.getBoundingClientRect().top) + 4) : 30;
+      const key = JSON.stringify([sets.map(s => [s.name, s.visible, s.sub, s.layers.length, s.kind === "footprint" ? JSON.stringify(s.fp || {}) : s.layers.map(paramText)]), collapsed, paneTops, built.length, extra, base]);
       if (key === legendKey) {  // only the figures change as the pointer moves: the rows and their buttons stay where they are
         for (const row of legendBox.querySelectorAll(".row[data-set]")) { const si = Number(row.dataset.set); row.querySelector(".vals").innerHTML = valuesHtml(sets[si], si, idx); }
         return;
@@ -394,21 +397,26 @@
       legendKey = key;
       let html = "", mainRow = 0;
       sets.forEach((s, si) => {
-        const p = paneOf[si] || 0, top = (paneTops[p] || 0) + (p === 0 ? 30 + mainRow++ * 22 : 4);
+        const p = paneOf[si] || 0, top = (paneTops[p] || 0) + (p === 0 ? base + mainRow++ * 22 : 4);
         if (p === 0 && collapsed) return;
         const ins = s.kind === "footprint" ? (A.footprint ? A.footprint.inputsText(s.fp || {}) : "") : s.layers.length === 1 ? paramText(s.layers[0]) : "";
         html += `<div class="row${s.visible ? "" : " off"}" style="top:${top}px" data-set="${si}"><span class="nm" data-a="edit">${esc(s.name)}</span>${ins ? `<span class="in">${esc(ins)}</span>` : ""}<span class="vals">${valuesHtml(s, si, idx)}</span>`
           + `<span class="bt"><button type="button" data-a="vis" title="${s.visible ? "Hide" : "Show"}">${svg(s.visible ? "eye" : "eyeOff")}</button><button type="button" data-a="edit" title="Settings">${svg("gear")}</button>`
           + `<button type="button" data-a="up" title="Move up">${svg("up")}</button><button type="button" data-a="down" title="Move down">${svg("down")}</button><button type="button" data-a="rm" title="Remove">${svg("x")}</button></span></div>`;
       });
-      const mainCount = sets.filter((s, si) => !paneOf[si]).length;
-      if (mainCount) html += `<button type="button" class="fold" style="top:${30 + (collapsed ? 0 : mainCount) * 22}px" data-a="fold" title="${collapsed ? "Show" : "Hide"} the indicators on the price (${mainCount})">${collapsed ? svg("down") + "" : svg("up")}</button>`;
+      if (!collapsed) for (const x of extra) {
+        html += `<div class="row${x.visible ? "" : " off"}" style="top:${(paneTops[0] || 0) + base + mainRow++ * 22}px" data-extra="${esc(x.key)}"><span class="nm" style="cursor:default">${esc(x.name)}</span>`
+          + `<span class="bt"><button type="button" data-a="vis" title="${x.visible ? "Hide" : "Show"}">${svg(x.visible ? "eye" : "eyeOff")}</button><button type="button" data-a="rm" title="Remove">${svg("x")}</button></span></div>`;
+      }
+      const mainCount = sets.filter((s, si) => !paneOf[si]).length + extra.length;
+      if (mainCount) html += `<button type="button" class="fold" style="top:${base + (collapsed ? 0 : mainCount) * 22}px" data-a="fold" title="${collapsed ? "Show" : "Hide"} the indicators on the price (${mainCount})">${collapsed ? svg("down") + "" : svg("up")}</button>`;
       legendBox.innerHTML = html;
       A.legend && A.legend();
     }
     legendBox.addEventListener("click", (e) => {
       const b = e.target.closest("[data-a]"); if (!b) return; const a = b.dataset.a;
       if (a === "fold") { collapsed = !collapsed; paintLegend(); return; }
+      const ex = b.closest("[data-extra]"); if (ex) { if (A.onExtra) A.onExtra(ex.dataset.extra, a); legendKey = ""; paintLegend(); return; }
       const si = Number(b.closest("[data-set]").dataset.set), s = sets[si];
       if (a === "vis") s.visible = !s.visible;
       else if (a === "edit" && s.kind === "footprint") { if (A.footprint) A.footprint.settings(clone(s.fp || {}), (fp) => { s.fp = fp; save(); build(); }); return; }
@@ -419,7 +427,8 @@
       save(); build();
     });
     chart.subscribeCrosshairMove((p) => { hoverT = p && p.time != null ? p.time - A.IST : null; paintLegend(); });
-    new ResizeObserver(() => { legendKey = ""; paintLegend(); }).observe(A.wrap);
+    const resized = new ResizeObserver(() => { legendKey = ""; paintLegend(); }); resized.observe(A.wrap);
+    if (A.wrap.querySelector(".legend")) resized.observe(A.wrap.querySelector(".legend"));  // the chart's own line of figures growing to two lines moves the rows under it
 
     // ---------------------------------------------------------------- the "Indicator sets" window: Built-in, My indicators, Favourites; Build manually
     function windowBox(title, bodyHtml, footHtml) {

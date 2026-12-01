@@ -281,7 +281,12 @@ A change also becomes that tool's setting for its next drawing.
 - **Build manually:** the editor. Name, Subgraph, layers, description, Reset, Copy, Apply.
 - **An empty chart starts with RSI and MACD**, as Chartink's does.
 - **The legend** shows each set's name, its numbers in braces and its values. Its buttons: hide/show, settings, up, down,
-  remove. The sets on the price fold away with the arrow.
+  remove, shown all the time (1 December, the owner: "I am not able to remove the RSI and volume indicator": they showed only while a
+  mouse pointer rested on the row, so a finger never found them). The sets on the price fold away with the arrow. The rows on the
+  price start under the chart's own line of figures (two lines on a phone).
+- **The volume has a row of its own** on the price, on intraday time frames: the eye hides it and keeps the row (greyed), the cross
+  takes the row away too. Each chart of a layout keeps its choice (`volume`, `volumeRow` in `aaaV2`). The right-click menu's
+  "Show volume" brings it back.
 
 **A layer's look ("Paint color & style"):**
 
