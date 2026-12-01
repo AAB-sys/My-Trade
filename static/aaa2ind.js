@@ -312,7 +312,10 @@
     function valuesOn(arr, m, params) { const keep = bars; bars = arr; cache.clear(); try { return values(m, params); } finally { bars = keep; cache.clear(); } }
     function refreshLast(b) {
       const n = b.length;
-      if (!built.length || !n || n < shownN || n > shownN + 3 || b[0].time !== shownFirst) { bars = b; build(); return; }
+      // nothing built is a reason to build only when there is something to build: with the Footprint alone (no series of its own) every
+      // price built the chart again, once a second (1 December)
+      const drawable = sets.some(s => s.visible && s.kind !== "footprint" && s.layers.some(l => l.enabled));
+      if ((!built.length && drawable) || !n || !shownN || n < shownN || n > shownN + 3 || b[0].time !== shownFirst) { bars = b; build(); return; }
       bars = b; cache.clear();
       const from = Math.max(0, shownN - 1), tail = n > TAIL_FROM ? n - TAIL : 0, sub = tail ? b.slice(tail) : null;
       let whole = false;
@@ -345,7 +348,10 @@
     const style = document.createElement("style");
     style.textContent = `
       .aaa2-ilegend { position: absolute; inset: 0; pointer-events: none; z-index: 4; font-size: 12px; }
-      .aaa2-ilegend .row { position: absolute; left: 8px; display: flex; flex-wrap: wrap; gap: 0 8px; align-items: center; color: var(--ink-2); pointer-events: auto; max-width: calc(100% - 90px); }
+      /* a row lets the pointer through to the chart, but for its name and its buttons: the figures change with every price and must neither
+         catch a click nor move a button (1 December, the owner: "the arrow fluctuates and if i close on X button it still appears") */
+      .aaa2-ilegend .row { position: absolute; left: 8px; display: flex; flex-wrap: wrap; gap: 0 8px; align-items: center; color: var(--ink-2); pointer-events: none; max-width: calc(100% - 90px); }
+      .aaa2-ilegend .row .nm, .aaa2-ilegend .row .bt { pointer-events: auto; }
       .aaa2-ilegend .nm { font-weight: 600; color: var(--ink); cursor: pointer; } .aaa2-ilegend .in { color: var(--muted); } .aaa2-ilegend .off { opacity: .45; }
       .aaa2-ilegend .bt { display: inline-flex; gap: 2px; }
       .aaa2-ilegend button { border: 0; background: var(--pop); color: var(--ink-2); width: 22px; height: 22px; border-radius: 4px; display: grid; place-items: center; cursor: pointer; padding: 0; }
@@ -400,9 +406,11 @@
         const p = paneOf[si] || 0, top = (paneTops[p] || 0) + (p === 0 ? base + mainRow++ * 22 : 4);
         if (p === 0 && collapsed) return;
         const ins = s.kind === "footprint" ? (A.footprint ? A.footprint.inputsText(s.fp || {}) : "") : s.layers.length === 1 ? paramText(s.layers[0]) : "";
-        html += `<div class="row${s.visible ? "" : " off"}" style="top:${top}px" data-set="${si}"><span class="nm" data-a="edit">${esc(s.name)}</span>${ins ? `<span class="in">${esc(ins)}</span>` : ""}<span class="vals">${valuesHtml(s, si, idx)}</span>`
+        html += `<div class="row${s.visible ? "" : " off"}" style="top:${top}px" data-set="${si}"><span class="nm" data-a="edit">${esc(s.name)}</span>`
+          // the buttons stand right after the name, before the figures: figures that grow and shrink with every price no longer push them about
           + `<span class="bt"><button type="button" data-a="vis" title="${s.visible ? "Hide" : "Show"}">${svg(s.visible ? "eye" : "eyeOff")}</button><button type="button" data-a="edit" title="Settings">${svg("gear")}</button>`
-          + `<button type="button" data-a="up" title="Move up">${svg("up")}</button><button type="button" data-a="down" title="Move down">${svg("down")}</button><button type="button" data-a="rm" title="Remove">${svg("x")}</button></span></div>`;
+          + `<button type="button" data-a="up" title="Move up">${svg("up")}</button><button type="button" data-a="down" title="Move down">${svg("down")}</button><button type="button" data-a="rm" title="Remove">${svg("x")}</button></span>`
+          + `${ins ? `<span class="in">${esc(ins)}</span>` : ""}<span class="vals">${valuesHtml(s, si, idx)}</span></div>`;
       });
       if (!collapsed) for (const x of extra) {
         html += `<div class="row${x.visible ? "" : " off"}" style="top:${(paneTops[0] || 0) + base + mainRow++ * 22}px" data-extra="${esc(x.key)}"><span class="nm" style="cursor:default">${esc(x.name)}</span>`
