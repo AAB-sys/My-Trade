@@ -254,11 +254,11 @@
       #fs-gear:hover { background: var(--hover); } #fs-gear[hidden] { display: none; }
       #fs-gear svg, #fs-dlg .x svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
       #fs-row { padding: 3px 12px 5px; border-bottom: 1px solid var(--border); font-size: 13px; line-height: 1.5; flex: none; } #fs-row[hidden] { display: none; }
-      #fs-row .r { display: flex; flex-wrap: wrap; gap: 0 14px; align-items: baseline; } #fs-row .k { color: var(--muted); } #fs-row .v { font-weight: 600; font-variant-numeric: tabular-nums; }
+      #fs-row .r { display: flex; flex-wrap: wrap; gap: 0 14px; align-items: baseline; } #fs-row .k { color: var(--ink); font-weight: 700; } #fs-row .v { font-weight: 400; font-variant-numeric: tabular-nums; }  /* the words bold, the figures normal (2 December, the owner: "apply it on every page") */
       #fs-row .up { color: var(--up); } #fs-row .down { color: var(--down); }
       #fs-row details.fl > summary { cursor: pointer; color: var(--ink); font-weight: 600; min-height: 26px; list-style-position: inside; }
       #fs-row .lh, #fs-row .lr { display: grid; grid-template-columns: 20px auto minmax(0, 1fr) auto; gap: 0 8px; align-items: baseline; padding: 2px 0; font-variant-numeric: tabular-nums; }
-      #fs-row .lh { color: var(--muted); font-size: 12px; border-bottom: 1px solid var(--border); } #fs-row .lr .cl, #fs-row .lr .en { font-weight: 600; white-space: nowrap; }
+      #fs-row .lh { color: var(--ink); font-weight: 700; font-size: 12px; border-bottom: 1px solid var(--border); } #fs-row .lr .cl, #fs-row .lr .en { font-weight: 600; white-space: nowrap; } #fs-row .lr .en { font-weight: 400; }
       #fs-row .sub { grid-column: 2 / -1; color: var(--muted); font-size: 12px; }
       #fs-row .lbody { max-height: 58vh; overflow-y: auto; overscroll-behavior: contain; } #fs-row .none, #fs-row .note { color: var(--muted); padding: 2px 0; } #fs-row .note { font-size: 12px; }
       #fs-shade { position: fixed; inset: 0; z-index: 50; background: rgba(0,0,0,.35); display: grid; place-items: center; }

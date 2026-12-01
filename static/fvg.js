@@ -292,11 +292,11 @@
       #fvg-gear:hover { background: var(--hover); } #fvg-gear[hidden] { display: none; }
       #fvg-gear svg, #fvg-dlg .x svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
       #fvg-row { padding: 3px 12px 5px; border-bottom: 1px solid var(--border); font-size: 13px; line-height: 1.5; flex: none; } #fvg-row[hidden] { display: none; }
-      #fvg-row .r { display: flex; flex-wrap: wrap; gap: 0 14px; align-items: baseline; } #fvg-row .k { color: var(--muted); } #fvg-row .v { font-weight: 600; font-variant-numeric: tabular-nums; }
+      #fvg-row .r { display: flex; flex-wrap: wrap; gap: 0 14px; align-items: baseline; } #fvg-row .k { color: var(--ink); font-weight: 700; } #fvg-row .v { font-weight: 400; font-variant-numeric: tabular-nums; }  /* the words bold, the figures normal (2 December, the owner: "apply it on every page") */
       #fvg-row .up { color: var(--up); } #fvg-row .down { color: var(--down); }
       #fvg-row details.fl { margin-top: 2px; } #fvg-row details.fl > summary { cursor: pointer; color: var(--ink); font-weight: 600; min-height: 26px; list-style-position: inside; }
       #fvg-row .lh, #fvg-row .lr { display: grid; grid-template-columns: 20px 44px minmax(0, 1fr) auto; gap: 0 6px; align-items: baseline; padding: 2px 0; font-variant-numeric: tabular-nums; } #fvg-row .st, #fvg-row .lv { white-space: nowrap; } #fvg-row .st { text-align: right; }
-      #fvg-row .lh { color: var(--muted); font-size: 12px; border-bottom: 1px solid var(--border); } #fvg-row .lr .lv, #fvg-row .lr .st { font-weight: 600; }
+      #fvg-row .lh { color: var(--ink); font-weight: 700; font-size: 12px; border-bottom: 1px solid var(--border); } #fvg-row .lr .lv, #fvg-row .lr .st { font-weight: 400; }
       #fvg-row .lbody { max-height: 34vh; overflow-y: auto; overscroll-behavior: contain; } #fvg-row .none { color: var(--muted); padding: 2px 0; }
       #fvg-shade { position: fixed; inset: 0; z-index: 50; background: rgba(0,0,0,.35); display: grid; place-items: center; }
       #fvg-dlg { width: min(430px, 94vw); max-height: min(640px, 92vh); display: flex; flex-direction: column; background: var(--surface); color: var(--ink); border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 10px 40px rgba(0,0,0,.35); font-size: 14px; }
