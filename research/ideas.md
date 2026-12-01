@@ -329,3 +329,13 @@ Lesson (fifth time): a true fact about where the price does NOT go back to is no
 - In words: at a set time (11:00, 12:00, 13:00) the day's low was made in the first 3 or 6 candles and the price stands above the day's value area (or only above its POC, counted by time): Buy CE; stop at the POC or at the VAL; with or without a 3 ATR trail; out 15:15. The mirror for Buy PE.
 - 48 versions; 36 had 40+ calls in year 1; 1 was good in year 1 and it also held in year 2: {at 12:00, first 6, need poc, stop far, trail 0}: Y1 106 calls +257 (49 up / 57 down, +17 without the best day), Y2 126 calls +1037 (61/65), Y2 halves +643 and +395, CE -166, PE +1203. Its three neighbours at 12:00 / poc / far are all positive in year 2 (+714, +988, +1452).
 - It passes the bar (good in both years, both halves of year 2 positive, neighbours positive), so it goes on the watch list as EARLY-EXTREME, found 30 Nov 2026. Honest warnings: year 1 is thin (+17 without its best day), the stop at the POC loses in every version, and the profit is on the PE side in year 2. After 9 Nov (not a test, it was seen): 7 calls +176.
+
+## Idea 19 (1 Dec, from question R1): THE RANGE-DAY EDGE FADE (edgein). Variants ever tried: 1230
+- In words: idea 8's fade of the day's value-area edges (a wick through the VAL closing back above it -> CE; the mirror at the VAH -> PE), only after 11:00 or 12:00 and only when the price then stood inside yesterday's value area ("in", a range day) or only outside it ("out", the control); stop 0.5 or 1.5 ATR beyond the wick; target today's POC or none.
+- 32 versions, all with 40+ calls in year 1; 0 good in year 1. The "in" versions are the worst (12:00, in: Y1 -1195, Y2 -817). Knowing at noon that the day is inside yesterday's value does not make the edges safer to fade. Failed; on the retest list.
+
+## THE MONTHLY RETEST, 1 Dec 2026 (4b): each failed idea's best year-1 version, unchanged, on the 14 days after 9 Nov
+- orb -8 (8 calls); pull +950 (15 calls, 9 up / 5 down); pd +62 (8); fade -176 (4); edge -232 (6); out +210 (11, 6/5); fvg +17 (5); gapfail +658 (6, 3/3); ypoc +202 (2); second +269 (16, 4 up / 8 down); edgein +128 (8).
+- MSS-3, 8 versions: year 1 still negative in all 8 (A -1895, B -379, C -940, D -1438, E -1502, F -1065, G -2338, H -1028). Still failed.
+- By the retest rule, pull goes on the watch list as PULLBACK-RETEST, found 1 Dec 2026 (only days after it count). The others have too few calls (under 12) or more days down than up to call them turned; retested again on the first trading day of January.
+- Marks today: none READY, none BAD. NEWHIGH-TREND 11 days with calls, +258, 5 up / 6 down. QUIET-BREAK turned negative (-45) after two losses today.

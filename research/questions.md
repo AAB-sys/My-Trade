@@ -130,3 +130,11 @@ Not profits, tendencies. To be checked with real volume on the saved days (growi
   - As a trade with a far stop it held in both years (idea 18), on the PE side mostly. On watch from today.
 - Q (open): the wick rule failed today (14 wicks through an edge, 21% came back; usually 60%). On days the price is above yesterday's VAH at noon, do wicks through today's VAH come back less? (volume days; count as they grow.)
 - Q (open): the page's Shape Buy PE at the D high lost three times today while the price stood above yesterday's value area. Count the Shape PE calls by where the price is against yesterday's value area.
+
+## 2026-12-01
+- R1 ANSWERED (ULTROAN's own question: yesterday, a trend day, breaks went on and wicks failed; today, a range day, every wick came back and breaks failed. Can the day type be known at noon from yesterday's value area? When the price at 12:00 is inside yesterday's value area, do afternoon breaks of today's edges fail more and wicks hold more?). Price only, 506 days of NIFTY 50, value areas by time, 12:00 to 14:30, judged 30 minutes later.
+  - Noon INSIDE yesterday's value: 253 closes beyond an edge, further after 30 minutes 43%, back inside 44%. 289 wicks that closed back: the fade was right 47%.
+  - Noon OUTSIDE: 769 closes beyond an edge, further 50%, back inside 38%. 896 wicks: the fade was right 48%.
+  - So breaks do a little worse on inside days (43% against 50%), but wicks are a coin either way. Not enough to trade: the fade failed as idea 19.
+- Q (open, from 30 Nov): Shape PE calls at the D high against where the price is to yesterday's value. Today the Shape CE at the D low won in all three indices on a day mostly inside yesterday's value. Count D-low and D-high Shape calls by day type on the volume days.
+- Q (open): the saved index candles are flat from 15:15 to 15:29 on every saved day. Is the live feed also flat then? (Check /health tick_rate at 15:20.)

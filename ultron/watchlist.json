@@ -13,16 +13,16 @@
    "found": "2026-11-13",
    "words": "yesterday's range under 0.8 of the usual; the first 15 minutes' break; stop at the far side; out 15:15",
    "forward": {
-    "days": 10,
-    "to": "2026-11-30",
-    "n": 4,
+    "days": 11,
+    "to": "2026-12-01",
+    "n": 6,
     "won": 3,
-    "net": 155,
+    "net": -45,
     "up": 3,
-    "dn": 1,
+    "dn": 2,
     "best": 201,
-    "ce": -85,
-    "pe": 239
+    "ce": -211,
+    "pe": 167
    },
    "ready": false,
    "bad": false
@@ -40,16 +40,16 @@
    "found": "2026-11-13",
    "words": "close above the last 12 candles' high (CE) / below the low (PE) with the averages agreeing; stop follows 5 ATR; max 3 a day",
    "forward": {
-    "days": 10,
-    "to": "2026-11-30",
-    "n": 11,
+    "days": 11,
+    "to": "2026-12-01",
+    "n": 13,
     "won": 5,
-    "net": 525,
+    "net": 258,
     "up": 5,
-    "dn": 5,
+    "dn": 6,
     "best": 222,
     "ce": 304,
-    "pe": 221
+    "pe": -46
    },
    "ready": false,
    "bad": false
@@ -66,8 +66,8 @@
    "found": "2026-11-13",
    "words": "at 12:15, the day has moved 0.3 of the usual range the same way as the opening gap: go with it; stop 0.25 of the range; out 15:15",
    "forward": {
-    "days": 10,
-    "to": "2026-11-30",
+    "days": 11,
+    "to": "2026-12-01",
     "n": 2,
     "won": 1,
     "net": 31,
@@ -95,8 +95,8 @@
    "words": "NEWHIGH-TREND's call, taken only when the day opened outside yesterday's value area, the call goes the gap's way, and yesterday's edge is still untouched",
    "asFound": "Y1 56 calls +562; Y2 73 calls +1217 (halves +1004 / +213; CE +125 PE +1092)",
    "forward": {
-    "days": 6,
-    "to": "2026-11-30",
+    "days": 7,
+    "to": "2026-12-01",
     "n": 0,
     "won": 0,
     "net": 0,
@@ -125,6 +125,34 @@
    "ready": false,
    "bad": false,
    "forward": {
+    "days": 1,
+    "to": "2026-12-01",
+    "n": 1,
+    "won": 0,
+    "net": -117,
+    "up": 0,
+    "dn": 1,
+    "best": 0,
+    "ce": 0,
+    "pe": -117
+   }
+  },
+  {
+   "id": "PULLBACK-RETEST",
+   "fam": "pull",
+   "o": {
+    "rr": 0,
+    "look": 3,
+    "gap": 0,
+    "max": 2,
+    "from": "09:45"
+   },
+   "found": "2026-12-01",
+   "words": "idea 2's pullback entry (its best year-1 version, unchanged): in a trend, after a 3-candle pullback, the candle that turns back the trend's way; out 15:15; max 2 a day",
+   "asFound": "FAILED when first tested (good in year 1, +655; not in year 2). Monthly retest of 1 Dec: on the 14 days after 9 Nov, 15 calls, +950, 9 days up / 5 down. On watch from 1 Dec by the retest rule; only days after 1 Dec count.",
+   "ready": false,
+   "bad": false,
+   "forward": {
     "days": 0,
     "to": null,
     "n": 0,
@@ -138,5 +166,5 @@
    }
   }
  ],
- "updated": "2026-11-30T11:13:42.126Z"
+ "updated": "2026-12-01T11:13:27.016Z"
 }

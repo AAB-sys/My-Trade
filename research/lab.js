@@ -151,6 +151,14 @@ FAM.early = { grid: { at: ["11:00", "12:00", "13:00"], first: [3, 6], need: ["ed
     if (lo < o.first && hi >= o.first && x.close > (o.need === "edge" ? p.vah : p.poc)) return { side: "CE", stop: o.stop === "poc" ? p.poc : p.val };
     if (hi < o.first && lo >= o.first && x.close < (o.need === "edge" ? p.val : p.poc)) return { side: "PE", stop: o.stop === "poc" ? p.poc : p.vah };
     return null; }; } };
+// 19. (1 Dec, from question R1) THE RANGE-DAY EDGE FADE: idea 8's fade of the day's value-area edges (a wick through the VAL that closes back above it,
+// green -> CE; the mirror at the VAH -> PE), taken only after a set time and only when the price at that time stood INSIDE yesterday's value area
+// (mode "in": a range day by the page's own levels) or only when it stood outside (mode "out", the control). Target: today's POC, or none (out 15:15).
+FAM.edgein = { grid: { at: ["11:00", "12:00"], stopAtr: [0.5, 1.5], tgt: ["poc", "none"], mode: ["in", "out"], max: [2, 4] }, mk: (b, c, o) => { const y = yva[dayOf.get(b)], k0 = idx(b, o.at) - 1; if (!y || k0 < 13) return null;
+  const inside = b[k0].close <= y.vah && b[k0].close >= y.val; if ((o.mode === "in") !== inside) return null; const va = vaAll(b);
+  return (k) => { if (k <= k0 || b[k].hm > "14:30") return null; const p = va[k], a = c.atr[k], x = b[k];
+    if (x.low <= p.val && x.close > p.val && x.close > x.open && b[k - 1].close > p.val) return { side: "CE", stop: x.low - o.stopAtr * a, target: o.tgt === "poc" && p.poc > x.close + 3 ? p.poc : null };
+    if (x.high >= p.vah && x.close < p.vah && x.close < x.open && b[k - 1].close < p.vah) return { side: "PE", stop: x.high + o.stopAtr * a, target: o.tgt === "poc" && p.poc < x.close - 3 ? p.poc : null }; return null; }; } };
 const grid = (g) => Object.entries(g).reduce((acc, [k, vs]) => acc.flatMap(a => vs.map(v => ({ ...a, [k]: v }))), [{}]);
 // the two research years are fixed (16 Nov: a split by the middle moved with every new day and changed year 1); days after 9 Nov 2026 are forward days only
 const Y1 = dates.slice(11).filter(d => d <= "2025-11-10"), Y2 = dates.filter(d => d > "2025-11-10" && d <= "2026-11-09");
@@ -169,8 +177,8 @@ const show = (r) => console.log(`${r.fam.padEnd(6)} ${JSON.stringify(r.o).padEnd
 console.log("\nTop of year 1 per family (picked by year 1's points per call) and what year 2 did:");
 for (const fam of Object.keys(FAM)) good1.filter(r => r.fam === fam).sort((a, b) => b.y1.net / b.y1.n - a.y1.net / a.y1.n).slice(0, 3).forEach(show);
 fs.writeFileSync(__dirname + "/lab.json", JSON.stringify({ tried, good1: good1.length, held: held.length, rows: good1 }));
-{ const rows = res.filter(r => r.fam === "early"); for (const r of rows) if (!r.y2) r.y2 = score(Y2, r.fam, r.o); const g1 = rows.filter(r => r.y1.net > 0 && r.y1.up >= r.y1.dn * 0.8 && r.y1.net - r.y1.best > 0), h = g1.filter(r => r.y2.net > 0 && r.y2.net - r.y2.best > 0);
-  console.log(`\nIDEA OF THE DAY early: variants tried ${Object.keys(FAM.early.grid).reduce((q, k) => q * FAM.early.grid[k].length, 1)}, with 40+ calls in year 1: ${rows.length}, good in year 1: ${g1.length}, also good in year 2: ${h.length}`);
+{ const rows = res.filter(r => r.fam === "edgein"); for (const r of rows) if (!r.y2) r.y2 = score(Y2, r.fam, r.o); const g1 = rows.filter(r => r.y1.net > 0 && r.y1.up >= r.y1.dn * 0.8 && r.y1.net - r.y1.best > 0), h = g1.filter(r => r.y2.net > 0 && r.y2.net - r.y2.best > 0);
+  console.log(`\nIDEA OF THE DAY edgein: variants tried ${Object.keys(FAM.edgein.grid).reduce((q, k) => q * FAM.edgein.grid[k].length, 1)}, with 40+ calls in year 1: ${rows.length}, good in year 1: ${g1.length}, also good in year 2: ${h.length}`);
   rows.sort((x, y) => y.y1.net / y.y1.n - x.y1.net / x.y1.n).slice(0, 5).forEach(show); console.log("(the worst of them, by year 1:)"); rows.slice(-2).forEach(show); }
 // THE WATCH LIST (ultron/watchlist.json): each strategy fixed as found, scored only on the days after its found-on date
 { const W = __dirname + "/../ultron/watchlist.json"; if (fs.existsSync(W)) { const w = JSON.parse(fs.readFileSync(W)); console.log("\nWATCH LIST, new days only:");
