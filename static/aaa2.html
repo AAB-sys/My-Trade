@@ -119,6 +119,7 @@
     <span class="sep"></span>
     <button type="button" id="ind-open" title="Indicators ( / )" aria-label="Indicators"><svg viewBox="0 0 20 20"><path d="M3 15l4-5 3 3 6-8"/></svg> Indicators</button>
     <button type="button" id="tpl" title="Templates" aria-label="Templates"><svg viewBox="0 0 20 20"><path d="M4 4h12v4H4zM4 11h5v5H4zM12 11h4v5h-4z"/></svg></button>
+    <button type="button" id="layouts" title="Saved layouts: save this page's charts under a name, or bring a saved one back" aria-label="Saved layouts"><svg viewBox="0 0 20 20"><path d="M4 3h9l3 3v11H4zM7 3v5h6V3M7 17v-5h6v5"/></svg> Save layout</button>
     <button type="button" id="layout" title="Layout: charts on the page" aria-label="Layout"><svg viewBox="0 0 20 20"><rect x="3" y="3" width="6" height="6" rx="1"/><rect x="11" y="3" width="6" height="6" rx="1"/><rect x="3" y="11" width="6" height="6" rx="1"/><rect x="11" y="11" width="6" height="6" rx="1"/></svg></button>
     <span class="sep"></span>
     <span id="presets" role="group" aria-label="Range presets"></span>
@@ -774,6 +775,43 @@
       const a = e.target.closest("[data-apply]"); if (a) { const t = list[Number(a.dataset.apply)], c = cells[active]; if (c.ind) c.ind.setState(t.indicators); if (t.tf) setTf(t.tf); w.remove(); return; }
       const d = e.target.closest("[data-del]"); if (d) { list.splice(Number(d.dataset.del), 1); try { localStorage.setItem(TPL, JSON.stringify(list)); } catch (err) {} w.remove(); $("tpl").click(); return; }
       if (e.target.closest("[data-a=new]")) { w.remove(); saveTemplate(); }
+    });
+  });
+
+  // ---------------------------------------------------------------- saved layouts, by name (2 December, the owner: "where is the option to save this
+  // layout ?"; offered a save with names: "yes add save layout option with names"). The page already keeps its last state by itself; a saved
+  // layout is a copy of that state under a name: how the charts are placed and sized, what is synced, and each chart's index, time frame,
+  // days, chart type, log scale, volume and indicators. Bringing one back writes it where the page keeps its own state and loads the page
+  // again, so it comes up by the page's own way of starting. Kept in this browser (localStorage), as everything else here. Drawings belong to
+  // their index and are not part of a layout.
+  const SAVED_LAYOUTS = "aaaV2Layouts", indKey = (k) => k === 0 ? "aaaV2Indicators" : "aaaV2Indicators:" + k;
+  const layouts = () => { try { const l = JSON.parse(localStorage.getItem(SAVED_LAYOUTS) || "[]"); return Array.isArray(l) ? l : []; } catch (e) { return []; } };
+  const esc = (t) => String(t).replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
+  function layoutNow(name) {
+    return { name, at: new Date().toISOString(), layout: page.layout, fr: JSON.parse(JSON.stringify(page.fr)), sync: Object.assign({}, page.sync),
+      cells: cells.map(c => ({ name: c.name, tf: c.tf, range: c.range, preset: c.preset, ctype: c.ctype, log: c.log, volume: c.volume, volumeRow: c.volumeRow })), ind: cells.map(c => c.ind ? c.ind.getState() : null) };
+  }
+  function applyLayoutSaved(l) {
+    try {
+      localStorage.setItem(STORE, JSON.stringify({ theme: page.theme, appear: page.appear, zoomPreview: page.zoomPreview, layout: l.layout, fr: l.fr || {}, sync: l.sync || page.sync, cells: l.cells || [] }));
+      (l.ind || []).forEach((sets, k) => { if (Array.isArray(sets)) localStorage.setItem(indKey(k), JSON.stringify(sets)); });
+    } catch (e) { return false; }
+    location.reload(); return true;
+  }
+  $("layouts").addEventListener("click", () => {
+    const list = layouts();
+    const w = win(`<h3>Saved layouts</h3><div class="grid2"><span>Layout name</span><input type="text" placeholder="My layout" maxlength="40" aria-label="Layout name"></div>`
+      + `<p class="muted">Saves the page as it is now: how the charts are placed and sized, and each chart's index, time frame, days, chart type and indicators. Kept in this browser. A name used again replaces that layout.</p>`
+      + `<div class="btns"><button type="button" class="ok" data-a="save">Save this layout</button></div><h4>My layouts</h4>`
+      + `<div class="lst">${list.length ? list.map((l, i) => `<div class="r"><span>${esc(l.name)} <span class="muted">${(l.cells || []).length} chart${(l.cells || []).length === 1 ? "" : "s"} · ${esc((l.cells || []).map(c => shortOf(c.tf || "5m")).join(", "))}</span></span><button type="button" class="b" data-apply="${i}">Open</button><button type="button" class="b" data-del="${i}">Delete</button></div>`).join("") : `<p class="muted">No saved layouts yet.</p>`}</div>`
+      + `<div class="btns"><button type="button" data-a="cancel">Close</button></div>`);
+    const inp = w.querySelector("input[type=text]"); inp.focus();
+    const keep = () => { const name = inp.value.trim() || "Layout " + (list.length + 1), next = layouts().filter(l => l.name !== name); next.push(layoutNow(name)); try { localStorage.setItem(SAVED_LAYOUTS, JSON.stringify(next)); } catch (e) { note("This layout could not be saved: the browser's storage is full or switched off.", true); } w.remove(); $("layouts").click(); };
+    inp.addEventListener("keydown", (e) => { if (e.key === "Enter") keep(); });
+    w.addEventListener("click", (e) => {
+      if (e.target.closest("[data-a=save]")) { keep(); return; }
+      const a = e.target.closest("[data-apply]"); if (a) { save(); if (!applyLayoutSaved(list[Number(a.dataset.apply)])) note("This layout could not be opened: the browser's storage is switched off.", true); return; }
+      const d = e.target.closest("[data-del]"); if (d) { list.splice(Number(d.dataset.del), 1); try { localStorage.setItem(SAVED_LAYOUTS, JSON.stringify(list)); } catch (err) {} w.remove(); $("layouts").click(); }
     });
   });
 
