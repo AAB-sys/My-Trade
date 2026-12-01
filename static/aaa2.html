@@ -223,6 +223,17 @@
     st.since = st.starts.length ? st.starts[st.starts.length - 1] : null;
     st.meta = { lot: a.lot, recording: a.recording, contracts: a.contracts, last_trade: a.last_trade }; st.problem = null;
   }
+  // the footprint's minutes as the server sends them, the moment Dhan's packet came (30 November, the owner: "i want it live data feed and
+  // with all live numbers with no delay"): into the store at once, the chart and the legend drawn again on the next frame
+  let fpFrame = 0;
+  function fpLive(fp) {
+    const st = fpStore[fp.name]; if (!st || !fp.minutes) return;  // no chart of that index shows the Footprint: nothing to keep
+    let added = false;
+    for (const [m, lo, flat] of fp.minutes) { if (!st.mins.has(m)) added = true; st.mins.set(m, { lo, flat }); }
+    if (added) { st.starts = [...st.mins.keys()].sort((x, y) => x - y); st.minuteDays = new Set(st.starts.map(t => Math.floor((t + IST) / 86400))); st.since = st.starts[st.starts.length - 1]; }
+    st.meta = Object.assign({}, st.meta, { recording: true }); st.pushAt = Date.now(); st.version++;
+    if (!fpFrame) fpFrame = requestAnimationFrame(() => { fpFrame = 0; for (const c of cells) if (c.fp && c.fp.on() && fpStore[c.name]) { c.fp.update(); if (c.ind) c.ind.paintLegend(); } });
+  }
   async function fpPoll(only, now) {
     const want = new Set(cells.filter(c => c.alive && c.fp && c.fp.on()).map(c => c.name));
     for (const name of want) {
@@ -231,6 +242,7 @@
       if (st.busy) continue;
       const open = cells.some(c => c.name === name && c.summary && c.summary.open), full = !st.fullAt || Date.now() - st.fullAt > 300000;
       if (!now && !full && Date.now() - st.at < (open ? 3000 : 60000)) continue;
+      if (!now && !full && st.pushAt && Date.now() - st.pushAt < 10000) continue;  // the live connection brings it: asking is only the fallback
       st.busy = true;
       try {
         const r = await fetch(`/indices/${encodeURIComponent(name)}/footprint${full || st.since == null ? "" : "?since=" + st.since}`, withTab());
@@ -759,13 +771,13 @@
   let parked = false, started = false;  // started: after the page's first report to the server, as the other pages do
   const KICK_FIRST = 5000, FULL_AFTER = 20000, FIRST_PRICE_MS = 1500;
   const socks = {};  // index -> { ws, lastTick, lastKick, kickWait, opened, lastFull }
-  const wsUrl = (name) => (location.protocol === "https:" ? "wss" : "ws") + "://" + location.host + "/ws?tab=" + encodeURIComponent(TAB) + "&page=" + encodeURIComponent(PAGE) + "&live=" + encodeURIComponent(name);
+  const wsUrl = (name) => (location.protocol === "https:" ? "wss" : "ws") + "://" + location.host + "/ws?tab=" + encodeURIComponent(TAB) + "&page=" + encodeURIComponent(PAGE) + "&live=" + encodeURIComponent(name) + "&fp=1";  // fp=1: the footprint's minutes too, the moment they change
   function openSock(name) {
     if (parked) return;
     const s = socks[name] = socks[name] || { lastTick: 0, lastKick: 0, kickWait: KICK_FIRST, opened: 0, lastFull: Date.now() };
     const ws = s.ws = new WebSocket(wsUrl(name)); s.opened = s.lastKick = Date.now();
     ws.onopen = () => { s.opened = Date.now(); };
-    ws.onmessage = (event) => { const data = JSON.parse(event.data); if (newDeploy(data.commit)) return; if (data.page) PAGE = data.page; if (data.tick) { if (Date.now() - s.opened > FIRST_PRICE_MS) { s.lastTick = Date.now(); s.kickWait = KICK_FIRST; } for (const c of cells) if (c.name === data.tick.name) c.applyTick(data.tick); } };
+    ws.onmessage = (event) => { const data = JSON.parse(event.data); if (newDeploy(data.commit)) return; if (data.page) PAGE = data.page; if (data.tick) { if (Date.now() - s.opened > FIRST_PRICE_MS) { s.lastTick = Date.now(); s.kickWait = KICK_FIRST; } for (const c of cells) if (c.name === data.tick.name) c.applyTick(data.tick); } if (data.fp) fpLive(data.fp); };
     ws.onclose = () => { if (parked || socks[name] !== s || s.ws !== ws) return; beat(); setTimeout(() => { if (socks[name] === s && s.ws === ws) openSock(name); }, 3000); };
     ws.onerror = () => ws.close();
   }

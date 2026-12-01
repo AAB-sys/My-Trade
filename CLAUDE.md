@@ -701,9 +701,14 @@ branch from `main`.
   09:15 to 15:30 only; the first packet after a connection only sets the volume to count from. Kept 5 days in memory and copied to the
   data branch as `footprint/<date>.json.gz` every 5 minutes while it grows (`footprint_forever`), read back at start, so a merge does
   not lose the day. Two connections ending within 30 s of adding the futures stop it for half an hour (`STRIKE_SECONDS`,
-  `PAUSE_SECONDS`): the index prices on that connection come first. `/indices/{name}/footprint?since=` (the page: all every 5 minutes,
-  the newest every 3 s while the market is open, once a minute when closed; `fpStore`, `fpPoll` in aaa2.html); `/health`
-  `feed.footprint`. The page (`static/aaa2fp.js`, a primitive on the chart's invisible line) puts the minutes into the chart's candles
+  `PAUSE_SECONDS`): the index prices on that connection come first. LIVE, NO DELAY (30 November, the owner: "i want it live data feed
+  and with all live numbers with no delay because it has a huge impact while taking the decision for trade"): every packet of Dhan's
+  that adds trades is sent at once to the AAA_V2 pages of that index over the live connection they already hold (`/ws?live=<index>&fp=1`,
+  `fp_subs`, `push_footprint` right after the price ticks of the same packet; `footprint.feed` returns the minutes it changed,
+  `minutes_of` gives them), and the page puts them into the chart and the legend on the next frame (`fpLive` in aaa2.html). Measured
+  with a stand-in feed: the price 1.2 ms from the feed to the page, the footprint 0.2 ms after it, one update per packet, no asking.
+  `/indices/{name}/footprint?since=` is only the fallback: all every 5 minutes, and the newest every 3 s (open) or once a minute
+  (closed) only when nothing came over the connection for 10 s (`fpStore`, `fpPoll` in aaa2.html); `/health` `feed.footprint`. The page (`static/aaa2fp.js`, a primitive on the chart's invisible line) puts the minutes into the chart's candles
   and rows of the row size (Auto: about 14 rows a candle, or 1 to 1000 points): a candle 64 px wide and rows 13 px tall show "sold x
   bought", sold always LEFT and bought RIGHT (the side by place, not by colour alone: the page's green and red fail the colour-blind
   check), the row shaded by the bigger side, the busiest row outlined, an imbalance (RATIO times the other side one row across, both
@@ -722,8 +727,8 @@ branch from `main`.
   all three indices (18 to 30 November; the last five by the minute, the three before as summaries): all 21 time frames of the menu, each
   candle's bought and sold equal to the sums made straight from the data. It records only from when the server listened; nothing from
   before. No rule reads it and it gives no call.
-  `python3 lab/check_footprint.py` (41 checks: the packet against Dhan's library's layout, buy or sell, the placing, the minutes, the
-  reconnect, the copy saved and read back, the half-hour stop, the day summaries).
+  `python3 lab/check_footprint.py` (44 checks: the packet against Dhan's library's layout, buy or sell, the placing, the minutes, the
+  reconnect, the copy saved and read back, the half-hour stop, the day summaries, the minutes changed by each packet).
 - The server's own Dhan token (19 November, the owner: "what about TOTP option on Dhan ?", "yes, build it"): with `DHAN_PIN` and
   `DHAN_TOTP_SECRET` set in the host's settings (never in the repo or a chat), `dhan.py` makes a 24-hour token itself
   (`renew_token`: POST `auth.dhan.co/app/generateAccessToken` with the client id, the PIN and the 6-digit code, `totp_code`): each

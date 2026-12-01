@@ -190,12 +190,14 @@ def note_index(name: str, price: float, now: float) -> None:
                 c["basis"] = c["ltp"] - price
 
 
-def note_full(segment: str, sid: int, ltp: float, vol: int, bid: float, ask: float, now: float) -> None:
-    """One Full packet of a contract followed: the quantity traded since the packet before, as a buy or a sell, at the index price."""
+def note_full(segment: str, sid: int, ltp: float, vol: int, bid: float, ask: float, now: float):
+    """One Full packet of a contract followed: the quantity traded since the packet before, as a buy or a sell, at the index price.
+    Returns (index name, minute start) when it counted something, for the pages to have it at once; else None."""
+    counted = None
     with _lock:
         c = _contracts.get((segment, sid))
         if c is None:
-            return
+            return None
         name = c["name"]
         st = _stats.setdefault(name, {"trades": 0, "qty": 0, "last_trade": None, "skipped": 0})
         if c["vol"] is not None and vol >= c["vol"] and ltp > 0:
@@ -217,6 +219,7 @@ def note_full(segment: str, sid: int, ltp: float, vol: int, bid: float, ask: flo
                     st["last_trade"] = now
                     _state["version"] += 1
                     _trim(name)
+                    counted = (name, minute)
         c["vol"] = vol
         if ltp > 0:
             c["ltp"] = ltp
@@ -224,14 +227,30 @@ def note_full(segment: str, sid: int, ltp: float, vol: int, bid: float, ask: flo
             c["bid"] = bid
         if ask > 0:
             c["ask"] = ask
+    return counted
 
 
-def feed(raw: bytes, now: float) -> int:
-    """Every Full packet of a followed contract in one message from the feed. Returns how many."""
-    got = decode(raw)
-    for p in got:
-        note_full(*p, now)
-    return len(got)
+def feed(raw: bytes, now: float) -> set:
+    """Every Full packet of a followed contract in one message from the feed. Returns the (index name, minute start) pairs it added
+    to, so the server can send those minutes to the pages the same moment (30 November, the owner: "i want it live data feed and with
+    all live numbers with no delay")."""
+    changed = set()
+    for p in decode(raw):
+        hit = note_full(*p, now)
+        if hit:
+            changed.add(hit)
+    return changed
+
+
+def minutes_of(name: str, minutes) -> list:
+    """The given minutes of an index as the page reads them: [[minute start, lowest row, [buy, sell, ...]], ...]."""
+    with _lock:
+        out = {}
+        for m in minutes:
+            rows = (_days.get((name, _day_of(m))) or {}).get(m)
+            if rows:
+                out[m] = dict(rows)
+    return _pack(out)
 
 
 def _fold(mins: dict) -> dict:

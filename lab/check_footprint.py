@@ -86,6 +86,14 @@ a = fp.answer(N)
 check("a new minute, at the index price through the gap taken at the last index tick", len(a["minutes"]) == 2 and a["minutes"][1][1] == 26019 and a["minutes"][1][2] == [75, 0], a["minutes"][1:])
 check("since: that minute and later only", [x[0] for x in fp.answer(N, since=int(at(10, 1)))["minutes"]] == [int(at(10, 1))])
 
+# 3b. live (30 November, the owner: "i want it live data feed and with all live numbers with no delay"): each message says which minutes
+# it changed, and those minutes come back as the page reads them, for the server to send them the same moment
+got = fp.feed(full(2, 51234, 26113.0, 1_000_450, 26112.0, 26113.0), at(10, 1, 30))
+check("feed() names the minute it changed", got == {(N, int(at(10, 1)))}, got)
+check("feed() names nothing when no new volume came", fp.feed(full(2, 51234, 26113.0, 1_000_450, 26112.0, 26113.0), at(10, 1, 31)) == set())
+live = fp.minutes_of(N, [int(at(10, 1))])
+check("minutes_of() gives that minute as the answer gives it", live == [x for x in fp.answer(N)["minutes"] if x[0] == int(at(10, 1))], (live, fp.answer(N)["minutes"][-1:]))
+
 # 4. what is not counted
 before = json.dumps(fp.answer(N)["minutes"])
 fp.feed(full(2, 51234, 26112.0, 1_000_450, 26111.0, 26112.0), at(15, 31, 0))

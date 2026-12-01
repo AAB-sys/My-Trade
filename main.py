@@ -150,6 +150,7 @@ dash_subs: set = set()  # the dashboard pages' sockets: they get the Dhan tiles'
 detail_cache: dict = {}  # (index name, range) -> (fetched at, payload)
 live: dict = {}          # index name -> {"last", "time", "bars": {interval key: the candle forming now, built from ticks}}
 live_subs: dict = {}     # websocket -> the index name whose ticks it wants (an index page on Dhan)
+fp_subs: set = set()     # of those, the sockets that also want the footprint's minutes the moment they change (AAA_V2: ?fp=1)
 
 # The rule for a login: it lives only while a My-Trade page is open on it, and only a
 # page handed over from another page of it may carry it on.
@@ -570,6 +571,21 @@ async def push_tick(name: str) -> None:
                 live_subs.pop(ws, None)
 
 
+async def push_footprint(changed: set) -> None:
+    """The footprint's minutes that just changed, to every AAA_V2 page watching that index, the same moment Dhan's packet came
+    (30 November, the owner: "i want it live data feed and with all live numbers with no delay")."""
+    for name in {n for n, _ in changed}:
+        targets = [ws for ws in list(fp_subs) if live_subs.get(ws) == name]
+        if not targets:
+            continue
+        payload = {"fp": {"name": name, "minutes": footprint.minutes_of(name, sorted(m for n, m in changed if n == name))}}
+        for ws in targets:
+            try:
+                await ws.send_json(payload)
+            except Exception:
+                fp_subs.discard(ws)
+
+
 async def push_premium(rec: dict) -> None:
     """One call's premium now (and its Sell mark) to every page watching that index."""
     for ws, wanted in list(live_subs.items()):
@@ -691,7 +707,7 @@ async def stream_forever() -> None:
                 store["dhan"]["stream"] = f"Stream: tick-by-tick from Dhan, connected at {now_ist()[11:19]}"
                 wait = 2
                 options, checked, saved = {}, 0.0, 0.0  # the option contracts behind open calls ride the same connection
-                fp_subs, fp_said = {}, False  # AAA_V2's footprint (30 November): each index's futures in Full mode, on this same connection
+                fp_contracts, fp_said = {}, False  # AAA_V2's footprint (30 November): each index's futures in Full mode, on this same connection
                 footprint.connected(True)
                 while feed_wanted() and in_tick_hours():  # else nobody needs it, or the market closed: hang up
                     now = time.time()
@@ -705,12 +721,12 @@ async def stream_forever() -> None:
                         options = wanted
                         try:  # the footprint's contracts: never in the way of the prices
                             fp_want = footprint.wanted()
-                            if set(fp_want) != set(fp_subs):
-                                for code, keys in ((footprint.FULL, [k for k in fp_want if k not in fp_subs]), (footprint.FULL + 1, [k for k in fp_subs if k not in fp_want])):
+                            if set(fp_want) != set(fp_contracts):
+                                for code, keys in ((footprint.FULL, [k for k in fp_want if k not in fp_contracts]), (footprint.FULL + 1, [k for k in fp_contracts if k not in fp_want])):
                                     for segment in sorted({s for s, _ in keys}):
                                         await feed_subscribe(ws, code, segment, [sid for s, sid in keys if s == segment])
-                                fp_subs = fp_want
-                                footprint.subscribed(fp_subs)
+                                fp_contracts = fp_want
+                                footprint.subscribed(fp_contracts)
                         except Exception as exc:  # noqa: BLE001
                             if not fp_said:
                                 fp_said = True
@@ -722,9 +738,10 @@ async def stream_forever() -> None:
                     if not isinstance(raw, (bytes, bytearray)):
                         continue  # Dhan's text acknowledgements
                     now = time.time()
-                    if fp_subs:
+                    changed = set()
+                    if fp_contracts:  # the footprint counts the packet; its minutes go to the AAA_V2 pages right after the prices below
                         try:
-                            footprint.feed(bytes(raw), now)
+                            changed = footprint.feed(bytes(raw), now)
                         except Exception as exc:  # noqa: BLE001
                             if not fp_said:
                                 fp_said = True
@@ -745,6 +762,11 @@ async def stream_forever() -> None:
                             if now - saved >= 5:
                                 saved = now
                                 dhan.save_records()
+                    if changed and fp_subs:  # the footprint's changed minutes, the same moment (never in the way of the prices)
+                        try:
+                            await push_footprint(changed)
+                        except Exception as exc:  # noqa: BLE001
+                            log.warning("footprint: the minutes could not be sent: %s", exc)
             footprint.connected(False)
             store["dhan"]["stream"] = "Stream: off (nobody watching, or the market is closed)"
             continue
@@ -1520,6 +1542,8 @@ async def stream(ws: WebSocket):
     wanted = ws.query_params.get("live", "").upper()
     if DHAN_ON and wanted in dhan.QUOTE_IDS:  # an index page on Dhan: it gets the live ticks of its index
         live_subs[ws] = wanted
+        if ws.query_params.get("fp") == "1":
+            fp_subs.add(ws)
     elif not wanted:  # the dashboard: its Dhan tiles get the live price once a second
         dash_subs.add(ws)
     try:
@@ -1536,6 +1560,7 @@ async def stream(ws: WebSocket):
         clients.discard(ws)
         dash_subs.discard(ws)
         live_subs.pop(ws, None)
+        fp_subs.discard(ws)
         token, page_id = ws_pages.pop(ws, (None, None))
         page = logins.get(token, {}).get("pages", {}).get(page_id)
         if page and page["socket"] is ws:  # an older connection of the page going at last says nothing
