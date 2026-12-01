@@ -9,6 +9,7 @@
 <script src="/static/rules.js"></script>
 <script src="/static/newrule.js"></script>
 <script src="/static/morepat.js"></script>  <!-- the 14 more patterns of the "More Chart Patterns and Rules" document, rules of Calls with Signals like the other 11 (30 October) -->
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap">  <!-- the new look's typeface (2 December); without it the page falls back to the system's -->
 <script>try { document.documentElement.dataset.theme = localStorage.getItem("homeTheme") === "dark" ? "dark" : "light"; } catch (e) { document.documentElement.dataset.theme = "light"; }</script>  <!-- white or dark: the choice of the round button, one for every page (localStorage "homeTheme"; 2 December) -->
 <style>
   :root {
@@ -180,8 +181,8 @@
   #panels[data-panel="chain"] #paper-box, #panels[data-panel="signals"] #paper-box, #panels[data-panel="aaa"] #paper-box, #panels[data-panel="aaa2"] #paper-box { display: none; }
   /* AAA_V1 (19 November): the Volume Profile page's chart in place of this page's own chart and its Chart, Time frame, Levels and
      Session rows, which that chart carries itself; the Trade Plan's box and table under the capsules, empty */
-  main.aaa > .controls.levels, main.aaa > .chart-wrap, main.aaa > #redraw-note { display: none !important; }
-  main.aaa > #summary { display: none; }  /* 19 November, the owner, with the three boxes marked on AAA_V1: "remove this": the Previous session, Today and 52 weeks boxes are not shown while AAA_V1 is open (its chart carries the previous day's and today's figures) */
+  main.aaa #choices, main.aaa > .chart-wrap, main.aaa > #redraw-note { display: none !important; }
+  main.aaa #summary { display: none; }  /* 19 November, the owner, with the three boxes marked on AAA_V1: "remove this": the Previous session, Today and 52 weeks boxes are not shown while AAA_V1 is open (its chart carries the previous day's and today's figures) */
   #aaa-chart { margin: 0 0 14px; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: var(--surface); }
   #aaa-chart iframe { display: block; width: 100%; height: min(88vh, 900px); min-height: 480px; border: 0; }
   /* 22 November, the owner: "for AAA_V1 page there is blank space on the left side and right side of the chart ... make the chart more fit and bigger":
@@ -194,7 +195,7 @@
   /* AAA_V2 (29 November, the owner: "build it on new page, Page name should be AAA_V2. Put this new page to the right side to the page AAA_V1.
      No existing logic of any other page should be touched"): its own chart page (static/aaa2.html, the Chartink tools) in place of this page's
      chart and rows while its capsule is open, laid out as AAA_V1's; nothing of AAA_V1 or of any other capsule changes */
-  main.aaa2 > .controls.levels, main.aaa2 > .chart-wrap, main.aaa2 > #redraw-note, main.aaa2 > #summary { display: none !important; }
+  main.aaa2 #choices, main.aaa2 > .chart-wrap, main.aaa2 > #redraw-note, main.aaa2 #summary { display: none !important; }
   main.aaa2 { max-width: none; }
   #aaa2-chart { margin: 0 0 14px; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: var(--surface); }
   /* 29 November, the owner: "why time frames are not visible in standard fit of chart, i have to always scroll down from the right to see the
@@ -320,7 +321,7 @@
   .stat .gk { font-size: 11px; font-weight: 700; color: var(--ink); }
   .fig .k { font-size: 12px; font-weight: 700; color: var(--ink); } .fig .v { font-weight: 400; }
   #chain-head .stat span { color: var(--ink); font-weight: 700; } #chain-head .stat b { font-weight: 400; }  /* the Open OI chart's figures the same way */
-  main > .controls.levels { display: inline-flex; vertical-align: middle; margin: 0 16px 6px 0; }
+  #choices > .controls.levels { display: inline-flex; vertical-align: middle; margin: 0; }
   /* Main Menu in a colour of its own (2 December, the owner: "on every page Main menu button should have a distinct color ... so that it should be
      recognizable"): the home page's indigo, white words, in white and in dark alike */
   #dashboard { background: #4f46e5; border-color: #4f46e5; color: #ffffff; }
@@ -342,6 +343,120 @@
   #signals td.when, #signals td.call { font-weight: 600; }
   #signals td.none { color: var(--muted); font-weight: 400; }
   @media (max-width: 600px) { #signals { font-size: 13px; } #signals th, #signals td { padding: 8px 10px; } #signals th:first-child, #signals td:first-child { width: 31%; } #signals th:nth-child(2), #signals td:nth-child(2) { width: 29%; } }
+
+  /* ================= THE NEW LOOK (2 December; see the note over #cards). Bright: a pale page, white rounded cards, soft shadows. Night: near
+     black. Green and red carry the meaning; yellow is the price now; nothing is blue. Everything under this line is looks; the rules above
+     it are kept for what they still decide. */
+  :root { color-scheme: light; --page: #F4F4F1; --surface: #FFFFFF; --soft: #F2F2EE; --border: rgba(20, 20, 10, 0.09); --grid: #ECECE6; --ink: #1B1530; --ink-2: #3F3F3A; --muted: #66665F;
+    --up: #0A8F62; --down: #D93A40; --up-solid: #12B886; --down-solid: #F0575C; --watch: #8A5A00; --candle-up: #12B886; --candle-down: #F0575C; --line: #3F3F3A; --vwap: #7A3FF2;
+    --now-line: #F2A900; --now-box: #FFD166; --now-text: #1B1530; --itm: rgba(20, 20, 10, 0.05); --shadow: 0 10px 30px rgba(30, 30, 20, 0.08); --menu: #1B1530; --on-menu: #FFFFFF; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { color-scheme: dark; --page: #0E0E0D; --surface: #1A1A18; --soft: #252522; --border: rgba(255, 255, 255, 0.09); --grid: #262622; --ink: #F6F6F2; --ink-2: #D4D4CE; --muted: #A3A39B;
+    --up: #4BE3A4; --down: #FF8589; --up-solid: #12B886; --down-solid: #F0575C; --watch: #FFC561; --candle-up: #12B886; --candle-down: #F0575C; --line: #D4D4CE; --vwap: #C4A3FF;
+    --now-line: #FFD166; --now-box: #FFD166; --now-text: #1B1530; --itm: rgba(255, 255, 255, 0.06); --shadow: 0 10px 30px rgba(0, 0, 0, 0.45); --menu: #F6F6F2; --on-menu: #111111; } }
+  :root[data-theme="dark"] { color-scheme: dark; --page: #0E0E0D; --surface: #1A1A18; --soft: #252522; --border: rgba(255, 255, 255, 0.09); --grid: #262622; --ink: #F6F6F2; --ink-2: #D4D4CE; --muted: #A3A39B;
+    --up: #4BE3A4; --down: #FF8589; --up-solid: #12B886; --down-solid: #F0575C; --watch: #FFC561; --candle-up: #12B886; --candle-down: #F0575C; --line: #D4D4CE; --vwap: #C4A3FF;
+    --now-line: #FFD166; --now-box: #FFD166; --now-text: #1B1530; --itm: rgba(255, 255, 255, 0.06); --shadow: 0 10px 30px rgba(0, 0, 0, 0.45); --menu: #F6F6F2; --on-menu: #111111; }
+  body { font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 1360px; padding: 14px 20px 20px; display: flex; flex-direction: column; gap: 12px; }
+  main > * { margin: 0; min-width: 0; }
+  /* the top line */
+  .top { align-items: center; gap: 10px; }
+  #dashboard { background: var(--menu); border-color: var(--menu); color: var(--on-menu); font-weight: 800; font-size: 15px; height: 48px; padding: 0 20px 0 10px; display: inline-flex; align-items: center; gap: 10px; box-shadow: var(--shadow); }
+  #dashboard::before { content: "‹"; width: 28px; height: 28px; border-radius: 50%; background: var(--on-menu); color: var(--menu); display: inline-grid; place-items: center; font-size: 20px; line-height: 1; padding-bottom: 3px; box-sizing: border-box; }
+  #dashboard:hover { background: var(--menu); border-color: var(--menu); color: var(--on-menu); filter: brightness(1.15); }
+  #ix-chips { display: flex; flex-wrap: wrap; gap: 10px; }
+  .ix { height: 48px; padding: 0 18px 0 6px; border-radius: 999px; background: var(--surface); box-shadow: var(--shadow); text-decoration: none; display: inline-flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 700; color: var(--ink-2); white-space: nowrap; }
+  .ix i { width: 36px; height: 36px; border-radius: 50%; display: inline-grid; place-items: center; font-style: normal; font-size: 11px; font-weight: 800; background: var(--soft); color: var(--ink); }
+  .ix.on { outline: 2.5px solid var(--ink); color: var(--ink); }
+  .ix small { font-size: 12px; font-weight: 700; } .ix small.up { color: var(--up); } .ix small.down { color: var(--down); }
+  .top h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }  /* the index's name is said by its chip in the top line */
+  .top .hero { margin-left: auto; min-width: 0; flex: 0 1 auto; }
+  .top #asof { font-size: 12px; font-weight: 700; color: var(--muted); flex-basis: auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  @media (min-width: 901px) { .top { flex-wrap: nowrap; } #ix-chips { flex-wrap: nowrap; } .top-right { flex: none; } #status:not(.error) { display: none; } }  /* one line: the time of the price is said beside it; the status line shows only a fault */
+  .top-right { margin-left: 0; flex-direction: row-reverse; align-items: center; gap: 10px; }
+  .top-btns { gap: 10px; }
+  #status { font-size: 11px; color: var(--muted); }
+  #theme { width: 48px; height: 48px; background: var(--surface); border: 0; box-shadow: var(--shadow); color: var(--ink); }
+  #logout { height: 48px; padding: 0 20px; background: var(--surface); border: 0; box-shadow: var(--shadow); font-weight: 700; }
+  /* the price, then the three boxes: on top */
+  #cards { display: flex; flex-wrap: wrap; gap: 10px; align-items: stretch; }
+  #price-card { flex: 0 0 auto; display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 6px 18px; border-radius: 20px; background: var(--surface); box-shadow: var(--shadow); }
+  #price-card.up { background: var(--up-solid); } #price-card.down { background: var(--down-solid); }
+  #price-card #last { font-size: 30px; line-height: 1; font-weight: 800; letter-spacing: -0.02em; color: var(--ink); font-variant-numeric: tabular-nums; }
+  #price-card.up #last, #price-card.down #last { color: #FFFFFF; }
+  #price-card #delta { font-size: 13px; font-weight: 800; padding: 4px 10px; border-radius: 999px; background: var(--soft); color: var(--ink-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  #price-card.up #delta { background: #FFFFFF; color: #08714D; } #price-card.down #delta { background: #FFFFFF; color: #B3262B; }
+  #cards .summary { flex: 999 1 560px; display: flex; flex-wrap: wrap; gap: 10px; margin: 0; }
+  #cards .stat { flex: 4 1 260px; background: var(--surface); border: 0; border-radius: 20px; box-shadow: var(--shadow); padding: 7px 16px 8px; }
+  #cards .stat:first-child { flex: 5 1 340px; } #cards .stat:last-child { flex: 1 0 140px; }
+  #cards .stat .gk { font-size: 11px; font-weight: 800; letter-spacing: 0.02em; text-transform: none; color: var(--ink); }
+  #cards .stat .figs { margin-top: 2px; gap: 0 14px; }
+  #cards .fig .k { font-size: 12.5px; font-weight: 800; color: var(--ink); } #cards .fig .v { font-size: 13px; font-weight: 500; }
+  /* the five pages and the choices: one row over the chart */
+  #bar2 { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
+  #panel-tabs { margin: 0; gap: 4px; background: var(--surface); border-radius: 999px; padding: 4px; box-shadow: var(--shadow); }
+  #panel-tabs .pill { border: 0; background: transparent; color: var(--ink-2); height: 40px; padding: 0 14px; font-size: 14px; font-weight: 700; white-space: nowrap; }
+  #panel-tabs .pill.on { background: var(--ink); color: var(--page); }
+  #choices { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  #choices .lbl { display: none; }  /* the choices say themselves: Line or Candles, the sizes, the Levels box */
+  #choices .pair { gap: 6px; }
+  .seg { border: 0; border-radius: 999px; background: var(--soft); padding: 4px; }
+  .seg button { border-radius: 999px; padding: 0 13px; height: 36px; font-weight: 700; font-size: 13px; color: var(--ink-2); background: transparent; }
+  .seg button + button { border-left: 0; }
+  .seg button.on { background: var(--surface); color: var(--ink); box-shadow: 0 2px 8px rgba(30, 30, 20, 0.14); }
+  select.pick { border-radius: 999px; border: 0; background-color: var(--soft); color: var(--ink-2); font-weight: 700; font-size: 13px; min-height: 44px; }
+  .more { position: relative; display: inline-flex; } .more.quick select.pick { color: transparent; width: 84px; } .more.quick select.pick option { color: var(--ink); }
+  .more.quick::before { content: "More"; position: absolute; left: 14px; top: 50%; transform: translateY(-50%); font-size: 13px; font-weight: 700; color: var(--ink-2); pointer-events: none; }
+  /* the chart's card */
+  .chart-wrap { background: var(--surface); border: 0; border-radius: 24px; box-shadow: var(--shadow); padding: 12px 14px 10px; }
+  #legend { font-size: 12px; font-weight: 600; color: var(--ink-2); }
+  .nav { background: var(--soft); border-radius: 999px; padding: 4px; gap: 0; }
+  .nav button { border: 0; border-radius: 999px; background: transparent; color: var(--ink-2); min-width: 38px; min-height: 34px; font-weight: 700; }
+  .nav button:hover { background: var(--surface); color: var(--ink); }
+  .nav .gap { width: 2px; }
+  #redraw-note { background: var(--surface); border: 0; border-radius: 16px; box-shadow: var(--shadow); }
+  #aaa-chart { border: 0; border-radius: 24px; box-shadow: var(--shadow); }
+  /* each level's name, price and how far the price is from it: a soft tag at the right end of its line (wide windows; a phone keeps the names at the left) */
+  @media (min-width: 601px) {
+    .chart-area.left-tags #chart { margin-left: 0; margin-right: 196px; }
+    #line-tags { left: auto; right: 0; width: 192px; }
+    #line-tags span { left: 4px; right: 4px; height: 28px; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 6px; padding: 0 10px; border-radius: 999px; background: var(--soft); font: 800 12px/1 "Plus Jakarta Sans", system-ui, sans-serif; }
+    #line-tags span small { margin-left: 0; font-size: 12px; font-weight: 600; color: var(--ink-2); }
+    #line-tags span em { font-style: normal; font-weight: 800; } #line-tags span em.up { color: var(--up); } #line-tags span em.down { color: var(--down); }
+  }
+  @media (max-width: 600px) { #line-tags span em { display: none; } }
+  /* the Signals table tick, under the chart; the tables only while it is on */
+  #table-row { display: none; align-items: center; gap: 10px 12px; flex-wrap: wrap; }
+  main[data-panel="calls"] > #table-row, main[data-panel="signals"] > #table-row, main[data-panel="chain"] > #table-row { display: flex; }
+  main[data-panel="chain"] #table-tick-box { display: none; }  /* the Open OI chart: the row holds the chart's move buttons alone */
+  #table-row .nav { margin-left: auto; box-shadow: var(--shadow); background: var(--surface); }
+  .tick { display: inline-flex; align-items: center; gap: 10px; height: 48px; padding: 0 18px 0 14px; border-radius: 999px; background: var(--surface); box-shadow: var(--shadow); font-size: 14px; font-weight: 700; cursor: pointer; }
+  .tick input { appearance: none; -webkit-appearance: none; width: 24px; height: 24px; margin: 0; border-radius: 8px; border: 2px solid var(--muted); background: transparent; display: inline-grid; place-items: center; cursor: pointer; }
+  .tick input:checked { background: var(--up-solid); border-color: var(--up-solid); }
+  .tick input:checked::after { content: ""; width: 11px; height: 6px; border-left: 3px solid #fff; border-bottom: 3px solid #fff; transform: rotate(-45deg) translate(1px, -1px); }
+  #panels.no-table #paper-box, #panels.no-table .signals-scroll, #panels.no-table #signals-date { display: none !important; }
+  #paper-box, #signals-box { margin: 0; background: var(--surface); border-radius: 24px; box-shadow: var(--shadow); padding: 12px 14px 8px; }
+  #panels.no-table #signals-box { background: transparent; box-shadow: none; padding: 0; }
+  #signals-bar { margin: 0 0 6px; } #signals-date { margin: 4px 6px 4px; font-size: 13px; font-weight: 800; }
+  #signals-settings { border: 0; background: var(--soft); height: 40px; font-weight: 700; }
+  #panels.no-table #signals-settings { background: var(--surface); box-shadow: var(--shadow); }
+  #paper-box .scroll, .chain-scroll.signals-scroll { border: 0; border-radius: 0; background: transparent; }
+  #paper, #signals { border-collapse: separate; border-spacing: 0 6px; font-size: 14px; }
+  #paper thead th, #signals thead th { background: var(--surface); color: var(--muted); font-size: 12px; font-weight: 700; letter-spacing: 0.02em; text-transform: none; padding: 2px 16px; box-shadow: none; border-bottom: 0; }
+  #paper th + th, #paper td + td, #signals th + th, #signals td + td { border-left: 0; }
+  #paper td, #signals td { background: var(--soft); padding: 9px 16px; border-bottom: 0; font-weight: 600; }
+  #paper tbody tr:nth-child(even) td, #signals tbody tr:nth-child(even) td { background: var(--soft); }
+  #paper td:first-child, #signals td:first-child { border-radius: 16px 0 0 16px; font-weight: 800; } #paper td:last-child, #signals td:last-child { border-radius: 0 16px 16px 0; color: var(--ink-2); }
+  #signals td.none { border-radius: 16px; }
+  .chip { display: inline-flex; align-items: center; gap: 8px; font-weight: 800; white-space: nowrap; }
+  .chip::before { width: 24px; height: 24px; border-radius: 50%; display: inline-grid; place-items: center; font-size: 10px; color: #fff; }
+  .chip.ce { color: var(--up); } .chip.ce::before { content: "▲"; background: var(--up-solid); }
+  .chip.pe { color: var(--down); } .chip.pe::before { content: "▼"; background: var(--down-solid); }
+  #panels[data-panel="chain"] { background: var(--surface); border-radius: 24px; box-shadow: var(--shadow); padding: 14px 16px; }
+  .pill { border-color: var(--border); }
+  footer { margin-top: 0; }
+  @media (max-width: 600px) { main { padding: 10px 10px 16px; gap: 10px; } #dashboard, #theme, #logout, .ix { height: 44px; } #theme { width: 44px; } .ix { padding-right: 12px; font-size: 13px; } .ix i { width: 32px; height: 32px; }
+    .top .hero { margin-left: 0; flex-basis: 100%; order: 5; } #status { display: none; } .top-right { order: 2; margin-left: auto; } #ix-chips { order: 3; flex-basis: 100%; flex-wrap: nowrap; overflow-x: auto; padding: 3px 3px 6px; margin: -3px -3px -6px; scrollbar-width: none; } #panel-tabs { flex-wrap: nowrap; overflow-x: auto; max-width: 100%; scrollbar-width: none; } #cards .stat { flex-basis: 100% !important; } #price-card #last { font-size: 26px; } #panel-tabs { border-radius: 20px; } #panel-tabs .pill { height: 38px; padding: 0 11px; font-size: 13px; } .chart-wrap { padding: 8px 8px 6px; border-radius: 18px; } }
 </style>
 </head>
 <body>
@@ -354,10 +469,9 @@
     <span id="mode">SIMULATED DATA</span>
     <!-- the index's name, price and change stand in the top line, beside Main Menu (2 December, the owner, with that place marked: "Move this
          header to the yelllow marked place with small font but keep it in dark bold font ... it will make more space to the chart") -->
+    <nav id="ix-chips" aria-label="The three indices"></nav>
     <div class="hero">
       <h1 id="name"></h1>
-      <span id="last"></span>
-      <span id="delta"></span>
       <span id="asof"></span>
       <span id="live-note" hidden></span>
     </div>
@@ -367,8 +481,29 @@
     </div>
   </div>
 
-  <section class="summary" id="summary" aria-label="Summary"></section>
-
+  <!-- THE NEW LOOK (2 December, the owner, after six designs: "yes build it, give me the screenshot first"). His marks on the way: red and
+       green, never blue ("it should always b red and green"); the chart large ("chart has become short in such designs"); nothing added to
+       the top that he did not ask for; Open, High, Low on top ("it should on the top"); the signals table under the chart and only while
+       its tick is on, the tick at the foot ("signals button should go on the bottom because it doesnt matter these days"). Only looks and
+       where things stand: no rule, signal or number is changed. -->
+  <div id="cards">
+    <section id="price-card" aria-label="Last price"><span id="last"></span><span id="delta"></span></section>
+    <section class="summary" id="summary" aria-label="Summary"></section>
+  </div>
+  <div id="bar2">
+  <div id="panel-tabs">
+    <button class="pill on" id="tab-calls" type="button">Paper calls</button>
+    <!-- The Trade Plan capsule stood here from 30 October to 30 November (the owner, with it marked: "remove this page", "remove it completely") -->
+    <button class="pill" id="tab-signals" type="button">Calls with Signals</button>
+    <button class="pill" id="tab-chain" type="button">Open OI chart</button>
+    <!-- 19 November, the owner: "there is a page called trade plan ... make a replica of it, dont keep any rules on the new chart, and
+         make a chart format same as volume profile page chart. Name it AAA_V1": the Trade Plan's place and table with no rule on it,
+         and the Volume Profile page's chart in place of this page's own while it is open; then "move it to after OI chart capsule" -->
+    <button class="pill" id="tab-aaa" type="button">AAA_V1</button>
+    <!-- 29 November, the owner: "build it on new page, Page name should be AAA_V2. Put this new page to the right side to the page AAA_V1" -->
+    <button class="pill" id="tab-aaa2" type="button">AAA_V2</button>
+  </div>
+  <div id="choices">
   <div class="controls levels">
     <span class="pair">
     <span class="lbl">Chart</span>
@@ -379,7 +514,8 @@
     </span>
     <span class="pair">
     <span class="lbl">Time frame</span>
-    <select class="pick" id="interval" aria-label="Time frame: the size of one candle">
+    <span class="seg" id="tf-pills" aria-label="Time frame, the short list"><button type="button" data-tf="1m">1m</button><button type="button" data-tf="5m">5m</button><button type="button" data-tf="15m">15m</button><button type="button" data-tf="30m">30m</button><button type="button" data-tf="1d">1D</button></span>
+    <span class="more" id="tf-more"><select class="pick" id="interval" aria-label="Time frame: the size of one candle (the full list)">
       <option value="1m">1 min</option>
       <option value="5m" selected>5 min</option>
       <option value="15m">15 min</option>
@@ -392,7 +528,7 @@
       <option value="2y">2 yr</option>
       <option value="3y">3 yr</option>
       <option value="5y">5 yr</option>
-    </select>
+    </select></span>
     </span>
   </div>
 
@@ -414,20 +550,12 @@
     <select class="pick" id="session" aria-label="Session: the trading day shown"></select>
   </div>
 
+  </div>
+  </div>
+
   <div class="chart-wrap">
     <div class="legend-row">
       <div id="legend"></div>
-      <div class="nav" id="nav" aria-label="Zoom and move the chart">
-        <button data-nav="out" title="Zoom out (more candles)">−</button>
-        <button data-nav="in" title="Zoom in (fewer candles)">+</button>
-        <span class="gap"></span>
-        <button data-nav="left" title="Earlier">◀</button>
-        <button data-nav="right" title="Later">▶</button>
-        <button data-nav="up" title="Move the price view up">▲</button>
-        <button data-nav="down" title="Move the price view down">▼</button>
-        <span class="gap"></span>
-        <button data-nav="fit" title="Show everything again">Fit</button>
-      </div>
     </div>
     <div class="chart-area">
       <div id="empty" hidden></div>
@@ -447,17 +575,19 @@
   <!-- 21 October, the owner: a third pill, "Calls with Signals", after Paper calls: the same calls table, with no rule on it yet
        ("I want to build alternate option or set of rules on the chart and fire the calls based on these newly built rules. So this
        is just a start of it"). The Fibonacci rule never writes to it -->
-  <div id="panel-tabs">
-    <button class="pill on" id="tab-calls" type="button">Paper calls</button>
-    <!-- The Trade Plan capsule stood here from 30 October to 30 November (the owner, with it marked: "remove this page", "remove it completely") -->
-    <button class="pill" id="tab-signals" type="button">Calls with Signals</button>
-    <button class="pill" id="tab-chain" type="button">Open OI chart</button>
-    <!-- 19 November, the owner: "there is a page called trade plan ... make a replica of it, dont keep any rules on the new chart, and
-         make a chart format same as volume profile page chart. Name it AAA_V1": the Trade Plan's place and table with no rule on it,
-         and the Volume Profile page's chart in place of this page's own while it is open; then "move it to after OI chart capsule" -->
-    <button class="pill" id="tab-aaa" type="button">AAA_V1</button>
-    <!-- 29 November, the owner: "build it on new page, Page name should be AAA_V2. Put this new page to the right side to the page AAA_V1" -->
-    <button class="pill" id="tab-aaa2" type="button">AAA_V2</button>
+  <!-- the buttons that move the chart stand at the right of this row, under the chart (2 December, the owner, with them marked at the chart's top right and two places marked: "move the red marked box to the yewllow marked areas, wherever it fits well") -->
+  <div id="table-row"><label class="tick" id="table-tick-box"><input type="checkbox" id="table-tick"><span>Signals table</span></label>
+    <div class="nav" id="nav" aria-label="Zoom and move the chart">
+        <button data-nav="out" title="Zoom out (more candles)">−</button>
+        <button data-nav="in" title="Zoom in (fewer candles)">+</button>
+        <span class="gap"></span>
+        <button data-nav="left" title="Earlier">◀</button>
+        <button data-nav="right" title="Later">▶</button>
+        <button data-nav="up" title="Move the price view up">▲</button>
+        <button data-nav="down" title="Move the price view down">▼</button>
+        <span class="gap"></span>
+        <button data-nav="fit" title="Show everything again">Fit</button>
+    </div>
   </div>
   <div id="panels" data-panel="calls">
   <section id="paper-box" aria-label="Paper calls" hidden>
@@ -649,6 +779,8 @@
       el.hidden = y == null || y < 0 || y > chart.paneSize().height;  // off the pane (the time scale under it is not the pane)
       if (el.hidden) continue;
       const at = Math.max(y, below + Math.max(14, el.offsetHeight)); el.style.top = at + "px"; below = at;  // a tag's own height: two lines on a phone
+      { const last = bars.length ? bars[bars.length - 1].close : null, d = last == null ? null : lv[k].price - last; let em = el.querySelector("em"); if (!em) { em = document.createElement("em"); el.appendChild(em); }  // the new look: how far the line is from the price now, a reading only
+        em.textContent = d == null ? "" : (d > 0 ? "+" : d < 0 ? "−" : "") + Math.abs(Math.round(d)); em.className = d > 0 ? "up" : d < 0 ? "down" : ""; }
     }
   }
   window.addEventListener("resize", queueTags);
@@ -798,7 +930,7 @@
           upColor: cssVar("--candle-up"), downColor: cssVar("--candle-down"), borderVisible: false,
           wickUpColor: cssVar("--candle-up"), wickDownColor: cssVar("--candle-down"),
         })
-      : chart.addSeries(LightweightCharts.LineSeries, { color: cssVar("--line"), lineWidth: 2, crosshairMarkerRadius: 4 });
+      : chart.addSeries(LightweightCharts.LineSeries, { color: cssVar(document.documentElement.dataset.day === "up" ? "--candle-up" : document.documentElement.dataset.day === "down" ? "--candle-down" : "--line"), lineWidth: 2, crosshairMarkerRadius: 4 });
     series.applyOptions({ autoscaleInfoProvider: (o) => autoscale(o), lastValueVisible: false, priceLineVisible: false });  // the price now is drawn by markNow
     nowLine = null;  // it went with the old series
     series.setData(toPoints(bars));
@@ -1011,7 +1143,7 @@
   function rowCells(t) {
     const strike = strikeOf(t);
     return `<td class="when">${callTime(t.signalTime)}${t.entryTime != null ? `<small>fired ${firedWhen(t)}</small>` : ""}</td>`
-      + `<td class="call">Buy ${t.side}${strike != null ? ` · ${strike} ${t.side}` : ""}</td>`
+      + `<td class="call"><span class="chip ${t.side === "CE" ? "ce" : "pe"}">Buy ${t.side}${strike != null ? ` · ${strike} ${t.side}` : ""}</span></td>`
       + `<td>${signalWord(t)} ${pctOf(t)} · ${fmt.format(t.level)}</td>`;
   }
   // The owner's words (12 October): "On the line" for a held signal; a crossed one says which way, "Crossed above" (Buy CE) or
@@ -1232,6 +1364,8 @@
     document.getElementById("last").textContent = money(s.last);
     const delta = document.getElementById("delta");
     delta.className = dir;
+    document.getElementById("price-card").className = dir;  // the new look: the price's card in the day's colour, green up, red down
+    if (document.documentElement.dataset.day !== dir) { document.documentElement.dataset.day = dir; if (series && state.kind !== "candles") makeSeries(); }  // the line chart's line in the day's colour too (red and green, never blue)
     delta.textContent = `${glyph} ${signed.format(s.change)} (${signed.format(s.change_percent)}%)`;
     // the server says whether the market trades now (summary.open; a tick means it does): the price's time
     // then, else "closed" and when the last price is from, so a quiet page never shows the clock
@@ -1716,12 +1850,13 @@
   function fitChart() {
     const el = document.getElementById("chart"); if (!el || !el.offsetParent) return;
     const top = el.getBoundingClientRect().top + window.scrollY, least = matchMedia("(max-width: 600px)").matches ? 300 : 360;
-    const h = Math.max(least, Math.floor(window.innerHeight - top - 78)) + "px"; if (el.style.height !== h) el.style.height = h;
+    const h = Math.max(least, Math.floor(window.innerHeight - top - 132)) + "px"; if (el.style.height !== h) el.style.height = h;  // 132: the time scale, the card's foot and the Signals table tick under it
   }
   window.addEventListener("resize", fitChart); new ResizeObserver(fitChart).observe(document.getElementById("summary")); setTimeout(fitChart, 0); setTimeout(fitChart, 1500);
   function showPanel(which) {
     try { sessionStorage.setItem("panel", which); } catch (e) {}  // kept across this tab's reloads (17 October, the owner: an open OI chart came back on Paper calls after a deploy)
     document.getElementById("panels").dataset.panel = which;
+    document.querySelector("main").dataset.panel = which;  // the new look: the Signals table tick stands under the chart on Paper calls and Calls with Signals only
     document.getElementById("tab-calls").classList.toggle("on", which === "calls");
     document.getElementById("tab-aaa").classList.toggle("on", which === "aaa");
     showAaa(which === "aaa");
@@ -1988,7 +2123,7 @@
     const rows = run.trades.concat(run.stratTrades || []).filter(t => ticked[t.rule]).sort((a, b) => b.signalTime - a.signalTime || (a.rule < b.rule ? -1 : 1)).map(t => {  // one table (2 December, the owner: "merge all signals in one table only no seperate tables"): the page's calls and the ticked strategies' calls of the day, the newest first
       const tr = document.createElement("tr");
       tr.innerHTML = `<td class="when">${timeOnly(t.signalTime)}</td>`
-        + `<td class="call">Buy ${t.side}</td>`
+        + `<td class="call"><span class="chip ${t.side === "CE" ? "ce" : "pe"}">Buy ${t.side}</span></td>`
         + `<td>Rule:- ${t.more ? t.kind : STRATEGY_NAMES[t.rule] ? STRATEGY_NAMES[t.rule] : { "day break": "Day Break", "double top": "Double Top", "double top (strict)": "Double Top (strict)", "double bottom": "Double Bottom", "triple top": "Triple Top", "triple bottom": "Triple Bottom", "falling wedge": "Falling Wedge", "rising wedge": "Rising Wedge", "bullish rectangle": "Bullish Rectangle", "bullish symmetrical triangle": "Bullish Symmetrical Triangle", "bearish symmetrical triangle": "Bearish Symmetrical Triangle", "ascending triangle": "Ascending Triangle", "descending triangle": "Descending Triangle" }[t.rule] || t.rule}${t.parallel ? `<small class="parallel" title="This pattern is ticked in Settings: its signal fired as a call of its own, beside the page's other calls">Parallel call</small>` : ""}</td>`  // the rule's name; a ticked pattern's own call beside the page's (23 November) (the owner, 21 October: "Rule:- Double Top, Double bottom, Triple top etc, whatever we will build")
         ;
       return tr;
@@ -2029,6 +2164,28 @@
     head.addEventListener("dragend", () => { from = null; clear(); });
   })();
 
+  (() => {  // ---- the new look's own parts (2 December): looks and where things stand; they read nothing that decides a call
+    // the Signals table tick: the tables of Paper calls and Calls with Signals show only while it is on; kept on this browser
+    const tick = document.getElementById("table-tick"), panels = document.getElementById("panels");
+    let on = false; try { on = localStorage.getItem("signalsTable") === "1"; } catch (e) {}
+    const set = () => { tick.checked = on; panels.classList.toggle("no-table", !on); setTimeout(fitChart, 0); };
+    tick.addEventListener("change", () => { on = tick.checked; try { localStorage.setItem("signalsTable", on ? "1" : "0"); } catch (e) {} set(); }); set();
+    document.querySelector("main").dataset.panel = panels.dataset.panel;
+    // the three indices in the top line: this page's own marked; the two others with their change, read once a minute from the quotes the Main Menu page shows
+    const NAMES = ["NIFTY 50", "NIFTY BANK", "SENSEX"], SHORT = { "NIFTY 50": "N50", "NIFTY BANK": "BNK", "SENSEX": "SNX" }, box = document.getElementById("ix-chips");
+    const draw = (quotes) => { box.replaceChildren(...NAMES.map(n => { const a = document.createElement("a"), q = (quotes || []).find(x => x.name === n); a.className = "ix" + (n === name ? " on" : ""); a.href = "/index/" + encodeURIComponent(n) + (TAB ? "#t=" + encodeURIComponent(TAB) : ""); if (n === name) a.setAttribute("aria-current", "page");
+      const i = document.createElement("i"); i.textContent = SHORT[n]; a.append(i, n);
+      if (n !== name && q && q.change_percent != null) { const sm = document.createElement("small"), d = q.change_percent; sm.className = d > 0 ? "up" : d < 0 ? "down" : ""; sm.textContent = (d > 0 ? "▲ " : d < 0 ? "▼ " : "") + Math.abs(d).toFixed(2) + "%"; a.append(sm); }
+      return a; })); };
+    draw(null);
+    const load = async () => { if (document.hidden) return; try { const r = await fetch("/indices/all", withTab()); if (r.ok) draw((await r.json()).quotes); } catch (e) {} };
+    setTimeout(load, 1500); setInterval(load, 60000);
+    // the short list of time frames: a press sets the Time frame box and fires its own change; the box stays for the longer ones
+    const sel = document.getElementById("interval"), pills = [...document.querySelectorAll("#tf-pills button")];
+    const mark = () => { pills.forEach(b => b.classList.toggle("on", b.dataset.tf === sel.value)); document.getElementById("tf-more").classList.toggle("quick", pills.some(b => b.dataset.tf === sel.value)); };
+    pills.forEach(b => b.addEventListener("click", () => { if (sel.value === b.dataset.tf) return; sel.value = b.dataset.tf; sel.dispatchEvent(new Event("change", { bubbles: true })); mark(); }));
+    sel.addEventListener("change", mark); setTimeout(mark, 0); setTimeout(mark, 1200);
+  })();
   document.getElementById("move").value = state.period;
   document.getElementById("interval").value = state.view;
   load();
