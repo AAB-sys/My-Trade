@@ -116,6 +116,8 @@
   .card .bar i { position: absolute; top: -3px; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: var(--ink); box-shadow: 0 0 0 3px var(--soft); }
   .card .pd { display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: 11.5px; color: var(--muted); margin-top: 8px; }
   .card .pd b { color: var(--amber); font-weight: 600; }
+  /* 2 December, the owner: "make the highlighted word Bold and readable , and Numbers should be in normal font", then "apply it on every page, this is just to make the font bold": the words bold and dark, the figures beside them in the normal weight */
+  .card .pd { color: var(--ink); font-weight: 700; } .card .pd b { font-weight: 400; }
   .card .rng[hidden], .card .pd[hidden] { display: none; }
   .card .spark { width: 100%; height: 64px; margin-top: 8px; position: relative; color: var(--g); }
   .card .spark .prev { stroke: var(--ink); stroke-opacity: 0.22; }

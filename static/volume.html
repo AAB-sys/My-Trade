@@ -238,7 +238,12 @@
   :root { --prev-day: #d97706; --prev-mid: #2563eb; }  /* the previous day's mid line (24 November): blue */  /* amber: the previous day's readings in AAA_V1 */
   body.embed #info .prev .k, body.embed #info .prev .v { color: var(--prev-day); font-weight: 600; }
   body.embed #info .prev.mid .k, body.embed #info .prev.mid .v { color: var(--prev-mid); }  /* the mid figure in blue, as its line */
-  :root[data-theme="dark"] { --prev-day: #fbbf24; --prev-mid: #60a5fa; }  /* AAA_V1: the chart alone, inside the index page */
+  :root[data-theme="dark"] { --prev-day: #fbbf24; --prev-mid: #60a5fa; }
+  /* 2 December, the owner: "make the highlighted word Bold and readable , and Numbers should be in normal font", then "apply it on every page, this is just to make the font bold": the words bold and dark, the figures beside them in the normal weight */
+  #legend .k, #info .k, #panel .row .k { color: var(--ink); font-weight: 700; } #legend .v, #info .v { font-weight: 400; }
+  body.embed #info .prev .k { font-weight: 700; } body.embed #info .prev .v { font-weight: 400; }
+  #tools label.box { color: var(--ink); font-weight: 700; } #tools label.box select { font-weight: 400; }
+  /* AAA_V1: the chart alone, inside the index page */
   :root[data-theme="dark"] #panel .flag { color: #fbbf24; }
   @media (max-width: 900px) and (min-width: 601px) { #panel { width: 280px; } }
   @media (max-width: 600px) {
