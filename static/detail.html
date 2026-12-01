@@ -152,11 +152,7 @@
   #paper thead th { position: sticky; top: 0; background: var(--page); z-index: 2; box-shadow: inset 0 -1px 0 var(--border); }
   #signals thead th { position: sticky; top: 0; background: var(--surface); z-index: 2; box-shadow: inset 0 -1px 0 var(--border); }  /* fixed in its scroll box, as the OI chart's header */
   #signals th, #signals td { padding-left: 10px; }
-  #signals td.when small, #signals td.target small { display: block; color: var(--muted); font-weight: 400; }
   #signals td small.parallel { display: block; color: var(--watch); font-weight: 600; }  /* a ticked pattern's own call beside the page's (23 November) */
-  #signals td.up { color: var(--up); } #signals td.down { color: var(--down); }
-  #signals td.cand.carry { color: var(--up); font-weight: 600; } #signals td.cand.exit { color: var(--down); font-weight: 600; }
-  #signals tr.ended td { color: var(--ink-2); }
   /* the Double Bottom's shadow log under the Calls with Signals table (27 October): version 2 in the table, version 3 in shadow */
   #dblog-box { margin-top: 16px; }
   #dblog-box h3 { font-size: 14px; font-weight: 600; margin: 0 0 4px; }
@@ -367,6 +363,22 @@
   #dashboard { background: #4f46e5; border-color: #4f46e5; color: #ffffff; }
   #dashboard:hover { background: #4338ca; border-color: #4338ca; color: #ffffff; }
   @media (max-width: 600px) { .top h1, .top #last { font-size: 16px; } .top .hero { flex-basis: 100%; order: 3; } .summary { margin: 6px 0; } .fig { gap: 4px; } }
+  /* Calls with Signals as a list of signals (2 December, the owner: "put the same format of table from paper calls to the calls with signal
+     ... Only the current days siganls should be displayed on that table ... no more columsn"; "keep the scrolling option up and down, freeze
+     the header row"): the Paper calls table's frame and three columns, in its own scroll box, the header row fixed, the day above it */
+  #signals-date { margin: 0 0 8px; font-size: 14px; font-weight: 700; color: var(--ink); }
+  .chain-scroll.signals-scroll { max-height: 60vh; border-radius: 12px; }
+  #signals { width: 100%; table-layout: fixed; font-size: 14px; }
+  #signals th, #signals td { text-align: left; padding: 10px 16px; white-space: normal; vertical-align: middle; }
+  #signals thead th { background: var(--page); color: var(--ink); font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; box-shadow: inset 0 -1px 0 var(--border); border-bottom: 0; }
+  #signals th + th, #signals td + td { border-left: 1px solid var(--border); }
+  #signals tbody tr:last-child td { border-bottom: 0; }
+  #signals tbody tr:nth-child(even) td { background: color-mix(in srgb, var(--ink) 3%, transparent); }
+  #signals th:first-child, #signals td:first-child { width: 22%; }
+  #signals th:nth-child(2), #signals td:nth-child(2) { width: 30%; }
+  #signals td.when, #signals td.call { font-weight: 600; }
+  #signals td.none { color: var(--muted); font-weight: 400; }
+  @media (max-width: 600px) { #signals { font-size: 13px; } #signals th, #signals td { padding: 8px 10px; } #signals th:first-child, #signals td:first-child { width: 31%; } #signals th:nth-child(2), #signals td:nth-child(2) { width: 29%; } }
 </style>
 </head>
 <body>
@@ -509,9 +521,12 @@
       <button type="button" class="pill" id="signals-settings" aria-haspopup="dialog" title="Indicators: active or inactive"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>Settings</button>
       <p id="vwap-meter" hidden></p>
     </div>
+    <!-- 2 December, the owner, with the place under Settings marked: "put the date in red marked box"; "whever new day comes, date should
+         be updates automatically": the day whose signals the table lists, written by drawSignals from the day's candles -->
+    <p id="signals-date" hidden></p>
     <div class="chain-scroll signals-scroll">
       <table id="signals">
-        <thead><tr><th>Time</th><th>Call (CE/PE)</th><th>Signal</th><th>Call Entry</th><th>Call Target</th><th class="opt">Premium Paid -> Now</th><th class="opt">Total Profit/Loss</th><th>Candle status</th><th>Reason</th></tr></thead>
+        <thead><tr><th>Time</th><th>Call (CE/PE)</th><th>Signal</th></tr></thead>
         <tbody></tbody>
       </table>
     </div>
@@ -2037,6 +2052,7 @@
     drawVwapMeter(null);
     drawStratLog([], null);
     document.querySelector("#signals tbody").replaceChildren();
+    document.getElementById("signals-date").hidden = true;
     drawDbLog(null);
     drawMoreLog(null);
     if (signalMarkers && signalMarkers.series === series) setSignalMarkers([]);
@@ -2111,36 +2127,21 @@
     const vwapOn = typeof MorePat !== "undefined" && run.bars.length > 0;  // on every index the strict VWAP rule runs on (22 November: NIFTY 50 and SENSEX)
     setVwapLine(vwapOn ? MorePat.vwapSeries(run.bars, run.volumes).map((v, i) => ({ time: run.bars[i].time + IST_OFFSET, value: v })) : [], run.volumes ? "VWAP" : "VWAP avg");
     drawVwapMeter(vwapOn && state.interval === "5m" && !run.dayEnd ? MorePat.vwapGap(run.bars, run.bars.length - 1, guideAtrs.slice(guideBase), run.volumes) : null, run.bars);  // 5-minute candles only (the candles the VWAP rule reads), while the day runs
-    const body = document.querySelector("#signals tbody");
+    // The table: a list of the day's signals (2 December, the owner: "put the same format of table from paper calls to the calls with signal";
+    // "no more columsn"): the signal candle's time, the call, the rule's name. Call Entry, Call Target, Premium, Profit/Loss, Candle status
+    // and Reason are off the table; the day stands above it (signals-date), so a time carries no day
+    const body = document.querySelector("#signals tbody"), timeOnly = (epoch) => istTime(epoch, false).replace(/\b0(\d:)/, "$1").replace(/\b(am|pm)\b/, m => m.toUpperCase());
+    const day = document.getElementById("signals-date");
+    day.textContent = run.bars.length ? new Date((run.bars[0].time + IST_OFFSET) * 1000).toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }) : ""; day.hidden = !day.textContent;
     const rows = run.trades.slice().sort((a, b) => b.signalTime - a.signalTime).map(t => {
-      const tr = document.createElement("tr"); tr.className = t.exit != null ? "ended" : "";
-      const sideWord = t.side === "PE" ? "above" : "below", now = (run.bars && run.bars.length ? run.bars[run.bars.length - 1].close : t.entry), pts = t.exit != null ? t.points : NewRule.round2(t.side === "CE" ? now - t.entry : t.entry - now);  // an open call: against the price now (the forming candle's close)
-      const status = t.exit != null ? "Take Exit" : t.stage === 2 && (t.trailAtr == null || t.best > 0) ? "Hold" : `Buy ${t.side}`;  // a call with its own wide stop (NEWHIGH-TREND) starts on stage 2: Hold only once it is in profit
-      const tag = t.rule === "double bottom" || t.rule === "triple bottom" ? "B" : "T", points = t.more || t.rule === "day break" ? "" : t.upperLine ? `H1 ${callTime(t.h1Time)} · H2 ${callTime(t.h2Time)} · L1 ${callTime(t.l1Time)} · L2 ${callTime(t.l2Time)}` : `${tag}1 ${callTime(t.t1Time)} · ${tag}2 ${callTime(t.t2Time)}` + (t.t3Time ? ` · ${tag}3 ${callTime(t.t3Time)}` : "");
-      const guide = guideOf(t);
-      const entryMsg = t.more && t.trailAtr != null ? `BUY ${t.side}: ${t.kind} · a close ${t.side === "CE" ? "above" : "below"} the last 12 candles' ${t.side === "CE" ? "high" : "low"} ${fmt.format(t.L)} · its own exit: the stop starts at ${fmt.format(t.stopAt)} (${t.trailAtr} ATR) and follows the best close ${t.trailAtr} ATR behind, never back` : t.more ? `BUY ${t.side}: ${t.kind} · level ${fmt.format(t.L)}${t.target != null ? ` · pattern target ${fmt.format(t.target)}` : guide != null ? ` · no pattern target: 1 ATR guide ${fmt.format(guide)}, the stop sells it` : ""}${t.note ? ` · ${t.note}` : ""}`  // the 14 more patterns (30 October)
-        : t.rule === "day break" ? `BUY ${t.side}: the day's ${t.side === "CE" ? "high" : "low"} so far, ${fmt.format(t.L)}, broken by a close (from 11:15) · the stop at it${guide != null ? ` · no pattern target: 1 ATR guide ${fmt.format(guide)}` : ""}`  // Day Break (22 November)
-        : t.rule === "bullish rectangle" ? (t.side === "CE" ? `BUY CE: bullish rectangle broke out · ${points} · resistance ${fmt.format(t.resistance)} · pattern target ${fmt.format(t.target)}` : `BUY PE: bullish rectangle failed · ${points} · support ${fmt.format(t.support)} broken · pattern target ${fmt.format(t.target)}`)  // the rectangle document's messages, section 11
-        : t.rule === "ascending triangle" ? `BUY CE: ascending triangle broke out · ${points} · resistance ${fmt.format(t.resistance)} · pattern target ${fmt.format(t.target)}`  // the four triangle documents' messages (22 October)
-        : t.rule === "descending triangle" ? `BUY PE: descending triangle broke down · ${points} · support ${fmt.format(t.support)} · pattern target ${fmt.format(t.target)}`
-        : t.upperLine ? `BUY ${t.side}: ${t.kind} · ${points} · break level ${fmt.format(t.L)} · pattern target ${fmt.format(t.target)}`  // the wedge documents' message
-        : t.kind === "double bottom failed" || t.kind === "triple bottom failed" ? `BUY PE: ${t.rule} failed · ${points} · support ${fmt.format(t.support)} broken · pattern target ${fmt.format(t.target)}`  // the documents' entry messages
-        : t.kind === "triple top failed" ? `BUY CE: triple top failed · ${points} · resistance ${fmt.format(t.resistance)} broken · pattern target ${fmt.format(t.target)}`
-        : `BUY ${t.side}: ${t.kind} · ${points} · neckline ${fmt.format(t.neckline)} · pattern target ${fmt.format(t.target)}`;
-      const trailName = `the trailing stop ${fmt.format(t.stop)}`;  // the ATR trail (22 October: half an ATR behind the best close)
-      const reason = t.exit == null ? (t.stage === 2 && (t.trailAtr == null || t.best > 0) ? `In profit, continue · sell if a candle closes ${sideWord} ${trailName} · it follows the best close, ${t.trailAtr != null ? t.trailAtr + " ATR" : "half an ATR"} behind, never back` : entryMsg)
-        : t.how === "trail" ? `${callTime(t.exitTime)} candle · Sell: index candle closed ${sideWord} ${trailName}`
-        : t.how === "reclaim" ? `${callTime(t.exitTime)} candle · Reclaim: closed back ${sideWord} ${fmt.format(t.L)}`
-        : t.how === "retouch" ? `${callTime(t.exitTime)} candle · Retouch: came back to the signal candle's open ${fmt.format(t.c1.open)}` : `${callTime(t.exitTime)} candle · End of day`;
-      tr.innerHTML = `<td class="when">${callTime(t.signalTime)}<small>in at ${callTime(t.entryTime)}</small></td>`
+      const tr = document.createElement("tr");
+      tr.innerHTML = `<td class="when">${timeOnly(t.signalTime)}</td>`
         + `<td class="call">Buy ${t.side}</td>`
         + `<td>Rule:- ${t.more ? t.kind : { "day break": "Day Break", "double top": "Double Top", "double top (strict)": "Double Top (strict)", "double bottom": "Double Bottom", "triple top": "Triple Top", "triple bottom": "Triple Bottom", "falling wedge": "Falling Wedge", "rising wedge": "Rising Wedge", "bullish rectangle": "Bullish Rectangle", "bullish symmetrical triangle": "Bullish Symmetrical Triangle", "bearish symmetrical triangle": "Bearish Symmetrical Triangle", "ascending triangle": "Ascending Triangle", "descending triangle": "Descending Triangle" }[t.rule] || t.rule}${t.parallel ? `<small class="parallel" title="This pattern is ticked in Settings: its signal fired as a call of its own, beside the page's other calls">Parallel call</small>` : ""}</td>`  // the rule's name; a ticked pattern's own call beside the page's (23 November) (the owner, 21 October: "Rule:- Double Top, Double bottom, Triple top etc, whatever we will build")
-        + `<td>${fmt.format(t.entry)}</td>`
-        + `<td class="target">${t.target == null ? (guide != null ? `guide ${fmt.format(guide)}` : "—") : fmt.format(t.target)}<small>${t.exit != null ? `sold at ${callTime(t.exitTime)} · ${fmt.format(t.exit)}` : `stop ${fmt.format(t.stop)}`}</small></td>`
-        + `<td class="opt">—</td><td class="opt ${pts > 0 ? "up" : pts < 0 ? "down" : ""}">${pts > 0 ? "+" : ""}${fmt.format(pts)} pts</td>`
-        + `<td class="cand ${t.exit != null ? "exit" : "carry"}">${status}</td><td>${reason}</td>`;
+        ;
       return tr;
     });
+    if (!rows.length) { const tr = document.createElement("tr"); tr.innerHTML = `<td class="none" colspan="3">No signal yet today</td>`; rows.push(tr); }
     body.replaceChildren(...rows);
     drawStratLog(strategyLogRows(run), run.strategies);
     drawDbLog(run.dbLog);
