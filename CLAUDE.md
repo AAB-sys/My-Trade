@@ -690,6 +690,45 @@ branch from `main`.
   sessions asked of `/detail`; AAA_V2 no longer asks one. Sync in layout's crosshair also moves the other charts' legends.
   Where Chartink draws a tool more simply than its name (Long/Short Position with no stop or target, pattern tools with no letters),
   AAA_V2 does the same: the owner asked for the same chart. It has NO rule and gives no call; no other page reads or writes it.
+  The Footprint (30 November, the owner: "yes build it on AAA_V2 for all 3 indices"): an entry of the Indicators window (first of
+  the built-in list; `kind: "footprint"`, no layers, its settings in `fp`, its gear `aaa2fp.js` settingsBox) that shows inside each
+  candle, at each price, how much of the index FUTURES was bought (at the seller's price) and sold (at the buyer's price). The server
+  records it (`footprint.py`): `main.stream_forever` adds each index's nearest futures contract (and the next month's in the last
+  `dhan.ROLL_DAYS` days) to its ONE feed connection in Dhan's Full mode (request 21; the packet as DhanHQ-py 2.3.0 reads it:
+  '<BHBIfHIfIIIIIIffff100s', the day's volume at byte 22, the best bid and ask at bytes 74 and 78); each packet's new volume is a buy
+  at or above the ask standing before it, a sell at or below the bid, between them by the price's move; placed at the INDEX price of
+  that moment (the futures' price less its gap to the index at the last index tick), per minute (the server's clock), a row a point;
+  09:15 to 15:30 only; the first packet after a connection only sets the volume to count from. Kept 5 days in memory and copied to the
+  data branch as `footprint/<date>.json.gz` every 5 minutes while it grows (`footprint_forever`), read back at start, so a merge does
+  not lose the day. Two connections ending within 30 s of adding the futures stop it for half an hour (`STRIKE_SECONDS`,
+  `PAUSE_SECONDS`): the index prices on that connection come first. LIVE, NO DELAY (30 November, the owner: "i want it live data feed
+  and with all live numbers with no delay because it has a huge impact while taking the decision for trade"): every packet of Dhan's
+  that adds trades is sent at once to the AAA_V2 pages of that index over the live connection they already hold (`/ws?live=<index>&fp=1`,
+  `fp_subs`, `push_footprint` right after the price ticks of the same packet; `footprint.feed` returns the minutes it changed,
+  `minutes_of` gives them), and the page puts them into the chart and the legend on the next frame (`fpLive` in aaa2.html). Measured
+  with a stand-in feed: the price 1.2 ms from the feed to the page, the footprint 0.2 ms after it, one update per packet, no asking.
+  `/indices/{name}/footprint?since=` is only the fallback: all every 5 minutes, and the newest every 3 s (open) or once a minute
+  (closed) only when nothing came over the connection for 10 s (`fpStore`, `fpPoll` in aaa2.html); `/health` `feed.footprint`. The page (`static/aaa2fp.js`, a primitive on the chart's invisible line) puts the minutes into the chart's candles
+  and rows of the row size (Auto: about 14 rows a candle, or 1 to 1000 points): a candle 64 px wide and rows 13 px tall show "sold x
+  bought", sold always LEFT and bought RIGHT (the side by place, not by colour alone: the page's green and red fail the colour-blind
+  check), the row shaded by the bigger side, the busiest row outlined, an imbalance (RATIO times the other side one row across, both
+  sides traded; default 3) bold with a bar at its edge, the delta and total under the candle; narrower, the thin candle and bars from a
+  middle line; narrower still, nothing (the legend says zoom in). Seen on 30 November's real NIFTY 50, NIFTY BANK and SENSEX candles
+  (real futures volume, the buy and sell split estimated for the pictures): Auto also wants rows 14 px tall where the figures can show
+  (`NUMBER_PX`); the whole view takes one size of figures, 11 px down to 8 px, so no candle falls back to bars beside others in figures;
+  each candle is scaled to its own busiest row (bars and shading), not the view's: one opening rush left every other candle's bars a
+  pixel long. Quantity as Dhan gives it, or lots (`dhan.lot_size`). EVERY TIME FRAME (30 November, the owner: "This should work on every
+  time frame for example 1 min 5 min 15 min 30 min 1 day etc etc"): a candle takes the minutes between its start and the next candle's,
+  so 1 minute to 4 hours, a day, a week, a month, a quarter and a year all have it; a day older than `KEEP_DAYS` is not dropped but kept
+  as ONE summary of the whole day (`_dayrows`, `_fold`; the answer's `day_rows` at each day's 09:15; `footprint/days.json.gz`, written
+  when a day leaves the minutes and once after each close, read back at start, `DAY_KEEP` = 800 a index), which only candles at least a
+  session long take (`SESSION` in aaa2fp.js; a shorter one would get the whole day in its 09:15 candle). So day, week and month candles
+  keep their footprint for every recorded day; the intraday candles of a day older than five have none. Checked on the 8 saved days of
+  all three indices (18 to 30 November; the last five by the minute, the three before as summaries): all 21 time frames of the menu, each
+  candle's bought and sold equal to the sums made straight from the data. It records only from when the server listened; nothing from
+  before. No rule reads it and it gives no call.
+  `python3 lab/check_footprint.py` (44 checks: the packet against Dhan's library's layout, buy or sell, the placing, the minutes, the
+  reconnect, the copy saved and read back, the half-hour stop, the day summaries, the minutes changed by each packet).
 - The server's own Dhan token (19 November, the owner: "what about TOTP option on Dhan ?", "yes, build it"): with `DHAN_PIN` and
   `DHAN_TOTP_SECRET` set in the host's settings (never in the repo or a chat), `dhan.py` makes a 24-hour token itself
   (`renew_token`: POST `auth.dhan.co/app/generateAccessToken` with the client id, the PIN and the 6-digit code, `totp_code`): each

@@ -144,7 +144,12 @@
   const layer = (measure, params, look) => Object.assign({ kind: "line", measure, params: params || byKey(measure).p.map(p => p[1]), type: "Line", width: 1, style: "solid", legend: true, label: true, sticky: false, offset: 0, autoscale: false, color: null, rules: [], thresholds: [], enabled: true }, look || {});
   const band = (up, lo, params, look) => Object.assign({ kind: "band", upper: { measure: up, params: params || byKey(up).p.map(p => p[1]) }, lower: { measure: lo, params: params || byKey(lo).p.map(p => p[1]) }, width: 1, style: "solid", legend: true, label: true, offset: 0, upperColor: "#2962ff", lowerColor: "#2962ff", fill: "rgba(41, 98, 255, 0.08)", enabled: true }, look || {});
   const SET = (name, sub, layers) => ({ name, sub, layers });
+  // the Footprint (30 November, the owner: "yes build it on AAA_V2 for all 3 indices"): not a measure of the candles but the index futures'
+  // buying and selling at each price, recorded by the server from Dhan's live feed (footprint.py) and drawn by aaa2fp.js; a set with no layers,
+  // its settings in `fp` (aaa2fp.js FP_DEFAULT), its gear the footprint's own settings
+  const FOOTPRINT = () => ({ name: "Footprint", kind: "footprint", sub: false, layers: [], fp: {}, visible: true, description: "The index futures' buying and selling at each price, from Dhan's live feed" });
   const BUILTIN = () => [
+    FOOTPRINT(),
     SET("RSI", true, [layer("rsi", [14], { color: "#7e57c2", thresholds: [{ value: 70, line: "#0036FF", above: "#00FF00", below: "#FF0000", enabled: false }, { value: 30, line: "#0036FF", above: "#00FF00", below: "#FF0000", enabled: false }] })]),
     SET("MACD", true, [layer("macd_line", [26, 12, 9], { color: "#2962ff" }), layer("macd_signal", [26, 12, 9], { color: "#ff6d00" }), layer("macd_histogram", [26, 12, 9], { type: "Histogram", color: "#26a69a", rules: [{ op: "<", value: 0, color: "#ef5350", enabled: true }] })]),
     SET("Bollinger Bands", false, [band("upper_bb", "lower_bb", [20, 2]), layer("sma", ["close", 20], { color: "#ff6d00" })]),
@@ -247,9 +252,10 @@
       for (let i = chart.panes().length - 1; i >= 1; i--) { const p = chart.panes()[i]; if (!p.getSeries().length) try { chart.removePane(i); } catch (e) {} }
     }
     let shownN = 0, shownFirst = null;  // the candles the series were last built or refreshed with (refreshLast)
+    function tellFootprint() { if (A.footprint) { const f = sets.find(s => s.kind === "footprint" && s.visible); A.footprint.setConfig(f ? f.fp || {} : null); } }
     function build() {
       teardown(); cache.clear();
-      if (!bars.length) { paintLegend(); return; }
+      if (!bars.length) { paintLegend(); tellFootprint(); return; }
       let pane = 1; paneOf = {};
       sets.forEach((s, si) => {
         const takes = s.sub && s.visible && s.layers.some(l => l.enabled);
@@ -292,6 +298,7 @@
       const panes = chart.panes(); panes.forEach((p, i) => { try { p.setStretchFactor(i === 0 ? 3 : 1); } catch (e) {} });
       paintLegend();
       shownN = bars.length; shownFirst = bars.length ? bars[0].time : null;
+      tellFootprint();
       requestAnimationFrame(() => { legendKey = ""; paintLegend(); if (A.onBuilt) A.onBuilt(); });  // once the panes have their heights
     }
     // A live price on a long history (29 November: years of candles behind AAA_V2's presets): only the last values are computed again and set
@@ -372,13 +379,14 @@
     function paramText(l) { if (l.kind === "band") return `${byKey(l.upper.measure).label} {${l.upper.params.join(", ")}}`; const ps = l.params.filter(x => x !== "" && x != null); return ps.length ? `{${ps.join(", ")}}` : ""; }
     let legendKey = "";
     function valuesHtml(s, si, idx) {
+      if (s.kind === "footprint") return A.footprint ? A.footprint.legendHtml(idx) : "";
       return s.layers.map((l, li) => { if (l.kind === "band") { const b = built.filter(x => x.set === si && x.layer === li); return b.map(x => `<span style="color:${x.part === "upper" ? l.upperColor : l.lowerColor}">${fmt(x.vals[idx - (l.offset || 0)])}</span>`).join(" "); }
         const b = built.find(x => x.set === si && x.layer === li); if (!b || !l.legend) return ""; const v = b.vals[idx - (b.offset || 0)]; return `<span style="color:${colorAt(l, v, idx - (b.offset || 0), b.vals)}">${fmt(v)}</span>`; }).join(" ");
     }
     function paintLegend() {
       const paneTops = chart.panes().map(p => { try { const el = p.getHTMLElement(); const r = el.getBoundingClientRect(), wr = A.wrap.getBoundingClientRect(); return Math.round(r.top - wr.top); } catch (e) { return 0; } });
       const idx = hoverT == null ? bars.length - 1 : bars.findIndex(b => b.time === hoverT);
-      const key = JSON.stringify([sets.map(s => [s.name, s.visible, s.sub, s.layers.length, s.layers.map(paramText)]), collapsed, paneTops, built.length]);
+      const key = JSON.stringify([sets.map(s => [s.name, s.visible, s.sub, s.layers.length, s.kind === "footprint" ? JSON.stringify(s.fp || {}) : s.layers.map(paramText)]), collapsed, paneTops, built.length]);
       if (key === legendKey) {  // only the figures change as the pointer moves: the rows and their buttons stay where they are
         for (const row of legendBox.querySelectorAll(".row[data-set]")) { const si = Number(row.dataset.set); row.querySelector(".vals").innerHTML = valuesHtml(sets[si], si, idx); }
         return;
@@ -388,7 +396,7 @@
       sets.forEach((s, si) => {
         const p = paneOf[si] || 0, top = (paneTops[p] || 0) + (p === 0 ? 30 + mainRow++ * 22 : 4);
         if (p === 0 && collapsed) return;
-        const ins = s.layers.length === 1 ? paramText(s.layers[0]) : "";
+        const ins = s.kind === "footprint" ? (A.footprint ? A.footprint.inputsText(s.fp || {}) : "") : s.layers.length === 1 ? paramText(s.layers[0]) : "";
         html += `<div class="row${s.visible ? "" : " off"}" style="top:${top}px" data-set="${si}"><span class="nm" data-a="edit">${esc(s.name)}</span>${ins ? `<span class="in">${esc(ins)}</span>` : ""}<span class="vals">${valuesHtml(s, si, idx)}</span>`
           + `<span class="bt"><button type="button" data-a="vis" title="${s.visible ? "Hide" : "Show"}">${svg(s.visible ? "eye" : "eyeOff")}</button><button type="button" data-a="edit" title="Settings">${svg("gear")}</button>`
           + `<button type="button" data-a="up" title="Move up">${svg("up")}</button><button type="button" data-a="down" title="Move down">${svg("down")}</button><button type="button" data-a="rm" title="Remove">${svg("x")}</button></span></div>`;
@@ -403,6 +411,7 @@
       if (a === "fold") { collapsed = !collapsed; paintLegend(); return; }
       const si = Number(b.closest("[data-set]").dataset.set), s = sets[si];
       if (a === "vis") s.visible = !s.visible;
+      else if (a === "edit" && s.kind === "footprint") { if (A.footprint) A.footprint.settings(clone(s.fp || {}), (fp) => { s.fp = fp; save(); build(); }); return; }
       else if (a === "edit") { editor(clone(s), (ns) => { sets[si] = withId(ns); save(); build(); }); return; }
       else if (a === "up" && si > 0) [sets[si - 1], sets[si]] = [sets[si], sets[si - 1]];
       else if (a === "down" && si < sets.length - 1) [sets[si + 1], sets[si]] = [sets[si], sets[si + 1]];
@@ -427,7 +436,7 @@
       const list = () => { const all = tab === "Built-in" ? BUILTIN() : tab === "My indicators" ? mine : BUILTIN().concat(mine).filter(s => favs.includes(s.name)); return all.filter(s => !q || s.name.toLowerCase().includes(q.toLowerCase())); };
       const paint = () => {
         for (const b of w.querySelectorAll("[data-tab]")) b.classList.toggle("on", b.dataset.tab === tab);
-        const L = list(); w.querySelector(".lst").innerHTML = L.length ? L.map((s, i) => `<div class="r" data-i="${i}"><button type="button" class="i${favs.includes(s.name) ? " on" : ""}" data-fav="${esc(s.name)}" title="Favourite">${svg("star")}</button><span class="nm">${esc(s.name)}</span><span class="pn">${s.sub ? "Lower pane" : "Price chart"} · ${s.layers.length} layer${s.layers.length === 1 ? "" : "s"}</span>${tab === "My indicators" ? `<button type="button" class="i" data-del="${i}" title="Delete">${svg("trash")}</button>` : ""}</div>`).join("") : `<p class="muted">Nothing here yet.</p>`;
+        const L = list(); w.querySelector(".lst").innerHTML = L.length ? L.map((s, i) => `<div class="r" data-i="${i}"><button type="button" class="i${favs.includes(s.name) ? " on" : ""}" data-fav="${esc(s.name)}" title="Favourite">${svg("star")}</button><span class="nm">${esc(s.name)}</span><span class="pn">${s.kind === "footprint" ? "Price chart · futures buying and selling at each price" : `${s.sub ? "Lower pane" : "Price chart"} · ${s.layers.length} layer${s.layers.length === 1 ? "" : "s"}`}</span>${tab === "My indicators" ? `<button type="button" class="i" data-del="${i}" title="Delete">${svg("trash")}</button>` : ""}</div>`).join("") : `<p class="muted">Nothing here yet.</p>`;
       };
       paint();
       w.querySelector("[data-q]").addEventListener("input", (e) => { q = e.target.value; paint(); });
