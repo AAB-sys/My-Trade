@@ -1,0 +1,9 @@
+date,index,time_frame,levels,signal_mode,first_seen_ist,signal_time_ist,level_pct,level_price,kind,option_side,entry_time_ist,index_at_entry,target,exit_time_ist,index_at_exit,points,ended_by,contract,premium_paid,premium_now,sell_below,sold_at_premium,candles_say,exit_said_at_ist,candles_why,carry_deep,beyond_level,beyond_reached,exit_at_ist,parallel,reason,gate,gate_reason,gate_check,gate_advice,paper,lc,lc_reason,lc_check,lc_advice,lc_open_same,plan,plan_reason,builder,builder_rules,premium_low,premium_low_at_ist,stop15_at_ist,stop15_premium,lock,lock_at_ist,lock_points,lock_peak,lock_floor,lock_premium,lock_from,lock_also
+2026-12-01,NIFTY 50,5m,today,both,2026-12-01 09:30,2026-12-01 09:25,100.0%,26037.3,crossed,CE,2026-12-01 09:30,26044.4,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+2026-12-01,NIFTY 50,5m,prev,both,2026-12-01 09:30,2026-12-01 09:25,38.2%,25989.77,crossed,CE,2026-12-01 09:30,26044.4,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+2026-12-01,NIFTY 50,5m,close,both,2026-12-01 09:30,2026-12-01 09:25,-38.2%,26000.71,crossed,CE,2026-12-01 09:30,26044.4,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+2026-12-01,NIFTY BANK,5m,prev,both,2026-12-01 09:30,2026-12-01 09:25,38.2%,64287.34,crossed,CE,2026-12-01 09:30,64477.4,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+2026-12-01,NIFTY BANK,5m,close,both,2026-12-01 09:30,2026-12-01 09:25,-38.2%,64415.92,crossed,CE,2026-12-01 09:30,64477.4,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+2026-12-01,SENSEX,5m,today,both,2026-12-01 09:30,2026-12-01 09:25,78.6%,84825.52,crossed,CE,2026-12-01 09:30,84852.85,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+2026-12-01,SENSEX,5m,prev,both,2026-12-01 09:30,2026-12-01 09:25,23.6%,84725.07,crossed,CE,2026-12-01 09:30,84852.85,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+2026-12-01,SENSEX,5m,close,both,2026-12-01 09:30,2026-12-01 09:25,-23.6%,84720.05,crossed,CE,2026-12-01 09:30,84852.85,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
