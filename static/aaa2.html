@@ -556,9 +556,7 @@
       } else {
         const fresh = aggregate(withVolume(c.raw, c.vol, BASE_SEC[t.base]), t), grew = fresh.length !== c.bars.length; c.bars = fresh;
         if (grew) c.setMain(); else c.updateLast();
-        // the indicators follow the price by their last values only (refreshLast), on every history: until 1 December a short history took every
-        // pane down and built it again each second (setBars), so the legend's buttons were new elements once a second and a click on one was lost
-        if (Date.now() - redrawAt > 1000) { redrawAt = Date.now(); if (c.ind) c.ind.refreshLast(c.bars); if (c.tools) c.tools.redraw(); }
+        if (Date.now() - redrawAt > 1000) { redrawAt = Date.now(); if (c.ind) c.ind.setBars(c.bars); if (c.tools) c.tools.redraw(); }
       }
       if (c.hover == null) { c.drawLegend(); drawZoomPreview(c); }
     };
