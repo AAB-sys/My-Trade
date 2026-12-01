@@ -850,7 +850,7 @@
     // ---------------------------------------------------------------- the cursor styles
     let cursorFx = null, mouse = null, trail = [];
     function applyCursor() {
-      const c = st.tool ? "Cross" : st.cursor, dark = matchMedia("(prefers-color-scheme: dark)").matches;
+      const c = st.tool ? "Cross" : st.cursor, theme = document.documentElement.dataset.theme, dark = theme ? theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;  /* the page's own white-or-dark choice first (2 December) */
       A.wrap.classList.toggle("cur-hide", c === "Dot" || c === "Demonstration" || c === "Laser"); A.wrap.classList.toggle("cur-arrow", c === "Arrow");
       const lines = c === "Cross" || c === "Dot" || c === "Demonstration";
       chart.applyOptions({ crosshair: { vertLine: { visible: lines, labelVisible: c !== "Arrow" && c !== "Laser" }, horzLine: { visible: lines, labelVisible: c !== "Arrow" && c !== "Laser" } } });
