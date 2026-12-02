@@ -127,6 +127,48 @@ FAM.fvg = { grid: { rel: [0.5, 1], wait: [0, 2, 4], stop: ["far", "mid"], trail:
 FAM.gapfail = { grid: { minGap: [0.1, 0.2, 0.3], until: ["09:45", "10:15", "11:15"], stop: ["hi", "pdc"], buf: [0.5, 1], rr: [0, 1.5, 2.5], trail: [0, 4] }, mk: (b, c, o) => { if (!c.pdc || !c.adr) return null; const gap = b[0].open - c.pdc; if (Math.abs(gap) < o.minGap * c.adr) return null; const up = gap > 0; let done = false;
   return (k) => { if (done || b[k].hm > o.until) return null; if (!(up ? b[k].close < c.pdc : b[k].close > c.pdc)) return null; done = true; let ext = up ? -Infinity : Infinity; for (let i = 0; i <= k; i++) ext = up ? Math.max(ext, b[i].high) : Math.min(ext, b[i].low);
     return { side: up ? "PE" : "CE", stop: o.stop === "hi" ? ext : c.pdc + (up ? 1 : -1) * o.buf * c.atr[k] }; }; } };
+// idea 15 (26 Nov, ULTROAN's question Y1: NIFTY 50's low of the day was yesterday's POC to the point): a candle touches yesterday's POC (the profile by time)
+// and closes back on the side it came from, in its colour (from above: low <= POC, close > POC, green -> CE; from below the mirror -> PE), the candle before
+// closed on that side; `side` 1 = only when the day opened on that side too; stop beyond the candle by stopAtr ATR; target rr x risk or 15:15.
+FAM.ypoc = { grid: { until: ["10:15", "12:00", "14:30"], stopAtr: [0.5, 1.5], rr: [0, 1.5, 3], side: [0, 1], max: [1, 2] }, mk: (b, c, o) => { const y = yva[dayOf.get(b)]; if (!y) return null; const P = y.poc;
+  return (k) => { if (k < 1 || b[k].hm < "09:30" || b[k].hm > o.until) return null; const x = b[k], a = c.atr[k];
+    if (x.low <= P && x.close > P && x.close > x.open && b[k - 1].close > P && (!o.side || b[0].open > P)) return { side: "CE", stop: x.low - o.stopAtr * a };
+    if (x.high >= P && x.close < P && x.close < x.open && b[k - 1].close < P && (!o.side || b[0].open < P)) return { side: "PE", stop: x.high + o.stopAtr * a }; return null; }; } };
+// idea 17 (27 Nov, ULTROAN's question B2: the 13:10 break below the VAL failed and came back to the POC, the 14:40 one held): THE SECOND BREAK. The day's value
+// area so far (by time). A close beyond an edge (the candle before inside) is a break. Take only the 2nd or later break of the SAME edge that day, and (back 1)
+// only when the price has been back at the POC since the break before it: PE below the VAL, CE above the VAH; stop at the POC or just inside the edge; out 15:15.
+FAM.second = { grid: { from: ["10:15", "12:00"], stop: ["poc", "edge"], rr: [0, 2], trail: [0, 3], back: [0, 1] }, mk: (b, c, o) => { const va = vaAll(b); const st = { up: { n: 0, back: false }, dn: { n: 0, back: false } };
+  return (k) => { if (k < 13) return null; const p = va[k], q = va[k - 1], x = b[k], a = c.atr[k]; let out = null;
+    if (x.low <= p.poc) st.up.back = true; if (x.high >= p.poc) st.dn.back = true;
+    if (x.close > p.vah && !(b[k - 1].close > q.vah)) { st.up.n++; if (st.up.n >= 2 && (!o.back || st.up.back) && x.hm >= o.from && x.hm <= "14:45") out = { side: "CE", stop: o.stop === "poc" ? p.poc : p.vah - 0.5 * a }; st.up.back = false; }
+    if (x.close < p.val && !(b[k - 1].close < q.val)) { st.dn.n++; if (st.dn.n >= 2 && (!o.back || st.dn.back) && x.hm >= o.from && x.hm <= "14:45") out = out || { side: "PE", stop: o.stop === "poc" ? p.poc : p.val + 0.5 * a }; st.dn.back = false; }
+    return out; }; } };
+// 18. (30 Nov, from question E1) THE EARLY EXTREME: the day's low was made in the first candles and, at a set time, the price stands above the day's
+// value area (or its POC): Buy CE, stop at the POC or the VAL. Mirror: the high made early and the price below the value area: Buy PE.
+FAM.early = { grid: { at: ["11:00", "12:00", "13:00"], first: [3, 6], need: ["edge", "poc"], stop: ["poc", "far"], trail: [0, 3] }, mk: (b, c, o) => { const k0 = idx(b, o.at) - 1; if (k0 < 13) return null; const va = vaAll(b);
+  return (k) => { if (k !== k0) return null; let lo = 0, hi = 0; for (let i = 1; i <= k; i++) { if (b[i].low < b[lo].low) lo = i; if (b[i].high > b[hi].high) hi = i; }
+    const p = va[k], x = b[k];
+    if (lo < o.first && hi >= o.first && x.close > (o.need === "edge" ? p.vah : p.poc)) return { side: "CE", stop: o.stop === "poc" ? p.poc : p.val };
+    if (hi < o.first && lo >= o.first && x.close < (o.need === "edge" ? p.val : p.poc)) return { side: "PE", stop: o.stop === "poc" ? p.poc : p.vah };
+    return null; }; } };
+// 19. (1 Dec, from question R1) THE RANGE-DAY EDGE FADE: idea 8's fade of the day's value-area edges (a wick through the VAL that closes back above it,
+// green -> CE; the mirror at the VAH -> PE), taken only after a set time and only when the price at that time stood INSIDE yesterday's value area
+// (mode "in": a range day by the page's own levels) or only when it stood outside (mode "out", the control). Target: today's POC, or none (out 15:15).
+FAM.edgein = { grid: { at: ["11:00", "12:00"], stopAtr: [0.5, 1.5], tgt: ["poc", "none"], mode: ["in", "out"], max: [2, 4] }, mk: (b, c, o) => { const y = yva[dayOf.get(b)], k0 = idx(b, o.at) - 1; if (!y || k0 < 13) return null;
+  const inside = b[k0].close <= y.vah && b[k0].close >= y.val; if ((o.mode === "in") !== inside) return null; const va = vaAll(b);
+  return (k) => { if (k <= k0 || b[k].hm > "14:30") return null; const p = va[k], a = c.atr[k], x = b[k];
+    if (x.low <= p.val && x.close > p.val && x.close > x.open && b[k - 1].close > p.val) return { side: "CE", stop: x.low - o.stopAtr * a, target: o.tgt === "poc" && p.poc > x.close + 3 ? p.poc : null };
+    if (x.high >= p.vah && x.close < p.vah && x.close < x.open && b[k - 1].close < p.vah) return { side: "PE", stop: x.high + o.stopAtr * a, target: o.tgt === "poc" && p.poc < x.close - 3 ? p.poc : null }; return null; }; } };
+// 20. (2 Dec, from question P1) THE SETTLED POC: after a set time, the day's POC (by time) has not moved by more than one row for `still`
+// candles (the day has chosen its price); the price stands `far` ATR or more away from it, inside the day's range; with `turn` 1 the candle
+// must also close back toward the POC beyond the candle before. Trade back to the POC: CE from below, PE from above; stop `stopAtr` ATR
+// beyond the candle; target the POC.
+FAM.settle = { grid: { from: ["12:30", "13:30"], still: [6, 12], far: [1, 2], turn: [0, 1], stopAtr: [1, 2] }, mk: (b, c, o) => { const va = vaAll(b);
+  return (k) => { if (k < 12 + o.still || b[k].hm < o.from || b[k].hm > "14:30") return null; const p = va[k], a = c.atr[k], x = b[k], row = (p.hi - p.lo) / 30;
+    for (let i = k - o.still; i < k; i++) if (!va[i] || Math.abs(va[i].poc - p.poc) > row * 1.01) return null;
+    const gap = x.close - p.poc; if (Math.abs(gap) < o.far * a || Math.abs(gap) < 2 * COST) return null;
+    if (gap < 0 && (!o.turn || (x.close > x.open && x.close > b[k - 1].high))) return { side: "CE", stop: Math.min(x.low, b[k - 1].low) - o.stopAtr * a, target: p.poc };
+    if (gap > 0 && (!o.turn || (x.close < x.open && x.close < b[k - 1].low))) return { side: "PE", stop: Math.max(x.high, b[k - 1].high) + o.stopAtr * a, target: p.poc }; return null; }; } };
 const grid = (g) => Object.entries(g).reduce((acc, [k, vs]) => acc.flatMap(a => vs.map(v => ({ ...a, [k]: v }))), [{}]);
 // the two research years are fixed (16 Nov: a split by the middle moved with every new day and changed year 1); days after 9 Nov 2026 are forward days only
 const Y1 = dates.slice(11).filter(d => d <= "2025-11-10"), Y2 = dates.filter(d => d > "2025-11-10" && d <= "2026-11-09");
@@ -145,12 +187,14 @@ const show = (r) => console.log(`${r.fam.padEnd(6)} ${JSON.stringify(r.o).padEnd
 console.log("\nTop of year 1 per family (picked by year 1's points per call) and what year 2 did:");
 for (const fam of Object.keys(FAM)) good1.filter(r => r.fam === fam).sort((a, b) => b.y1.net / b.y1.n - a.y1.net / a.y1.n).slice(0, 3).forEach(show);
 fs.writeFileSync(__dirname + "/lab.json", JSON.stringify({ tried, good1: good1.length, held: held.length, rows: good1 }));
-{ const rows = res.filter(r => r.fam === "gapfail"); for (const r of rows) if (!r.y2) r.y2 = score(Y2, r.fam, r.o); const g1 = rows.filter(r => r.y1.net > 0 && r.y1.up >= r.y1.dn * 0.8 && r.y1.net - r.y1.best > 0), h = g1.filter(r => r.y2.net > 0 && r.y2.net - r.y2.best > 0);
-  console.log(`\nIDEA OF THE DAY gapfail: variants tried ${Object.keys(FAM.gapfail.grid).reduce((q, k) => q * FAM.gapfail.grid[k].length, 1)}, with 40+ calls in year 1: ${rows.length}, good in year 1: ${g1.length}, also good in year 2: ${h.length}`);
-  rows.sort((x, y) => y.y1.net / y.y1.n - x.y1.net / x.y1.n).slice(0, 5).forEach(show); console.log("(the worst of them, by year 1:)"); rows.slice(-2).forEach(show); }
+{ const rows = res.filter(r => r.fam === "settle"); for (const r of rows) if (!r.y2) r.y2 = score(Y2, r.fam, r.o); const g1 = rows.filter(r => r.y1.net > 0 && r.y1.up >= r.y1.dn * 0.8 && r.y1.net - r.y1.best > 0), h = g1.filter(r => r.y2.net > 0 && r.y2.net - r.y2.best > 0);
+  console.log(`\nIDEA OF THE DAY settle: variants tried ${Object.keys(FAM.settle.grid).reduce((q, k) => q * FAM.settle.grid[k].length, 1)}, with 40+ calls in year 1: ${rows.length}, good in year 1: ${g1.length}, also good in year 2: ${h.length}`);
+  rows.sort((x, y) => y.y1.net / y.y1.n - x.y1.net / x.y1.n).slice(0, 5).forEach(show); console.log("(the worst of them, by year 1:)"); rows.slice(-2).forEach(show);
+  if (process.env.ALL) { console.log("ALL:"); rows.forEach(show); } }
 // THE WATCH LIST (ultron/watchlist.json): each strategy fixed as found, scored only on the days after its found-on date
 { const W = __dirname + "/../ultron/watchlist.json"; if (fs.existsSync(W)) { const w = JSON.parse(fs.readFileSync(W)); console.log("\nWATCH LIST, new days only:");
   for (const x of w.list) { const ds = dates.filter(d => d > x.found), a = score(ds, x.fam, x.o); x.forward = { days: ds.length, to: ds[ds.length - 1] || null, ...a };
     x.ready = a.up + a.dn >= 10 && a.net > 0 && a.up > a.dn && a.net - a.best > 0; x.bad = a.up + a.dn >= 10 && (a.net < 0 || a.dn > a.up * 1.5);
     console.log(`${x.ready ? "READY" : x.bad ? "BAD  " : "     "} ${x.id.padEnd(14)} found ${x.found}: new days ${ds.length}, calls ${a.n}, won ${a.won}, net ${a.net}, days up/down ${a.up}/${a.dn}, CE ${a.ce} PE ${a.pe}`); }
+  { const td = dates[dates.length - 1]; console.log("TODAY " + td + ":"); for (const x of w.list) { const ts = td > x.found ? runDay(td, FAM[x.fam].mk, x.o) : []; console.log("   " + x.id + ": " + (ts.length ? ts.map(t => `Buy ${t.side} ${t.hm} in ${t.entry} ${Math.round((t.pts - COST) * 10) / 10}`).join("; ") : "no signal")); } }
   w.updated = new Date().toISOString(); fs.writeFileSync(W, JSON.stringify(w, null, 1)); } }

@@ -339,3 +339,9 @@ Lesson (fifth time): a true fact about where the price does NOT go back to is no
 - MSS-3, 8 versions: year 1 still negative in all 8 (A -1895, B -379, C -940, D -1438, E -1502, F -1065, G -2338, H -1028). Still failed.
 - By the retest rule, pull goes on the watch list as PULLBACK-RETEST, found 1 Dec 2026 (only days after it count). The others have too few calls (under 12) or more days down than up to call them turned; retested again on the first trading day of January.
 - Marks today: none READY, none BAD. NEWHIGH-TREND 11 days with calls, +258, 5 up / 6 down. QUIET-BREAK turned negative (-45) after two losses today.
+
+## Idea 20 (2 Dec, from question P1): THE SETTLED POC (settle). Variants ever tried: 1262
+- In words: after 12:30 or 13:30, the day's POC (by time) has not moved by more than one row for 6 or 12 candles; the price stands 1 or 2 ATR away from it; with or without a candle turning back toward it; trade back to the POC (CE from below, PE from above); stop 1 or 2 ATR beyond the candle; target the POC.
+- 32 versions, all with 40+ calls in year 1; 0 good in year 1. The least bad: {13:30, still 12, far 2, turn 1, stop 2}: Y1 74 calls -183, Y2 89 calls -1377. Every version lost in both years, CE and PE alike.
+- Verdict: no edge; the afternoon does not pull the price back to a POC that stands still (see P1). Failed; on the retest list.
+- Watch list, new days to 2 Dec: QUIET-BREAK 12 days, 7 calls, +2 (4 up / 2 down); NEWHIGH-TREND 12 days, 14 calls, +233 (5 / 7); DIR-1215 3 calls, -63 (1 / 2); NEWHIGH-STAY 8 days, 1 call, -25 (0 / 1; its first call); EARLY-EXTREME 2 days, 2 calls, -162 (0 / 2); PULLBACK-RETEST 1 day, 2 calls, -63 (0 / 1). Today all six gave Buy PE; only QUIET-BREAK (09:50, +46.7) won: the fall ended at 12:05 and the late PE calls were stopped. Marks: none READY, none BAD.

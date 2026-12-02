@@ -138,3 +138,12 @@ Not profits, tendencies. To be checked with real volume on the saved days (growi
   - So breaks do a little worse on inside days (43% against 50%), but wicks are a coin either way. Not enough to trade: the fade failed as idea 19.
 - Q (open, from 30 Nov): Shape PE calls at the D high against where the price is to yesterday's value. Today the Shape CE at the D low won in all three indices on a day mostly inside yesterday's value. Count D-low and D-high Shape calls by day type on the volume days.
 - Q (open): the saved index candles are flat from 15:15 to 15:29 on every saved day. Is the live feed also flat then? (Check /health tick_rate at 15:20.)
+
+## 2026-12-02
+- P1 ANSWERED (ULTROAN's own question: today the POC stepped down all morning, stopped at 25,600 at 13:05 and the price went back and forth around it for the rest of the day. Once the day's POC has stood still for an hour after 12:30 and the price is a quarter of the day's range away from it, does the price come back to the POC?). Price only, 507 days of NIFTY 50, the POC by time, the first such moment of each day between 12:30 and 14:00.
+  - 308 days had such a moment. The price came back to the POC first on 32% of them; it went a further quarter of the day's range away first on 45%; neither by 15:15 on 23%.
+  - On 57% of those days the POC itself moved again later. So a POC that stands still for an hour is not "settled", and today's back-and-forth around it was not the usual case.
+  - As a trade (idea 20) it lost in all 32 versions in both years.
+- Q (open, from the Volume Profile summary): a gap below yesterday's whole value area with no return to it all day (today, all three indices). gapq.js said such days close outside 86 to 92%. Where do they close inside TODAY's own value area, and does the low come before or after noon? (price only; next.)
+- Q (answered live today, from 1 Dec): is the live feed also flat from 15:15? Yes: at 15:20 to 15:23 Dhan sent about 600 ticks a minute for NIFTY 50 with no change in the price (25,597.85), and NSE's own figure at 15:22 was the same. The standstill is in the exchange's figure.
+- Q (open): the D-low and D-high Shape calls by day type on the volume days (from 30 Nov and 1 Dec).
