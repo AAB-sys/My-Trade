@@ -1174,3 +1174,72 @@ console.log("New Rule Chart: the double top rule and Rule 1 match the document's
   }
   console.log("New Rule Chart: Strategies > Previous Day Retest: yesterday's high (low) broken, retested within 0.5 ATR and held, then the first close past the highs (lows) since, 09:30 to 14:40, its own stop 2 ATR and trail 3 ATR, once per side per day, off until ticked, on its own (Q1 to Q9)");
 }
+
+// ---- Strategies > Opening Drive (strict) and Previous Day Retest (strict) (3 December, the owner, asked whether the wider stop should be new
+// "(strict)" copies beside the originals or a change of the originals: "A for proposal 1"): the same strategy, signal for signal, with its own stop
+// starting 2.5 ATR beyond the level in place of 2 (the trail 3 ATR as before); the originals exactly as they were; off until ticked, each on its own
+{
+  const fs = require("fs"), t0 = Date.parse("2026-11-20T09:15:00+05:30") / 1000, t0p = Date.parse("2026-11-19T09:15:00+05:30") / 1000;
+  const mk = (rows, t = t0) => rows.map((r, i) => ({ time: t + i * 300, open: r[0], high: r[1], low: r[2], close: r[3] }));
+  const flat = (n, p, w = 2) => Array.from({ length: n }, () => [p, p + w, p - w, p]);
+  const mirror = (rows) => rows.map(([o, h, l, c]) => [200 - o, 200 - l, 200 - h, 200 - c]);
+  const OD = "opening drive", ODS = "opening drive (strict)", PR = "previous day retest", PRS = "previous day retest (strict)";
+  assert(N.OPENING_STRICT.stopAtr === 2.5 && Object.keys(N.OPENING_STRICT).length === 1 && N.PREVRETEST_STRICT.stopAtr === 2.5 && Object.keys(N.PREVRETEST_STRICT).length === 1,
+         "W1: the one setting changed: the stop starts 2.5 ATR beyond the level");
+  assert(N.OPENING.stopAtr === 2 && N.PREVRETEST.stopAtr === 2 && N.STRATEGIES[ODS].copyOf === OD && N.STRATEGIES[PRS].copyOf === PR, "W1: the originals keep their 2 ATR stop; each copy names its original");
+  // Opening Drive's own shape (O1): the same signal, the stop 2.5 ATR below the pullback candle's high
+  const shape = [[100, 106, 99, 105], [105, 112, 104, 111], [111, 121, 110, 120], [120, 120.5, 108, 109], [109, 124, 108.5, 123.5], [123.5, 128, 123, 127]];
+  const od = (rows, rule) => N.runDay({ bars: mk(rows), atrFixed: 10, rules: [rule], more: false }).trades;
+  const a1 = od(shape.concat(flat(60, 127)), OD), b1 = od(shape.concat(flat(60, 127)), ODS);
+  assert(b1.length === 1 && b1[0].rule === ODS && b1[0].side === "CE" && b1[0].signalCandle === 4 && b1[0].L === 120.5 && b1[0].stopAt === 95.5 && b1[0].trailAtr === 3 && b1[0].entry === 123.5 && b1[0].pullTime === a1[0].pullTime && b1[0].kind === a1[0].kind,
+         "W2: Opening Drive (strict): the same Buy CE on the same candle at the same level, its stop 2.5 ATR below it: " + JSON.stringify(b1.map(t => [t.rule, t.side, t.signalCandle, t.L, t.stopAt, t.entry])));
+  assert(a1.length === 1 && a1[0].rule === OD && a1[0].stopAt === 100.5, "W2: the original beside it keeps its 2 ATR stop");
+  const b2 = od(mirror(shape.concat(flat(60, 127))), ODS);
+  assert(b2.length === 1 && b2[0].side === "PE" && b2[0].L === 79.5 && b2[0].stopAt === 104.5 && b2[0].entry === 76.5, "W3: the Buy PE side mirrors it: " + JSON.stringify(b2.map(t => [t.side, t.L, t.stopAt, t.entry])));
+  // a dip that closes 2.25 ATR below the level (98) and then goes on: the original is out there, the copy holds and rides the rise
+  const dip = shape.concat([[127, 127, 97.5, 98], [98, 151, 97.5, 150]], flat(55, 150)), a4 = od(dip, OD), b4 = od(dip, ODS);
+  assert(a4.length === 1 && a4[0].how === "trail" && a4[0].exit === 98 && a4[0].points === -25.5, "W4: the original is sold at the close below its 2 ATR stop: " + JSON.stringify(a4.map(t => [t.how, t.exit, t.points])));
+  assert(b4.length === 1 && b4[0].how === "day end" && b4[0].exit === 150 && b4[0].points === 26.5, "W4: the copy holds through that close (98 is above its stop) and stays with the rise: " + JSON.stringify(b4.map(t => [t.how, t.exit, t.points])));
+  // Previous Day Retest's own shape (Q1): the same signal, the stop 2.5 ATR below yesterday's high
+  const prevRows = flat(30, 100).concat([[100, 110, 99, 101]], flat(20, 100), [[100, 101, 90, 99]], flat(23, 100)), prev = mk(prevRows, t0p);
+  const head = [[100, 103, 99, 102], [102, 105, 101, 104], [104, 114, 103, 113], [113, 115, 111, 114], [114, 114, 108, 109], [109, 118.5, 108.5, 118]];
+  const pr = (rows, rule, p = prev) => N.runDay({ bars: mk(rows), prevBars: p, atrFixed: 10, rules: [rule], more: false }).trades;
+  const day = head.concat([[118, 120, 117, 119]], flat(58, 119)), a5 = pr(day, PR), b5 = pr(day, PRS);
+  assert(b5.length === 1 && b5[0].rule === PRS && b5[0].side === "CE" && b5[0].signalCandle === 5 && b5[0].L === 110 && b5[0].stopAt === 85 && b5[0].trailAtr === 3 && b5[0].entry === 118 && b5[0].retestTime === a5[0].retestTime && b5[0].breakTime === a5[0].breakTime,
+         "W5: Previous Day Retest (strict): the same Buy CE on the same candle at yesterday's high, its stop 2.5 ATR below it: " + JSON.stringify(b5.map(t => [t.rule, t.side, t.signalCandle, t.L, t.stopAt, t.entry])));
+  assert(a5.length === 1 && a5[0].rule === PR && a5[0].stopAt === 90, "W5: the original beside it keeps its 2 ATR stop");
+  const b6 = pr(mirror(day), PRS, mk(mirror(prevRows), t0p));
+  assert(b6.length === 1 && b6[0].side === "PE" && b6[0].L === 90 && b6[0].stopAt === 115 && b6[0].entry === 82, "W6: the Buy PE side mirrors it: " + JSON.stringify(b6.map(t => [t.side, t.L, t.stopAt, t.entry])));
+  const dip2 = head.concat([[118, 119, 87, 88], [88, 146, 87, 145]], flat(56, 145)), a7 = pr(dip2, PR), b7 = pr(dip2, PRS);
+  assert(a7.length === 1 && a7[0].how === "trail" && a7[0].exit === 88 && a7[0].points === -30, "W7: the original is sold at the close below its 2 ATR stop (88 < 90): " + JSON.stringify(a7.map(t => [t.how, t.exit, t.points])));
+  assert(b7.length === 1 && b7[0].how === "day end" && b7[0].exit === 145 && b7[0].points === 27, "W7: the copy holds (88 is above 85) and stays with the rise: " + JSON.stringify(b7.map(t => [t.how, t.exit, t.points])));
+  assert(pr(day, PRS, []).length === 0 && pr(day, PRS, null).length === 0, "W7: no previous day, no call, as the original");
+  // off until ticked, on its own, on all three indices; ticking a copy changes neither the page's rules nor its original
+  for (const ix of ["NIFTY 50", "NIFTY BANK", "SENSEX"]) {
+    for (const key of [ODS, PRS]) {
+      assert(JSON.stringify(N.rulesFor(ix, new Set([key]))) === JSON.stringify(N.rulesFor(ix, new Set())), `W8: ${ix}: the page's rules are the same with ${key} ticked`);
+      assert(JSON.stringify(N.strategiesFor(ix, new Set([key]))) === JSON.stringify([key]) && !N.strategiesFor(ix, new Set()).length, `W8: ${ix}: the strategy list holds ${key} only while ticked`);
+    }
+    const both = N.runStrategies({ bars: mk(dip), atrFixed: 10, index: ix }, N.strategiesFor(ix, new Set([OD, ODS])));
+    assert(both.length === 2 && JSON.stringify(both.find(t => t.rule === OD)) === JSON.stringify(a4[0]) && JSON.stringify(both.find(t => t.rule === ODS)) === JSON.stringify(b4[0]), `W8: ${ix}: ticked together, the original and its copy each give their own call, as alone`);
+  }
+  // on the 16 real saved days of all three indices: every signal of a copy is its original's signal (candle, side, level, entry), its stop 1.25 times as far
+  const K = JSON.parse(fs.readFileSync(path.join(__dirname, "keep_days.json"))).days, bars = (rows) => rows.map(([time, open, high, low, close]) => ({ time, open, high, low, close }));
+  let days = 0, calls = 0, wider = 0;
+  for (const ix of ["NIFTY 50", "NIFTY BANK", "SENSEX"]) K.forEach((d, i) => {
+    if (i < 4) return;
+    const dayBars = bars(d.indices[ix]), before = K.slice(i - 4, i).flatMap(x => bars(x.indices[ix])), seed = N.atrSeries(before).slice(-1)[0];
+    const opts = { bars: dayBars, index: ix, prevBars: before, atrSeed: seed, closedCount: dayBars.length, dayEnd: true };
+    days++;
+    for (const [orig, copy] of [[OD, ODS], [PR, PRS]]) {
+      const a = N.runStrategies(opts, [orig]), b = N.runStrategies(opts, [copy]);
+      assert(a.length === b.length, `W9: ${ix} ${d.date}: ${copy} gives ${b.length} calls, ${orig} ${a.length}`);
+      a.forEach((t, j) => { const u = b[j]; calls++;
+        assert(u.rule === copy && u.side === t.side && u.signalCandle === t.signalCandle && u.L === t.L && u.entry === t.entry && u.entryTime === t.entryTime, `W9: ${ix} ${d.date}: ${copy}'s call is not ${orig}'s`);
+        assert(Math.abs(Math.abs(u.stopAt - u.L) - 1.25 * Math.abs(t.stopAt - t.L)) <= 0.011, `W9: ${ix} ${d.date}: ${copy}'s stop is not 2.5 ATR from the level: ${u.stopAt} against ${t.stopAt}, level ${t.L}`);
+        if (u.exitTime !== t.exitTime) wider++; });
+      assert(JSON.stringify(N.runStrategies(opts, [orig, copy]).filter(t => t.rule === orig)) === JSON.stringify(a), `W9: ${ix} ${d.date}: ${orig} changed when ${copy} is ticked`);
+    }
+  });
+  console.log(`New Rule Chart: Strategies > Opening Drive (strict) and Previous Day Retest (strict): the originals' signals with the stop 2.5 ATR beyond the level in place of 2, the originals unchanged, off until ticked, on their own; on ${days} saved index-days ${calls} calls, each its original's call, ${wider} ended at another time (W1 to W9)`);
+}
