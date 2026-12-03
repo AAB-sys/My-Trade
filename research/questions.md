@@ -147,3 +147,13 @@ Not profits, tendencies. To be checked with real volume on the saved days (growi
 - Q (open, from the Volume Profile summary): a gap below yesterday's whole value area with no return to it all day (today, all three indices). gapq.js said such days close outside 86 to 92%. Where do they close inside TODAY's own value area, and does the low come before or after noon? (price only; next.)
 - Q (answered live today, from 1 Dec): is the live feed also flat from 15:15? Yes: at 15:20 to 15:23 Dhan sent about 600 ticks a minute for NIFTY 50 with no change in the price (25,597.85), and NSE's own figure at 15:22 was the same. The standstill is in the exchange's figure.
 - Q (open): the D-low and D-high Shape calls by day type on the volume days (from 30 Nov and 1 Dec).
+
+## 2026-12-03
+- F1 ANSWERED (ULTROAN's own question: for three days the page's break calls after noon were made at or near the day's extreme and lost, 8 of 8. After 12:00, when a 5-minute candle closes beyond the day's value-area edge, how often is the price back inside within 20 minutes, and is it further or back an hour later? Does it matter whether that candle made the day's new low or high?). Price only, 508 days of NIFTY 50, value areas by time, breaks between 12:00 and 14:00.
+  - The break made the day's new extreme: 216 cases. Back inside within 20 minutes 63%. An hour later further 46%, on average 3.7 points BACK.
+  - The break was inside the day's range: 628 cases. Back inside within 20 minutes 69%. An hour later further 53%, on average 5.9 points further.
+  - So after noon most breaks of the edge are back inside within 20 minutes either way, and a break at the day's extreme has no follow-through on average. But fading it is not a trade either: idea 21 lost in all 32 versions in year 1.
+  - Note: this is by time (two years). On the 33 volume days the growing study says a close beyond the edge goes on 71%: that count takes all hours and a 30-minute look; the afternoon alone should be counted on the volume days too (open).
+- Q (open): two days with almost the same value area and POC (2 and 3 Dec). What does the third day do: open inside, break out, which side? (price only, the 2-year file; next.)
+- Q (open, from 2 Dec): gap beyond yesterday's whole value area: today the gap up failed in 35 minutes and the price crossed all of yesterday's value. How often does a failed gap cross the whole of yesterday's value area the same day?
+- Q (open): the D-low and D-high Shape calls by day type on the volume days.

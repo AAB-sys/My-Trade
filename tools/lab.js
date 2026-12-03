@@ -169,6 +169,20 @@ FAM.settle = { grid: { from: ["12:30", "13:30"], still: [6, 12], far: [1, 2], tu
     const gap = x.close - p.poc; if (Math.abs(gap) < o.far * a || Math.abs(gap) < 2 * COST) return null;
     if (gap < 0 && (!o.turn || (x.close > x.open && x.close > b[k - 1].high))) return { side: "CE", stop: Math.min(x.low, b[k - 1].low) - o.stopAtr * a, target: p.poc };
     if (gap > 0 && (!o.turn || (x.close < x.open && x.close < b[k - 1].low))) return { side: "PE", stop: Math.max(x.high, b[k - 1].high) + o.stopAtr * a, target: p.poc }; return null; }; } };
+// 21. (3 Dec, from question F1) THE FAILED BREAK: after a set time, a 5-minute close beyond the edge of the day's value area so far (by time),
+// and within `wait` candles a close back inside it: the break failed -> trade toward the POC (CE after a failed break below the VAL, PE after one
+// above the VAH); stop `buf` ATR beyond the extreme made since the break; target the POC or none (out 15:15). With `ext` 1 the break candle must
+// also have made the day's new low (high).
+FAM.failbreak = { grid: { from: ["11:00", "12:00"], wait: [2, 4], buf: [0.3, 1], tgt: ["poc", "none"], ext: [0, 1] }, mk: (b, c, o) => { const va = vaAll(b); let br = null;
+  return (k) => { if (k < 13 || b[k].hm < o.from || b[k].hm > "14:30") { br = null; return null; } const p = va[k], a = c.atr[k], x = b[k];
+    if (br && k - br.k > o.wait) br = null;
+    if (br) { br.ext = br.dir < 0 ? Math.min(br.ext, x.low) : Math.max(br.ext, x.high);
+      if (br.dir < 0 ? x.close > p.val : x.close < p.vah) { const s = br.dir < 0 ? { side: "CE", stop: br.ext - o.buf * a, target: o.tgt === "poc" && p.poc > x.close + 3 ? p.poc : null } : { side: "PE", stop: br.ext + o.buf * a, target: o.tgt === "poc" && p.poc < x.close - 3 ? p.poc : null }; br = null; return s; }
+      return null; }
+    const q = va[k - 1]; if (!q) return null;
+    if (x.close < p.val && b[k - 1].close >= q.val) { let lo = Infinity; for (let i = 0; i < k; i++) lo = Math.min(lo, b[i].low); if (!o.ext || x.low < lo) br = { k, dir: -1, ext: x.low }; }
+    else if (x.close > p.vah && b[k - 1].close <= q.vah) { let hi = -Infinity; for (let i = 0; i < k; i++) hi = Math.max(hi, b[i].high); if (!o.ext || x.high > hi) br = { k, dir: 1, ext: x.high }; }
+    return null; }; } };
 const grid = (g) => Object.entries(g).reduce((acc, [k, vs]) => acc.flatMap(a => vs.map(v => ({ ...a, [k]: v }))), [{}]);
 // the two research years are fixed (16 Nov: a split by the middle moved with every new day and changed year 1); days after 9 Nov 2026 are forward days only
 const Y1 = dates.slice(11).filter(d => d <= "2025-11-10"), Y2 = dates.filter(d => d > "2025-11-10" && d <= "2026-11-09");
@@ -187,8 +201,8 @@ const show = (r) => console.log(`${r.fam.padEnd(6)} ${JSON.stringify(r.o).padEnd
 console.log("\nTop of year 1 per family (picked by year 1's points per call) and what year 2 did:");
 for (const fam of Object.keys(FAM)) good1.filter(r => r.fam === fam).sort((a, b) => b.y1.net / b.y1.n - a.y1.net / a.y1.n).slice(0, 3).forEach(show);
 fs.writeFileSync(__dirname + "/lab.json", JSON.stringify({ tried, good1: good1.length, held: held.length, rows: good1 }));
-{ const rows = res.filter(r => r.fam === "settle"); for (const r of rows) if (!r.y2) r.y2 = score(Y2, r.fam, r.o); const g1 = rows.filter(r => r.y1.net > 0 && r.y1.up >= r.y1.dn * 0.8 && r.y1.net - r.y1.best > 0), h = g1.filter(r => r.y2.net > 0 && r.y2.net - r.y2.best > 0);
-  console.log(`\nIDEA OF THE DAY settle: variants tried ${Object.keys(FAM.settle.grid).reduce((q, k) => q * FAM.settle.grid[k].length, 1)}, with 40+ calls in year 1: ${rows.length}, good in year 1: ${g1.length}, also good in year 2: ${h.length}`);
+{ const rows = res.filter(r => r.fam === "failbreak"); for (const r of rows) if (!r.y2) r.y2 = score(Y2, r.fam, r.o); const g1 = rows.filter(r => r.y1.net > 0 && r.y1.up >= r.y1.dn * 0.8 && r.y1.net - r.y1.best > 0), h = g1.filter(r => r.y2.net > 0 && r.y2.net - r.y2.best > 0);
+  console.log(`\nIDEA OF THE DAY failbreak: variants tried ${Object.keys(FAM.failbreak.grid).reduce((q, k) => q * FAM.failbreak.grid[k].length, 1)}, with 40+ calls in year 1: ${rows.length}, good in year 1: ${g1.length}, also good in year 2: ${h.length}`);
   rows.sort((x, y) => y.y1.net / y.y1.n - x.y1.net / x.y1.n).slice(0, 5).forEach(show); console.log("(the worst of them, by year 1:)"); rows.slice(-2).forEach(show);
   if (process.env.ALL) { console.log("ALL:"); rows.forEach(show); } }
 // THE WATCH LIST (ultron/watchlist.json): each strategy fixed as found, scored only on the days after its found-on date

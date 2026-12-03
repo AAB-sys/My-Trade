@@ -13,8 +13,8 @@
    "found": "2026-11-13",
    "words": "yesterday's range under 0.8 of the usual; the first 15 minutes' break; stop at the far side; out 15:15",
    "forward": {
-    "days": 12,
-    "to": "2026-12-02",
+    "days": 13,
+    "to": "2026-12-03",
     "n": 7,
     "won": 4,
     "net": 2,
@@ -40,19 +40,19 @@
    "found": "2026-11-13",
    "words": "close above the last 12 candles' high (CE) / below the low (PE) with the averages agreeing; stop follows 5 ATR; max 3 a day",
    "forward": {
-    "days": 12,
-    "to": "2026-12-02",
-    "n": 14,
+    "days": 13,
+    "to": "2026-12-03",
+    "n": 15,
     "won": 5,
-    "net": 233,
+    "net": 184,
     "up": 5,
-    "dn": 7,
+    "dn": 8,
     "best": 222,
     "ce": 304,
-    "pe": -71
+    "pe": -120
    },
    "ready": false,
-   "bad": false
+   "bad": true
   },
   {
    "id": "DIR-1215",
@@ -66,8 +66,8 @@
    "found": "2026-11-13",
    "words": "at 12:15, the day has moved 0.3 of the usual range the same way as the opening gap: go with it; stop 0.25 of the range; out 15:15",
    "forward": {
-    "days": 12,
-    "to": "2026-12-02",
+    "days": 13,
+    "to": "2026-12-03",
     "n": 3,
     "won": 1,
     "net": -63,
@@ -95,8 +95,8 @@
    "words": "NEWHIGH-TREND's call, taken only when the day opened outside yesterday's value area, the call goes the gap's way, and yesterday's edge is still untouched",
    "asFound": "Y1 56 calls +562; Y2 73 calls +1217 (halves +1004 / +213; CE +125 PE +1092)",
    "forward": {
-    "days": 8,
-    "to": "2026-12-02",
+    "days": 9,
+    "to": "2026-12-03",
     "n": 1,
     "won": 0,
     "net": -25,
@@ -125,16 +125,16 @@
    "ready": false,
    "bad": false,
    "forward": {
-    "days": 2,
-    "to": "2026-12-02",
-    "n": 2,
+    "days": 3,
+    "to": "2026-12-03",
+    "n": 3,
     "won": 0,
-    "net": -162,
+    "net": -231,
     "up": 0,
-    "dn": 2,
+    "dn": 3,
     "best": 0,
     "ce": 0,
-    "pe": -162
+    "pe": -231
    }
   },
   {
@@ -153,18 +153,18 @@
    "ready": false,
    "bad": false,
    "forward": {
-    "days": 1,
-    "to": "2026-12-02",
-    "n": 2,
+    "days": 2,
+    "to": "2026-12-03",
+    "n": 4,
     "won": 0,
-    "net": -63,
+    "net": -133,
     "up": 0,
-    "dn": 1,
+    "dn": 2,
     "best": 0,
     "ce": 0,
-    "pe": -63
+    "pe": -133
    }
   }
  ],
- "updated": "2026-12-02T11:12:34.458Z"
+ "updated": "2026-12-03T11:11:55.381Z"
 }
