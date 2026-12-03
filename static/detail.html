@@ -341,6 +341,7 @@
   #signals th:nth-child(2), #signals td:nth-child(2) { width: 30%; }
   #signals td.when, #signals td.call { font-weight: 600; }
   #signals td.none { color: var(--muted); font-weight: 400; }
+  #signals td small.level { display: block; margin-top: 2px; font-size: 12px; font-weight: 400; color: var(--ink-2); } #signals td small.level .k { font-weight: 700; color: var(--ink); }  /* the level the call stands on, under the rule's name (3 December): the word bold, the figure normal */
   @media (max-width: 600px) { #signals { font-size: 13px; } #signals th, #signals td { padding: 8px 10px; } #signals th:first-child, #signals td:first-child { width: 31%; } #signals th:nth-child(2), #signals td:nth-child(2) { width: 29%; } }
 </style>
 </head>
@@ -1872,7 +1873,7 @@
         { rules: page.filter(rule => tk[rule]), more: shown.filter(key => tk[key]) });  // only the patterns the Settings list offers, ticked on this index page
       if (extra.length) run.trades = run.trades.concat(extra).sort((a, b) => a.signalTime - b.signalTime || (a.parallel ? 1 : 0) - (b.parallel ? 1 : 0));
     }
-    return { ...run, bars, before, closed, dayEnd, volumes, strategies, stratTrades };  // index: the double bottom's version 2 and its shadow log on NIFTY 50 only (27 October)  // the previous sessions' candles also feed the symmetrical triangles' trend window  // before, closed, dayEnd: handed on to the 14 more patterns' shadow log (30 October)
+    return { ...run, bars, before, closed, dayEnd, volumes, strategies, stratTrades, seed };  // index: the double bottom's version 2 and its shadow log on NIFTY 50 only (27 October)  // the previous sessions' candles also feed the symmetrical triangles' trend window  // before, closed, dayEnd: handed on to the 14 more patterns' shadow log (30 October)
   }
   let wedgeLines = [], wedgeLinesKey = "";  // the two sloped lines of each wedge call (falling / rising wedge), line series of their own
   function setWedgeLines(segs) {
@@ -1916,6 +1917,11 @@
   // the lines for the chart (returned to drawLevels) and the table's rows
   // each rule's and strategy's tick in Settings on this index page, by the engine's name (the 14 more patterns by their key, 30 October)
   function ruleTicks() { return { "day break": (state.strategies || new Set()).has("day break"), "midday box": (state.strategies || new Set()).has("midday box"), "opening drive": (state.strategies || new Set()).has("opening drive"), "trend squeeze": (state.strategies || new Set()).has("trend squeeze"), "previous day break": (state.strategies || new Set()).has("previous day break"), "previous day retest": (state.strategies || new Set()).has("previous day retest"), "double top": state.signalsDT, "double top (strict)": state.signalsDTS, "double bottom": state.signalsDB, "triple top": state.signalsTT, "triple bottom": state.signalsTB, "falling wedge": state.signalsFW, "rising wedge": state.signalsRW, "bullish rectangle": state.signalsBR, "bullish symmetrical triangle": state.signalsBST, "bearish symmetrical triangle": state.signalsBET, "ascending triangle": state.signalsASC, "descending triangle": state.signalsDES , ...Object.fromEntries((typeof MorePat !== "undefined" ? (MorePat.PAGE_ORDER || MorePat.ORDER) : []).map(key => [key, (state.morePat || new Set()).has(key)])) }; }
+  // the name of the level a call stands on (the line it broke), the same on the chart's line and in the table (3 December)
+  function levelNameOf(t) {
+    const bottoms = t.rule === "double bottom" || t.rule === "triple bottom", wedge = t.upperLine != null;
+    return t.more ? (t.lineName === "VWAP" ? "VWAP at call" : t.lineName) : t.rule === "day break" ? (t.side === "CE" ? "day high" : "day low") : t.rule === "opening drive" ? (t.side === "CE" ? "pullback high" : "pullback low") : t.rule === "trend squeeze" ? (t.side === "CE" ? "stretch top" : "stretch bottom") : (t.rule === "previous day break" || t.rule === "previous day retest") ? (t.side === "CE" ? "prev day high" : "prev day low") : t.rule === "midday box" ? (t.side === "CE" ? "box top" : "box bottom") : t.rule === "bullish rectangle" ? (t.side === "CE" ? "resistance" : "support") : t.rule === "ascending triangle" ? "resistance" : t.rule === "descending triangle" ? "support" : wedge ? "break level" : bottoms ? (t.side === "CE" ? "neckline" : "support") : t.rule === "triple top" ? (t.side === "PE" ? "neckline" : "resistance") : "neckline";
+  }
   function drawSignals() {
     const run = signalsNow();
     if (!run) { clearSignals(); return []; }
@@ -1926,8 +1932,11 @@
     const ticked = ruleTicks();
     run.trades.concat(run.stratTrades || []).filter(t => ticked[t.rule]).forEach(t => {  // a rule's marks and lines only while its tick is on; the table the same (2 December)
       const up = t.side === "CE", colour = cssVar(up ? "--candle-up" : "--candle-down"), bottoms = t.rule === "double bottom" || t.rule === "triple bottom", wedge = t.upperLine != null;
-      const lineName = t.more ? (t.lineName === "VWAP" ? "VWAP at call" : t.lineName) : t.rule === "day break" ? (t.side === "CE" ? "day high" : "day low") : t.rule === "opening drive" ? (t.side === "CE" ? "pullback high" : "pullback low") : t.rule === "trend squeeze" ? (t.side === "CE" ? "stretch top" : "stretch bottom") : (t.rule === "previous day break" || t.rule === "previous day retest") ? (t.side === "CE" ? "prev day high" : "prev day low") : t.rule === "midday box" ? (t.side === "CE" ? "box top" : "box bottom") : t.rule === "bullish rectangle" ? (t.side === "CE" ? "resistance" : "support") : t.rule === "ascending triangle" ? "resistance" : t.rule === "descending triangle" ? "support" : wedge ? "break level" : bottoms ? (t.side === "CE" ? "neckline" : "support") : t.rule === "triple top" ? (t.side === "PE" ? "neckline" : "resistance") : "neckline";
-      if (!lines.some(l => l.solid && l.price === t.L && l.name === lineName)) lines.push({ nr: true, price: t.L, name: lineName, up, solid: true });  // two calls on one line (Previous Day Break and Previous Day Retest): the line once
+      const lineName = levelNameOf(t);
+      // a call's level line only while the call is open (3 December, the owner: "those level line should disappear once it is satisfied or once it is
+      // failed or once it is completed"; asked when, the owner chose "when the call ends"): it leaves the chart when the engine ends the call (its
+      // stop, the trail, a reclaim or retouch, or the day end); the call's arrow and pattern marks stay, and its level stays in the table under its rule
+      if (t.exit == null && !lines.some(l => l.solid && l.price === t.L && l.name === lineName)) lines.push({ nr: true, price: t.L, name: lineName, up, solid: true });  // two calls on one line (Previous Day Break and Previous Day Retest): the line once
       if (t.more) {  // one of the 14 more patterns (30 October): its key candles as circles with short names, its lines from candle to candle
         (t.picPoints || []).forEach(([i, price, label]) => { const b = run.bars[i]; if (!b || i === t.signalCandle) return;
           marks.push({ time: b.time + IST_OFFSET, position: price <= (b.high + b.low) / 2 ? "belowBar" : "aboveBar", color: colour, shape: "circle", text: MORE_POINT[label] || label }); });
@@ -1951,21 +1960,31 @@
       }
       marks.push({ time: t.signalTime + IST_OFFSET, position: up ? "belowBar" : "aboveBar", color: colour, shape: up ? "arrowUp" : "arrowDown", text: "Buy " + t.side });
     });
+    // a strategy's dashed level (Midday Box's box, the previous day's high and low) waits on the chart only while its side can still give a call
+    // (3 December, the owner: the lines go once the signal is satisfied, failed or completed): not after that strategy's signal on the side (each
+    // fires once a side a day, taken or not) nor once its last signal candle (14:40) has closed; a call on it shows its own line while it is open
+    const lastHM = NewRule.istHM(run.bars[run.closed - 1].time);
+    const waitingSides = (rule, until) => {
+      if (lastHM >= until) return new Set();
+      const r = NewRule.runDay({ bars: run.bars, index: name, prevBars: run.before, atrSeed: run.seed, closedCount: run.closed, dayEnd: run.dayEnd, volumes: run.volumes, rules: [rule], more: false, dbShadow: false });
+      const used = new Set(r.trades.map(t => t.side)); (r.skipped || []).forEach(x => { if (x.rule === rule && x.side) used.add(x.side); });
+      return new Set(["CE", "PE"].filter(side => !used.has(side)));
+    };
     const more = moreLogNow(run);  // the 14 more patterns' signals (30 October): the pictures of their signals not taken while their tick is on (their log table is off the page since 2 December)
     if (more) morePictures(more, run.bars, run.trades).forEach(p => { marks.push(...p.marks); segs.push(...p.segs); });
     // Midday Box ticked (22 November): the box's top and bottom (the highs and lows of 11:30 to 12:55), dashed and named on the price scale
     // once the 12:55 candle has closed, so the level shows before a call fires; an edge a call already stands on keeps the call's own line
     if (ticked["midday box"] && NewRule.middayBox && NewRule.strategiesFor(name, new Set(["midday box"])).length) {
-      const box = NewRule.middayBox(run.bars, run.closed);
+      const box = NewRule.middayBox(run.bars, run.closed), open = box ? waitingSides("midday box", NewRule.MIDDAY.until) : null;
       if (box) for (const [price, nameOf, up] of [[box.high, "box top", true], [box.low, "box bottom", false]])
-        if (!lines.some(l => l.solid && l.price === price)) lines.push({ nr: true, price, name: nameOf, up, solid: false });
+        if (open.has(up ? "CE" : "PE") && !lines.some(l => l.solid && l.price === price)) lines.push({ nr: true, price, name: nameOf, up, solid: false });
     }
     // Previous Day Break ticked (29 November): the previous day's high and low, dashed and named on the price scale from the open, so the lines
     // show before a call fires; a line a call already stands on keeps the call's own line
     if ((ticked["previous day break"] || ticked["previous day retest"]) && NewRule.prevDayOf && NewRule.strategiesFor(name, new Set(["previous day break", "previous day retest"])).length) {
-      const pd = NewRule.prevDayOf(run.before);
+      const pd = NewRule.prevDayOf(run.before), open = new Set(pd ? [...(ticked["previous day break"] ? waitingSides("previous day break", NewRule.PREVDAY.until) : []), ...(ticked["previous day retest"] ? waitingSides("previous day retest", NewRule.PREVRETEST.until) : [])] : []);
       if (pd) for (const [price, nameOf, up] of [[NewRule.round2(pd.high), "prev day high", true], [NewRule.round2(pd.low), "prev day low", false]])
-        if (!lines.some(l => l.solid && l.price === price)) lines.push({ nr: true, price, name: nameOf, up, solid: false });
+        if (open.has(up ? "CE" : "PE") && !lines.some(l => l.solid && l.price === price)) lines.push({ nr: true, price, name: nameOf, up, solid: false });
     }
     setSignalMarkers(marks.sort((a, b) => a.time - b.time));
     setWedgeLines(segs);
@@ -1989,7 +2008,7 @@
       const tr = document.createElement("tr");
       tr.innerHTML = `<td class="when">${timeOnly(t.signalTime)}</td>`
         + `<td class="call">Buy ${t.side}</td>`
-        + `<td>Rule:- ${t.more ? t.kind : STRATEGY_NAMES[t.rule] ? STRATEGY_NAMES[t.rule] : { "day break": "Day Break", "double top": "Double Top", "double top (strict)": "Double Top (strict)", "double bottom": "Double Bottom", "triple top": "Triple Top", "triple bottom": "Triple Bottom", "falling wedge": "Falling Wedge", "rising wedge": "Rising Wedge", "bullish rectangle": "Bullish Rectangle", "bullish symmetrical triangle": "Bullish Symmetrical Triangle", "bearish symmetrical triangle": "Bearish Symmetrical Triangle", "ascending triangle": "Ascending Triangle", "descending triangle": "Descending Triangle" }[t.rule] || t.rule}${t.parallel ? `<small class="parallel" title="This pattern is ticked in Settings: its signal fired as a call of its own, beside the page's other calls">Parallel call</small>` : ""}</td>`  // the rule's name; a ticked pattern's own call beside the page's (23 November) (the owner, 21 October: "Rule:- Double Top, Double bottom, Triple top etc, whatever we will build")
+        + `<td>Rule:- ${t.more ? t.kind : STRATEGY_NAMES[t.rule] ? STRATEGY_NAMES[t.rule] : { "day break": "Day Break", "double top": "Double Top", "double top (strict)": "Double Top (strict)", "double bottom": "Double Bottom", "triple top": "Triple Top", "triple bottom": "Triple Bottom", "falling wedge": "Falling Wedge", "rising wedge": "Rising Wedge", "bullish rectangle": "Bullish Rectangle", "bullish symmetrical triangle": "Bullish Symmetrical Triangle", "bearish symmetrical triangle": "Bearish Symmetrical Triangle", "ascending triangle": "Ascending Triangle", "descending triangle": "Descending Triangle" }[t.rule] || t.rule}<small class="level"><span class="k">${levelNameOf(t)}</span> ${fmt.format(t.L)}</small>${t.parallel ? `<small class="parallel" title="This pattern is ticked in Settings: its signal fired as a call of its own, beside the page's other calls">Parallel call</small>` : ""}</td>`  // the rule's name; a ticked pattern's own call beside the page's (23 November) (the owner, 21 October: "Rule:- Double Top, Double bottom, Triple top etc, whatever we will build")
         ;
       return tr;
     });
