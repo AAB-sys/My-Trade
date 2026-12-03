@@ -665,12 +665,27 @@
     return { side, rule: "previous day retest", kind: side === "CE" ? "yesterday's high retested and held" : "yesterday's low retested and held", L, prevHigh: round2(pd.high), prevLow: round2(pd.low),
              breakTime: bars[hit.j0].time, retestTime: bars[hit.j].time, target: null, signalCandle: k, signalTime: b.time, stopAt: round2(L - d * w.stopAtr * atr), trailAtr: w.trailAtr };
   }
+  // Opening Drive (strict) and Previous Day Retest (strict) (3 December, the owner, asked whether the wider stop should be new "(strict)"
+  // copies beside the originals or a change of the originals: "A for proposal 1"): the SAME strategy, signal for signal, with its own stop
+  // starting 2.5 ATR beyond the level in place of 2 (the trail 3 ATR as the original). The original's step function is called with only
+  // that setting changed and the signal renamed, so the originals stay exactly as they are. Found in the research rounds of 1 December
+  // (ideas 49 and 54): the 2 ATR stop was a little tight on these two. Off until ticked, each on its own run, on all three indices.
+  // NEW_RULES.md has the numbers
+  const OPENING_STRICT = { stopAtr: 2.5 }, PREVRETEST_STRICT = { stopAtr: 2.5 };
+  const strictCopy = (step, key, set, rule) => (st, bars, k, atr, cfg = DT, skipped = null) => {
+    const s = step(st, bars, k, atr, { ...cfg, [key]: { ...(cfg[key] || {}), ...set } }, skipped);
+    return s ? { ...s, rule } : s;
+  };
+  const openingDriveStrictStep = strictCopy(openingDriveStep, "opening", OPENING_STRICT, "opening drive (strict)");
+  const prevDayRetestStrictStep = strictCopy(prevDayRetestStep, "prevretest", PREVRETEST_STRICT, "previous day retest (strict)");
   const SCANNERS = { "day break": (st, bars, k, atr, cfg, skipped) => dayBreakStep(st, bars, k, atr, cfg, skipped),
                      "trend squeeze": (st, bars, k, atr, cfg, skipped) => trendSqueezeStep(st, bars, k, atr, cfg, skipped),
                      "midday box": (st, bars, k, atr, cfg, skipped) => middayBoxStep(st, bars, k, atr, cfg, skipped),
                      "opening drive": (st, bars, k, atr, cfg, skipped) => openingDriveStep(st, bars, k, atr, cfg, skipped),
                      "previous day break": (st, bars, k, atr, cfg, skipped) => prevDayBreakStep(st, bars, k, atr, cfg, skipped),
                      "previous day retest": (st, bars, k, atr, cfg, skipped) => prevDayRetestStep(st, bars, k, atr, cfg, skipped),
+                     "opening drive (strict)": (st, bars, k, atr, cfg, skipped) => openingDriveStrictStep(st, bars, k, atr, cfg, skipped),
+                     "previous day retest (strict)": (st, bars, k, atr, cfg, skipped) => prevDayRetestStrictStep(st, bars, k, atr, cfg, skipped),
                      "falling wedge": (st, bars, k, atr, cfg, skipped) => wedgeStep(st, bars, k, "falling", atr, cfg, skipped),
                      "rising wedge": (st, bars, k, atr, cfg, skipped) => wedgeStep(st, bars, k, "rising", atr, cfg, skipped),
                      "bullish rectangle": (st, bars, k, atr, cfg, skipped) => lockedStep(st, bars, k, rectangleAt, { ...RECT, ...(cfg.rect || {}) }, atr, cfg, skipped),
@@ -788,7 +803,7 @@
   // keeps its own ticks). They run ON THEIR OWN, apart from the page's rules (the owner: "any new call fired by strategy if that strategy is
   // ticked then create new table give the name to the table as Call logs from startegy"): runDay with rules: strategiesFor(...) and
   // more: false, its own one call at a time; the page's table and its calls are the same whether a strategy is ticked or not
-  const STRATEGIES = { "day break": { indices: ["NIFTY 50", "NIFTY BANK", "SENSEX"] }, "midday box": { indices: ["NIFTY 50", "NIFTY BANK", "SENSEX"] }, "opening drive": { indices: ["NIFTY 50", "NIFTY BANK", "SENSEX"] }, "trend squeeze": { indices: ["NIFTY 50", "NIFTY BANK", "SENSEX"] }, "previous day break": { indices: ["NIFTY 50", "NIFTY BANK", "SENSEX"] }, "previous day retest": { indices: ["NIFTY 50", "NIFTY BANK", "SENSEX"] } };  // Opening Drive: 26 November; Trend Squeeze: 27 November; Previous Day Break and Previous Day Retest: 29 November
+  const STRATEGIES = { "day break": { indices: ["NIFTY 50", "NIFTY BANK", "SENSEX"] }, "midday box": { indices: ["NIFTY 50", "NIFTY BANK", "SENSEX"] }, "opening drive": { indices: ["NIFTY 50", "NIFTY BANK", "SENSEX"] }, "trend squeeze": { indices: ["NIFTY 50", "NIFTY BANK", "SENSEX"] }, "previous day break": { indices: ["NIFTY 50", "NIFTY BANK", "SENSEX"] }, "previous day retest": { indices: ["NIFTY 50", "NIFTY BANK", "SENSEX"] }, "opening drive (strict)": { indices: ["NIFTY 50", "NIFTY BANK", "SENSEX"], copyOf: "opening drive" }, "previous day retest (strict)": { indices: ["NIFTY 50", "NIFTY BANK", "SENSEX"], copyOf: "previous day retest" } };  // Opening Drive: 26 November; Trend Squeeze: 27 November; Previous Day Break and Previous Day Retest: 29 November; the two (strict) copies, the same signals with a 2.5 ATR stop: 3 December (copyOf: the strategy each is a copy of)
   const strategiesFor = (index, ticked) => Object.keys(STRATEGIES).filter(key => ticked && ticked.has(key) && STRATEGIES[key].indices.includes(index));
   // each ticked strategy runs ON ITS OWN, one run per strategy (22 November, the owner: "it should not remove or delete any old fired call
   // or signals from the chart whatever it may b. New rule or strategy should fire additional signals along with the old signals"): a
@@ -907,5 +922,5 @@
       .filter(t => { if ((page || []).some(p => sameBreak(p, t)) || kept.some(k => sameBreak(k, t))) return false; kept.push(t); return true; })
       .map(t => Object.assign(t, { parallel: true }));
   }
-  root.NewRule = { CFG, DT, DB, MORE, LANE, parallelCalls, moreOn, moreCalls, ruleOn, DT_STRICT, RULE_LIST, RULE_OPT_IN, rulesFor, STRATEGIES, strategiesFor, runStrategies, DAYBREAK, dayBreakStep, MIDDAY, middayBox, middayBoxStep, OPENING, openingDriveStep, SQUEEZE, trendSqueezeStep, PREVDAY, prevDayBreakStep, prevDayOf, PREVRETEST, prevDayRetestStep, DB_V1, DB_V2, DB_V3, DB_OLD, dbOn, dbPatterns, manageStep, dbLogOf, RULES, atrSeries, atrStep, findSwings, round2, bufferOf, detectEntry, detectDoubleBottom, detectTripleTop, detectTripleBottom, WEDGE, WEDGES, wedgeAt, wedgeStep, RECT, rectangleAt, TRI, symmetricalAt, flatAt, triangleStep, bullishTriangleAt, bearishTriangleAt, ascendingAt, descendingAt, lockedStep, SCANNERS, runDay, istHM };
+  root.NewRule = { CFG, DT, DB, MORE, LANE, parallelCalls, moreOn, moreCalls, ruleOn, DT_STRICT, RULE_LIST, RULE_OPT_IN, rulesFor, STRATEGIES, strategiesFor, runStrategies, DAYBREAK, dayBreakStep, MIDDAY, middayBox, middayBoxStep, OPENING, openingDriveStep, OPENING_STRICT, openingDriveStrictStep, SQUEEZE, trendSqueezeStep, PREVDAY, prevDayBreakStep, prevDayOf, PREVRETEST, prevDayRetestStep, PREVRETEST_STRICT, prevDayRetestStrictStep, DB_V1, DB_V2, DB_V3, DB_OLD, dbOn, dbPatterns, manageStep, dbLogOf, RULES, atrSeries, atrStep, findSwings, round2, bufferOf, detectEntry, detectDoubleBottom, detectTripleTop, detectTripleBottom, WEDGE, WEDGES, wedgeAt, wedgeStep, RECT, rectangleAt, TRI, symmetricalAt, flatAt, triangleStep, bullishTriangleAt, bearishTriangleAt, ascendingAt, descendingAt, lockedStep, SCANNERS, runDay, istHM };
 })(typeof globalThis !== "undefined" ? globalThis : this);

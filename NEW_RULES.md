@@ -796,3 +796,40 @@ signalled on the side (taken or not; each fires once a side a day) or once its l
 pattern's points and lines stay, and so does the VWAP. Each row of the table shows the call's level under its rule's name (the same name the
 line had and its price), in the Signal cell. No rule, call or exit changes.
 
+## Strategies: Opening Drive (strict) and Previous Day Retest (strict) (3 December): all three indices
+
+The owner, 3 December, asked whether the wider stop should be new "(strict)" copies beside the originals or a change of the originals: "A for
+proposal 1". Two new ticks under Settings > Strategies, each off until ticked, each run on its own, on NIFTY 50, NIFTY BANK and SENSEX. Opening
+Drive and Previous Day Retest themselves are exactly as they were.
+
+**What a copy is.** The same strategy, signal for signal: the same Buy CE or Buy PE on the same candle at the same level. One number differs:
+the copy's own stop starts **2.5 ATR** beyond the level (the pullback candle's high or low; yesterday's high or low) in place of 2. The trail,
+3 ATR behind the best close, is the same. In the code the original's step is called with that one setting changed and the signal renamed
+(`OPENING_STRICT`, `PREVRETEST_STRICT`, `strictCopy` in `static/newrule.js`; `copyOf` in `NewRule.STRATEGIES` names each copy's original).
+
+**Why (the research rounds of 1 December, ideas 49 and 54).** The 2 ATR stop was a little tight on these two: some calls were sold on a dip just
+past it and then went the call's way. Run through this engine on NIFTY 50's four years (947 days), NIFTY BANK's 67 days and SENSEX's 64, index
+points only:
+
+| | Original | (strict) | Exits changed |
+|---|---|---|---|
+| Opening Drive, NIFTY 50 | 294 calls, 115 won, +1,629 (+133 / +1,496) | 294 calls, 119 won, +2,032 (+394 / +1,638) | 37: 13 better, 24 worse |
+| Opening Drive, NIFTY BANK | 14 calls, 9 won, +1,170 (+720 / +449) | 14 calls, 10 won, +1,249 (+720 / +529) | 3: 1 better, 2 worse |
+| Opening Drive, SENSEX | 21 calls, 7 won, +2,157 (+116 / +2,041) | 21 calls, 8 won, +2,421 (+380 / +2,041) | 1 better |
+| Previous Day Retest, NIFTY 50 | 172 calls, 85 won, +2,159 (+642 / +1,517) | 172 calls, 87 won, +2,587 (+1,000 / +1,588) | 8: 3 better, 5 worse |
+| Previous Day Retest, NIFTY BANK | 11 calls, 6 won, +2,739 | the same (no exit changed) | 0 |
+| Previous Day Retest, SENSEX | 12 calls, 7 won, +1,999 | the same (no exit changed) | 0 |
+
+(In brackets: the first and the second half of the days.) On every day the copy gave the same calls as its original; not one winning call was
+lost; 8 losing calls turned into winners (for example NIFTY BANK 26 November Buy PE 09:40: -406.70 became +0.20; SENSEX 8 September Buy PE 10:00:
+-133.60 became +130.23; NIFTY 50 20 December 2024 Buy PE 10:05: -164.90 became +184.25). **What it costs:** a call that fails all the same is sold
+half an ATR farther away, so more exits got a little worse than got better (31 against 18); for example 27 November, NIFTY 50 Buy CE 10:05:
+-82.10 became -115.00, NIFTY BANK: -339.70 became -504.15. The sum is better because the calls it saves gain more than the others lose. On
+NIFTY BANK and SENSEX it rests on few calls.
+
+**On the page.** The page's table is a list of signals (2 December), so a copy shows the same row as its original under its own name,
+"Opening Drive (strict)" or "Previous Day Retest (strict)". What differs on the chart is the level line: it stays while the call is open (3
+December), and the copy's call can stay open longer. Ticked together with its original, the arrow and the "pullback" or "retest" mark are drawn
+once; each has its own row. `lab/newrule-check.js` W1 to W9 (the settings, the same signal, the stop's place, a made-up day on which the original
+is sold and the copy holds, off until ticked, and on the 16 real saved days every call of a copy is its original's call).
+
