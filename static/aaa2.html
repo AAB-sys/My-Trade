@@ -7,6 +7,7 @@
 <link rel="icon" type="image/svg+xml" href="/static/icon.svg">
 <script src="/static/vendor/lightweight-charts.js"></script>
 <script src="/static/aaa2draw.js"></script>
+<script src="/static/candletimer.js"></script>  <!-- the candle's countdown under the live price's box (3 December) -->
 <script src="/static/aaa2ind.js"></script>
 <script src="/static/aaa2fp.js"></script>
 <!-- AAA_V2 (29 November, the owner: "reverse engineer the chart from the chartink. Collect all the tools from the chart with all
@@ -366,6 +367,10 @@
       q(".log").setAttribute("aria-pressed", String(c.log));
     };
     const lineLike = () => ["Line", "Line with markers", "Step line"].includes(c.ctype);
+    // the candle's countdown under the live price's box (3 December, static/candletimer.js): the time left of this box's candle forming now
+    if (window.CandleTimer) CandleTimer.attach({ host: wrap, el: chartEl, chart, series: () => main,
+      last: () => { const b = c.bars[c.bars.length - 1]; return b ? { time: b.time, price: b.close } : null; }, seconds: () => secOf(c.tfObj()),
+      colors: () => { const b = c.bars[c.bars.length - 1], p = c.bars[c.bars.length - 2], a = page.appear, up = !b || lineLike() || (a.rule === "prev" && p ? b.close >= p.close : b.close >= b.open); return { box: up ? a.upBody : a.downBody, text: "#fff" }; } });
     c.makeMain = () => {
       if (main) chart.removeSeries(main);
       const t = c.ctype, a = page.appear;
