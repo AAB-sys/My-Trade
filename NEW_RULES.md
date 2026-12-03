@@ -833,3 +833,45 @@ December), and the copy's call can stay open longer. Ticked together with its or
 once; each has its own row. `lab/newrule-check.js` W1 to W9 (the settings, the same signal, the stop's place, a made-up day on which the original
 is sold and the copy holds, off until ticked, and on the 16 real saved days every call of a copy is its original's call).
 
+
+## Strategies: Previous Day Open (3 December): all three indices
+
+The owner, 3 December, shown idea 70 of the research with its numbers: "this one". A new tick under Settings > Strategies, off until ticked, run
+on its own, on NIFTY 50, NIFTY BANK and SENSEX. No other rule or strategy is changed by it.
+
+**What it is.** Yesterday's open is the line. From the 09:30 to the 14:40 candle (entries 09:35 to 14:45): the first close above the previous
+day's open by 0.25 ATR, on a day that opened below it, gives Buy CE at the next candle's open; the first close below it by 0.25 ATR, on a day
+that opened above it, gives Buy PE. A day opens on one side of the line, so it can give one call. "The first" is the first such close from
+09:30 on: a close past the line before 09:30 neither gives a call nor cancels one (as it was tested; Previous Day Break is different there).
+The previous day is the last session of the candles before today (`NewRule.prevDayOpenOf`: its first candle's open); with none, no call.
+`NewRule.PREVOPEN`, `prevDayOpenStep` in `static/newrule.js`.
+
+**Its own exit.** Previous Day Break's: the stop starts 2 ATR beyond the previous day's open and trails 3 ATR behind the best close, never back;
+out at the first close past it, or at the day's end.
+
+**Numbers** (run on its own through this engine, index points only; NIFTY 50's four years, NIFTY BANK's and SENSEX's saved days to 3 December):
+
+| | Days | Calls | Won | Points | First half | Second half | Buy CE | Buy PE |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| NIFTY 50 | 947 | 301 | 130 | +2,512 | +1,373 | +1,139 | -207 | +2,719 |
+| NIFTY BANK | 67 | 23 | 11 | +1,664 | +200 | +1,465 | +1,458 | +206 |
+| SENSEX | 64 | 24 | 11 | +2,644 | +531 | +2,114 | +1,037 | +1,608 |
+
+The four tests of the research, all passed on 3 December: positive in both halves on all three indices; its neighbours hold (0.25 ATR with a 3 ATR
+stop: +2,702, +1,542, +2,540; 0.1 ATR with a 2 ATR stop: +2,082, +1,318, +2,454; only 0.1 ATR with a 3 ATR stop fails, NIFTY BANK's first half
+-5); it beats the same exit entered at random candles (0.40 / 0.78 / 1.02 ATR a call against 0.09 / 0.02 / 0.12); and it earns when it is the
+day's first call (NIFTY 50 172 calls +1,530, NIFTY BANK 11 calls +1,086, SENSEX 14 calls +2,918). The settings are the middle of those that
+held, not the best.
+
+**What to know before trusting it.** On NIFTY 50 all of the gain is on the Buy PE side; its Buy CE calls lost 207 points over the four years.
+NIFTY BANK and SENSEX rest on 23 and 24 calls. SENSEX's first half was -279 until 3 December and turned to +531 only because the middle of its
+days moved by one day and one losing call (-810) passed into the second half; the whole (+2,644) did not change. Fewer than half of its calls win
+(about 45%); the gain comes from the winners being larger than the losers.
+
+**On the page.** Ticked, the chart draws "prev day open" dashed from the open while the strategy can still give its call (until it has given
+its signal, or the 14:40 candle has closed); a call shows the same line solid while it is open, and the line leaves the chart when the call ends
+(3 December). The call's arrow stays. Its row in the table: the signal candle's time, Buy CE or Buy PE, "Rule:- Previous Day Open" with
+"prev day open" and the figure under it. The grey sentence over the Strategies list said the calls go to a table "Call logs from strategy"; that
+table left the page on 2 December, so the sentence now says the signals appear on the chart and in the table under the strategy's own name.
+`lab/newrule-check.js` X1 to X11 (the settings, the line, both sides, no previous day, the wrong side of the open, the 0.25 ATR, the window, one
+call a day, its own exit, off until ticked, and on the 16 real saved days every call stands on yesterday's open and no other strategy's call changes).
