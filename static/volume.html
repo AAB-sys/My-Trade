@@ -196,8 +196,9 @@
      wide or more the readings stand in a column of their own at the right (#side), one to a line, and the chart takes the rest of the width and
      the height the rows used to take. Narrower (a phone, a small tablet) #side holds nothing of its own: the page is as it was */
   body.embed #side { display: contents; }
+  #split { display: none; }  /* the handle between the chart and the readings: AAA_V1 on a wide window only (below) */
   @media (min-width: 900px) {
-    body.embed { display: grid; grid-template-columns: minmax(0, 1fr) 380px; grid-template-rows: auto minmax(0, 1fr) auto; }
+    body.embed { display: grid; grid-template-columns: minmax(0, 1fr) min(var(--side-w, 380px), 60vw); grid-template-rows: auto minmax(0, 1fr) auto; }
     body.embed > #tools { grid-column: 1; grid-row: 1; }
     body.embed > #main { grid-column: 1; grid-row: 2; min-height: 0; }
     body.embed > #navrow { grid-column: 1; grid-row: 3; }
@@ -214,6 +215,23 @@
     body.embed #side #fvg-row .r > span { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 2px 12px; padding: 2px 0; }
     body.embed #side #fvg-row .r > span .v { text-align: right; }
     body.embed #side #fvg-row .lbody { max-height: 58vh; }
+    /* 3 December, the owner, with the border between the chart and the readings marked in yellow: "yellow marked line should have been scrollable like
+       left to right and it would allow more space to the chart": the border is a handle (#split) that is dragged left and right; the readings' column
+       takes the width it is left (--side-w, 380 px until moved), and dragged to the right edge it shuts, the chart as wide as the page */
+    body.embed > #split { display: block; grid-column: 2; grid-row: 1 / 4; justify-self: start; position: relative; z-index: 6; width: 11px; margin-left: -5px; cursor: col-resize; touch-action: none; outline: 0; }
+    body.embed > #split::before { content: ""; position: absolute; top: 0; bottom: 0; left: 4px; width: 3px; }
+    body.embed > #split::after { content: ""; position: absolute; top: 50%; left: 2px; width: 5px; height: 44px; margin-top: -23px; border-radius: 4px; background: var(--surface); border: 1px solid var(--muted); }
+    body.embed > #split:hover::before, body.embed > #split.on::before, body.embed > #split:focus-visible::before { background: var(--accent); }
+    body.embed > #split:hover::after, body.embed > #split.on::after, body.embed > #split:focus-visible::after { background: var(--accent); border-color: var(--accent); }
+    body.embed.side-shut { grid-template-columns: minmax(0, 1fr) 14px; }
+    body.embed.side-shut > #side { display: none; }
+    body.embed.side-shut > #split { width: 14px; margin-left: 0; border-left: 1px solid var(--border); }
+    body.embed.side-shut > #split::before { left: 5px; } body.embed.side-shut > #split::after { left: 4px; }
+    body.embed.splitting, body.embed.splitting * { cursor: col-resize !important; user-select: none; }
+    /* the column made narrower than the FVG list's four columns need (body.side-slim, under 360 px): each gap's status stands under its levels, so no word runs over another */
+    body.embed.side-slim #side #fvg-row .lh, body.embed.side-slim #side #fvg-row .lr { grid-template-columns: 20px 44px minmax(0, 1fr); }
+    body.embed.side-slim #side #fvg-row .st { grid-column: 3; text-align: left; }
+    body.embed.side-slim #side #fvg-row .lv { white-space: normal; }
   }
   body.embed #info .r { display: flex; gap: 0 14px; align-items: center; min-height: 22px; }
   /* AAA_V1 on a phone (26 November, the owner, with the page on a phone: "Scrolling problem on mobile app, i can't even see all details on the page"): the chart's
@@ -502,6 +520,13 @@
     // row of their own under the chart, at its right end
     { const row = document.createElement("div"); row.id = "navrow"; document.getElementById("main").after(row); row.appendChild(document.getElementById("nav")); }
     { const side = document.createElement("div"); side.id = "side"; const info = document.getElementById("inforow"); info.before(side); side.appendChild(info); }  // the figures and (from static/fvg.js) the FVG words: a column of their own on a wide window
+    // the border between the chart and that column, to drag (3 December; its script stands with the page's other watches, further down). The width
+    // kept on this device is put in place here, before the chart is made, so the chart starts at its size
+    { const split = document.createElement("div"); split.id = "split"; split.tabIndex = 0; split.setAttribute("role", "separator"); split.setAttribute("aria-orientation", "vertical");
+      split.setAttribute("aria-label", "The border between the chart and the readings"); split.title = "Drag left or right: more room for the chart, or for the readings. Double-click: the usual width";
+      document.getElementById("side").after(split);
+      let w = null; try { const kept = localStorage.getItem("aaaSideWidth"); if (kept != null && kept !== "" && isFinite(+kept)) w = +kept; } catch (e) {}
+      if (w != null) { document.body.style.setProperty("--side-w", Math.max(0, w) + "px"); document.body.classList.toggle("side-shut", w <= 0); } }
   }
   const $ = (id) => document.getElementById(id);
   // The white or dark button (2 December, the owner, with the home page's round button marked: "put this dark mode option on every page"): the
@@ -1767,6 +1792,41 @@
   $("show-impulse").addEventListener("change", () => { save(); $("impulse-gear").hidden = !$("show-impulse").checked; setImpulse(); drawLegend(); });
   loadDrawings();
   press();
+
+  // ---------------------------------------------------------------- AAA_V1: the border between the chart and the readings is dragged
+  // 3 December, the owner, with that border marked in yellow on a laptop: "yellow marked line should have been scrollable like left to right and it
+  // would allow more space to the chart to look after". On a wide window (900 px or more: where the readings stand in their own column) the border
+  // is a handle. Dragged with the mouse or a finger, the readings' column takes the width from the handle to the right edge; the chart takes the
+  // rest by itself (autoSize). Claude's choices, stated so the owner can overrule them: the column is never narrower than SIDE_MIN (its figures
+  // would break) nor wider than 60% of the window; let go within SIDE_SHUT of the right edge, it shuts and the chart is as wide as the page (the
+  // handle stays at the right edge to pull it back); a double-click gives the usual 380 px; the arrow keys move it while it has the focus; the
+  // width is kept on this device (aaaSideWidth), one for the three indices. While the border moves, the candles in view stay the same candles:
+  // they grow wider or narrower with the chart (the chart library alone would keep each candle's width and show more or fewer days instead).
+  // Nothing but the two widths changes: no figure, line, mark or request. A phone (the page flows there) and the Volume Profile page have no handle.
+  if (EMBED) {
+    const split = $("split"), SIDE_KEY = "aaaSideWidth", SIDE_DEF = 380, SIDE_MIN = 200, SIDE_SHUT = 120, SIDE_SLIM = 360;
+    let sideW = SIDE_DEF, keep = null, forget = 0, dragging = false;
+    { const kept = parseFloat(getComputedStyle(document.body).getPropertyValue("--side-w")); if (isFinite(kept)) sideW = kept; }
+    const sideMost = () => Math.max(SIDE_MIN, Math.floor(innerWidth * 0.6));
+    const putSide = (x, save) => {
+      sideW = x < SIDE_SHUT ? 0 : Math.min(sideMost(), Math.max(SIDE_MIN, Math.round(x)));
+      document.body.style.setProperty("--side-w", sideW + "px"); document.body.classList.toggle("side-shut", sideW === 0); document.body.classList.toggle("side-slim", sideW > 0 && sideW < SIDE_SLIM);
+      split.setAttribute("aria-valuenow", String(sideW)); split.setAttribute("aria-valuemin", "0"); split.setAttribute("aria-valuemax", String(sideMost()));
+      if (save) try { localStorage.setItem(SIDE_KEY, String(sideW)); } catch (e) {}
+    };
+    putSide(sideW, false);
+    // the candles in view when the border began to move: put back after each change of the chart's width, then forgotten
+    const hold = () => { if (!keep) keep = chart.timeScale().getVisibleLogicalRange(); clearTimeout(forget); };
+    const letGo = () => { clearTimeout(forget); forget = setTimeout(() => { keep = null; }, 250); };
+    const again = () => { if (keep) chart.timeScale().setVisibleLogicalRange(keep); };
+    if (typeof ResizeObserver === "function") new ResizeObserver(() => { again(); requestAnimationFrame(again); }).observe($("chart"));
+    split.addEventListener("pointerdown", (e) => { if (e.button) return; e.preventDefault(); split.setPointerCapture(e.pointerId); dragging = true; hold(); split.classList.add("on"); document.body.classList.add("splitting"); });
+    split.addEventListener("pointermove", (e) => { if (dragging) putSide(innerWidth - e.clientX, false); });
+    const endDrag = () => { if (!dragging) return; dragging = false; split.classList.remove("on"); document.body.classList.remove("splitting"); putSide(sideW, true); letGo(); };
+    split.addEventListener("pointerup", endDrag); split.addEventListener("pointercancel", endDrag); split.addEventListener("lostpointercapture", endDrag);
+    split.addEventListener("dblclick", () => { hold(); putSide(SIDE_DEF, true); letGo(); });
+    split.addEventListener("keydown", (e) => { const step = e.key === "ArrowLeft" ? 24 : e.key === "ArrowRight" ? -24 : 0; if (!step) return; e.preventDefault(); hold(); putSide(sideW === 0 && step > 0 ? SIDE_MIN : sideW + step, true); letGo(); });
+  }
 
   // ---------------------------------------------------------------- staying connected, as the other pages do
   async function beat() {
