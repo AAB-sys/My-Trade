@@ -425,7 +425,39 @@
     for (const k of [...deepCache.keys()].slice(0, Math.max(0, deepCache.size - 4))) deepCache.delete(k);
     return entry;
   }
-  const PROFILE_DAYS = 5;  // the Volume Profile page on a wide choice: the profiles of the last five sessions, the most the page showed before (5D)
+  const PROFILE_DAYS = 5;  // the Volume Profile page on a wide choice without the 1-minute candles' volume: the profiles of the last five sessions (5D)
+  // The Volume Profile page on a wide choice longer than five sessions (3 December, the owner: "show volume profile on more past days too"; asked
+  // where the older days' volume comes from: "Dhan's current contract"): the older days' 1-minute candles (/history) and the futures' 1-minute
+  // volume (/volume?days=), asked once, so every day on the chart that has volume gets its profile. Up to 90 calendar days, one request to Dhan,
+  // which gives the contract trading now from the day it was listed. 0: the last days only, as before (AAA_V1, day candles, five sessions or fewer)
+  const longDaysOf = (p, t) => EMBED || BASE_SEC[t.base] >= 86400 ? 0 : p[1] === "s" ? (p[2] > 5 ? Math.ceil(p[2] * 1.6) + 2 : 0) : p[1] === "all" ? 90 : Math.min(90, Math.ceil(p[2] * 30.44) + 7);
+  const longVolCache = new Map();  // /volume?days= url -> { p, bars, contract, failed, at }: asked once, as getDeep
+  function getLongVolume(url) {
+    const hit = longVolCache.get(url); if (hit && !hit.failed) return hit;
+    const entry = { bars: null, failed: null, at: Date.now() };
+    entry.p = (async () => {
+      const r = await fetch(url, withTab());
+      if (r.status === 401) { location.href = "/login"; throw new Error("login"); }
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      const body = await r.json(); if (body.problem && !(body.bars || []).length) throw new Error(body.problem);
+      entry.contract = body.contract; entry.bars = body.bars || []; return entry.bars;
+    })();
+    entry.p.catch((e) => { entry.failed = e.message; entry.at = Date.now(); });
+    longVolCache.set(url, entry);
+    for (const k of [...longVolCache.keys()].slice(0, Math.max(0, longVolCache.size - 4))) longVolCache.delete(k);
+    return entry;
+  }
+  function longNote() {  // the words for the older days' profiles (wideNote)
+    const [fu, vu, fineToo] = state.longUrls, f = fineToo ? deepCache.get(fu) : null, v = longVolCache.get(vu);
+    if ((f && !f.bars && !f.failed) || (v && !v.bars && !v.failed)) return "asking Dhan for the older days' 1-minute candles and volume… the last days' profiles are shown meanwhile";
+    if ((f && f.failed) || (v && v.failed)) return `the older days' ${f && f.failed ? "1-minute candles" : "volume"} did not come (${(f && f.failed) || v.failed}); the last days' profiles are shown, asked again in a minute`;
+    let first = null; for (const [tt, x] of state.fineVolumes) if (x > 0 && (first == null || tt < first)) first = tt;
+    if (first == null) return "";
+    const days = shown(), before = days.length && Math.floor((days[0][0].time + IST) / 86400) < Math.floor((first + IST) / 86400), who = state.contract ? state.contract.name : "the futures contract";
+    // a start date only where Dhan has nothing older (the contract was listed then); a shorter period asked is simply covered
+    return before ? `each day's volume profile uses the volume of ${who}, the contract trading now, which Dhan has from ${dayOf(first)}: the days before it have no profile, and in its first weeks it traded little, so those days' profiles are rougher`
+      : `each day's volume profile uses the volume of ${who}, the contract trading now (Dhan has none of the contracts that have expired)`;
+  }
   // a wide size's candles in a session from 09:15 (2m: 188, 1h: 7, 125m: 3): the room a day takes on the time line, as BARS_A_DAY for the old three
   const perDay = () => BARS_A_DAY[state.interval] || Math.ceil(SESSION_SECONDS / tfSeconds(TFK[state.tf]));
   // the Impulse MACD on a wide size: the Visibility row of the candle's own unit decides, as TradingView reads a chart's interval. Minutes up to
@@ -442,7 +474,7 @@
   function wideNote() {
     if (!wide()) return ""; const e = state.deepUrl && deepCache.get(state.deepUrl), g = e && e.progress;
     const text = e && !e.bars && !e.failed ? `asking Dhan for the older candles${g && g.of > 1 ? ` (piece ${Math.min(g.done + 1, g.of)} of ${g.of})` : ""}… the recent days are shown meanwhile` : e && e.failed ? `the older candles did not come (${e.failed}); the recent days are shown, asked again in a minute` : dayCandles() ? (EMBED ? "FVG, BOS, CHoCH, MSS and the drawn profiles read a session's candles: they rest on day candles and larger" : "each day's volume profile, its VAH, POC and VAL, the VWAP and the shape names are counted per session: they rest on day candles and larger")
-      : !EMBED && shown().length > PROFILE_DAYS ? `each day's volume profile is drawn for the last ${PROFILE_DAYS} sessions (counted from their 1-minute candles); the volume bars reach back as far as the futures' volume does, about a week` : "";
+      : !EMBED && state.longUrls ? longNote() : "";
     state.wideNote = text; return text;
   }
   // the Impulse MACD's settings (LazyBear's three inputs, set in its gear; see "the Impulse MACD" further down), kept on this device
@@ -900,9 +932,11 @@
   function rebuild() {
     // the count is made from each day's 1-minute candles and their volume, whatever candle size is shown; where those
     // are missing, from the candles shown
-    // a wide choice: AAA_V1 the last four sessions, as before; the Volume Profile page the last five (PROFILE_DAYS), none on day candles and larger
-    const days = !wide() ? shown() : EMBED ? shown().slice(-(DAYS_BACK + 1)) : dayCandles() ? [] : shown().slice(-PROFILE_DAYS), fineDays = new Map(VolProfile.sessions(state.fine).map(d => [Math.floor((d[0].time + IST) / 86400), d]));
+    const fineDays = new Map(VolProfile.sessions(state.fine).map(d => [Math.floor((d[0].time + IST) / 86400), d]));
     const useFine = state.fine.length > 0 && (state.fineVolumes.size > 0 || state.volumes.size === 0);
+    // a wide choice: AAA_V1 the last four sessions, as before; the Volume Profile page every day shown that has its 1-minute candles (a day without
+    // volume gets none), the last five (PROFILE_DAYS) without them, none on day candles and larger
+    const days = !wide() ? shown() : EMBED ? shown().slice(-(DAYS_BACK + 1)) : dayCandles() ? [] : !useFine ? shown().slice(-PROFILE_DAYS) : shown().filter(d => fineDays.has(Math.floor((d[0].time + IST) / 86400)));
     const vols = useFine ? state.fineVolumes : state.volumes;
     const have = [...vols.values()].some(v => v > 0);
     state.timeOnly = !have;
@@ -1065,7 +1099,7 @@
   async function load() {
     const seq = ++loadSeq, name = state.name, interval = state.interval, status = $("status");
     if (wide()) { loadWide(seq, name, status); return; }
-    state.deepUrl = null; state.wideNote = "";
+    state.deepUrl = null; state.wideNote = ""; state.longUrls = null;
     try {
       const get = (url) => fetch(url, withTab());
       const at = (kind, size) => get(`/indices/${encodeURIComponent(name)}/${kind}${kind === "detail" ? "?range=5d&" : "?"}interval=${size}`);
@@ -1106,6 +1140,18 @@
         else if (!e.waiting) { e.waiting = true; e.p.then(() => { if (state.deepUrl === url) load(); }, () => { wideNote(); drawLegend(); }); }  // drawn the moment they come
       }
     }
+    const longDays = longDaysOf(p, t), fineToo = !(t.base === "1m" && t.k === 1);  // on 1-minute candles the chart's own candles are the profile's
+    let longFine = null, longVol = null;
+    if (longDays) {
+      const fu = `/indices/${encodeURIComponent(name)}/history?interval=1m&days=${longDays}`, vu = `/indices/${encodeURIComponent(name)}/volume?interval=1m&days=${longDays}`;
+      state.longUrls = [fu, vu, fineToo];
+      const want = (entry) => { if (entry.bars) return entry.bars;
+        if (!entry.waiting) { entry.waiting = true; entry.p.then(() => { if (state.longUrls && state.longUrls[1] === vu) load(); }, () => { wideNote(); drawLegend(); }); }  // drawn the moment they come
+        return null; };
+      const again = (hit) => !hit || !hit.failed || Date.now() - hit.at > 60000;  // a refusal is asked again after a minute
+      if (fineToo && again(deepCache.get(fu))) longFine = want(getDeep(fu));
+      if (again(longVolCache.get(vu))) longVol = want(getLongVolume(vu));
+    } else state.longUrls = null;
     try {
       const get = (u) => fetch(u, withTab()), at = (kind, size, r) => get(`/indices/${encodeURIComponent(name)}/${kind}${kind === "detail" ? `?range=${r}&` : "?"}interval=${size}`);
       const fineWanted = intraday && t.base !== "1m" || intraday && t.k !== 1 || !EMBED && !intraday;  // the 1-minute candles under the tools, as the page asks them (the Volume Profile page: also under day candles, for the Panel's check)
@@ -1115,12 +1161,16 @@
       if (!d.ok) { let why = "HTTP " + d.status; try { why = (await d.json()).detail || why; } catch (e) {} throw new Error(why); }
       const detail = await d.json(), vol = v && v.ok ? await v.json() : { bars: [], problem: v ? "HTTP " + v.status : null };
       const volMap = new Map((vol.bars || []).map(([tt, x]) => [tt, x])), recent = (detail.candles || []).map(b => Object.assign({}, b));
+      const older = (list, from) => { const first = from && from.length ? from[0][0] : Infinity; return (list || []).filter(([tt]) => tt < first); };  // the older days only: the last days come from the regular answer
+      if (longVol) for (const [tt, x] of older(longVol, vol.bars)) volMap.set(tt, x);  // the volume bars and the candles' volume reach as far back too
       const raw = mergeDeep(old, recent), bars = aggregate(withVolume(raw, volMap, BASE_SEC[t.base]), t);
       state.summary = detail.summary; state.contract = vol.contract; state.problem = vol.problem; state.rolled = vol.rolled || null;
       state.volumes = new Map(bars.filter(b => b.volume > 0).map(b => [b.time, b.volume]));
       if (!fineWanted) { state.fine = intraday ? bars : []; state.fineVolumes = intraday ? state.volumes : new Map(); }
       else { const fine = fd && fd.ok ? await fd.json() : null, fineVol = fv && fv.ok ? await fv.json() : null;
-        state.fine = fine && fine.candles || []; state.fineVolumes = new Map((fineVol && fineVol.bars || []).map(([tt, x]) => [tt, x])); }
+        state.fine = fine && fine.candles || []; state.fineVolumes = new Map((fineVol && fineVol.bars || []).map(([tt, x]) => [tt, x]));
+        if (longFine) state.fine = mergeDeep(longFine, state.fine);  // the Volume Profile page: the older days' 1-minute candles before the last days'
+        if (longVol) for (const [tt, x] of older(longVol, fineVol && fineVol.bars)) state.fineVolumes.set(tt, x); }
       const k = name + tf + preset + (old ? "+old" : ""), prev = state.bars, same = k === shownKey && prev.length > 5000 && bars.length >= prev.length && bars.length - prev.length <= 3 && bars[0].time === prev[0].time;
       state.bars = bars; wideNote();
       if (same) {  // years of candles, nothing but the last ones new: only those are set again (the whole chart is not drawn again every 20 s)

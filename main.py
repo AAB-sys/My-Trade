@@ -1357,10 +1357,13 @@ async def index_footprint(name: str, since: int | None = Query(None, ge=0)):
 
 
 @app.get("/indices/{name}/volume")
-async def index_volume(name: str, interval_key: str = Query("5m", alias="interval")):
+async def index_volume(name: str, interval_key: str = Query("5m", alias="interval"), days: int = Query(8, ge=1, le=90)):
     """The volume behind the Volume Profile page: the index's nearest futures contract's volume per candle (an index has
     none of its own). When Dhan gives none, the reason is said and the list is empty: the page then counts time at each
-    price instead, and says so."""
+    price instead, and says so. `days`: how many calendar days back, 8 unless asked (3 December, the owner: "show volume
+    profile on more past days too"; asked where the older days' volume comes from: "Dhan's current contract"): the page asks
+    up to 90 once, for the profiles of the older days; one request to Dhan, which gives the contract trading now from the day
+    it was listed."""
     key = known_index(name)
     if interval_key not in VOLUME_MINUTES:
         raise HTTPException(status_code=400, detail=f"interval must be one of: {', '.join(VOLUME_MINUTES)}")
@@ -1368,7 +1371,7 @@ async def index_volume(name: str, interval_key: str = Query("5m", alias="interva
     if not (DHAN_ON and key in dhan.OPTION_SEGMENTS):
         return {**out, "problem": store["dhan"]["status"]}
     try:
-        got = await asyncio.to_thread(dhan.future_volume, key, VOLUME_MINUTES[interval_key])
+        got = await asyncio.to_thread(dhan.future_volume, key, VOLUME_MINUTES[interval_key], days)
     except Exception as exc:
         log.warning("futures volume failed for %s: %s", key, exc)
         return {**out, "problem": dhan_reason(exc)}
