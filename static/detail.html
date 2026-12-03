@@ -1933,10 +1933,14 @@
     run.trades.concat(run.stratTrades || []).filter(t => ticked[t.rule]).forEach(t => {  // a rule's marks and lines only while its tick is on; the table the same (2 December)
       const up = t.side === "CE", colour = cssVar(up ? "--candle-up" : "--candle-down"), bottoms = t.rule === "double bottom" || t.rule === "triple bottom", wedge = t.upperLine != null;
       const lineName = levelNameOf(t);
-      // a call's level line only while the call is open (3 December, the owner: "those level line should disappear once it is satisfied or once it is
-      // failed or once it is completed"; asked when, the owner chose "when the call ends"): it leaves the chart when the engine ends the call (its
-      // stop, the trail, a reclaim or retouch, or the day end); the call's arrow and pattern marks stay, and its level stays in the table under its rule
-      if (t.exit == null && !lines.some(l => l.solid && l.price === t.L && l.name === lineName)) lines.push({ nr: true, price: t.L, name: lineName, up, solid: true });  // two calls on one line (Previous Day Break and Previous Day Retest): the line once
+      // a call's level line only while the call is open and short of its target (3 December, the owner: "those level line should disappear once it is
+      // satisfied or once it is failed or once it is completed"; "if signal is failed, or successful or completed or completed the target then that point
+      // of time only it should be removed from the chart"; asked, the owner chose "when the call ends" and, for a call still running past its target,
+      // "when target is reached"): it leaves the chart, live, at the candle the engine ends the call (its stop, the trail, a reclaim or retouch, or the
+      // day end), or the moment the price reaches the call's pattern target (the candle forming now included); the call's arrow and pattern marks stay,
+      // and its level stays in the table under its rule
+      const reached = t.target != null && t.entryTime != null && run.bars.some(b => b.time >= t.entryTime && (up ? b.high >= t.target : b.low <= t.target));
+      if (t.exit == null && !reached && !lines.some(l => l.solid && l.price === t.L && l.name === lineName)) lines.push({ nr: true, price: t.L, name: lineName, up, solid: true });  // two calls on one line (Previous Day Break and Previous Day Retest): the line once
       if (t.more) {  // one of the 14 more patterns (30 October): its key candles as circles with short names, its lines from candle to candle
         (t.picPoints || []).forEach(([i, price, label]) => { const b = run.bars[i]; if (!b || i === t.signalCandle) return;
           marks.push({ time: b.time + IST_OFFSET, position: price <= (b.high + b.low) / 2 ? "belowBar" : "aboveBar", color: colour, shape: "circle", text: MORE_POINT[label] || label }); });
