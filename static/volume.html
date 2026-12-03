@@ -10,6 +10,7 @@
 <script src="/static/vpshape.js"></script>
 <script src="/static/impulse.js"></script>
 <script src="/static/vptool.js"></script>
+<script src="/static/candletimer.js"></script>  <!-- the candle's countdown under the live price's box (3 December) -->
 <script src="/static/fvg.js"></script>
 <script src="/static/fvgsig.js"></script>
 <script src="/static/mss.js"></script>
@@ -1140,6 +1141,10 @@
       Object.assign(last, { high: Math.max(last.high, b.high), low: Math.min(last.low, b.low), close: b.close }); }
     return state.bars[state.bars.length - 1];
   }
+  // the candle's countdown under the live price's box (3 December, static/candletimer.js): the time left of the candle forming now
+  if (window.CandleTimer) CandleTimer.attach({ host: $("wrap"), el: $("chart"), chart, series: () => candles,
+    last: () => { const b = state.bars[state.bars.length - 1]; return b ? { time: b.time, price: b.close, up: b.close >= b.open } : null; }, seconds: () => SECONDS[state.interval],
+    colors: () => { const b = state.bars[state.bars.length - 1], o = candles.options(); return { box: b && b.close < b.open ? o.downColor : o.upColor, text: "#fff" }; } });
   // a live price: the candle forming now follows it at once; the profile is counted again at most once a second
   let recount = 0;
   function applyTick(tick) {
