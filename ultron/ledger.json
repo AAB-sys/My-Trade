@@ -763,6 +763,92 @@
     }
    },
    "notes": "Down day, gap below yesterday's whole value area, low at 12:05, then back and forth around the POC. Live site: #360 (the index page's new look) merged about 02:10 IST and taken back by #361 about 03:14 IST at the owner's word (misaligned on their screen); the page is the old one. Server up from 08:36, no restart in the market. The index standstill after 15:15 checked live: NSE's own figure showed the same 25,597.85 at 15:22, so it is in the exchange's figure. Shadows shadow5f and the 14 more patterns' own log, and allrules.json, were not run (tools not rebuilt). No rule READY."
+  },
+  {
+   "date": "2026-12-03",
+   "paper": {
+    "NIFTY 50": {
+     "signals": 13
+    },
+    "NIFTY BANK": {
+     "signals": 15
+    },
+    "SENSEX": {
+     "signals": 16
+    }
+   },
+   "signals": {
+    "signals": {
+     "NIFTY 50": {
+      "calls": 3,
+      "won": 1,
+      "pts": -11.15,
+      "list": [
+       "12:55 falling wedge CE trail 38.45",
+       "13:40 Inverse Head and Shoulders CE reclaim -24.8",
+       "14:15 rising wedge PE reclaim -24.8"
+      ]
+     },
+     "NIFTY BANK": {
+      "calls": 2,
+      "won": 1,
+      "pts": 49.4,
+      "list": [
+       "12:45 falling wedge CE retouch -16.85",
+       "13:55 rising wedge PE trail 66.25"
+      ]
+     },
+     "SENSEX": {
+      "calls": 2,
+      "won": 1,
+      "pts": 55.1,
+      "list": [
+       "12:55 falling wedge CE trail 126.04",
+       "14:15 rising wedge PE reclaim -70.94"
+      ]
+     }
+    },
+    "db": {
+     "table": 0,
+     "shadow": 0,
+     "shadowOnly": 0,
+     "shadowOnlyPoints": 0
+    }
+   },
+   "vp_nifty50": {
+    "break": [
+     [
+      "12:30",
+      "PE",
+      -101.7
+     ]
+    ],
+    "shape": [],
+    "impulse": "not scored (no tool)"
+   },
+   "vp_other": {
+    "NIFTY BANK": {
+     "break": [
+      [
+       "12:10",
+       "PE",
+       -94.75
+      ]
+     ],
+     "shape": []
+    },
+    "SENSEX": {
+     "break": [
+      [
+       "12:30",
+       "PE",
+       -290.97
+      ]
+     ],
+     "shape": []
+    }
+   },
+   "notes": "Gap up failed, fall to 12:50, then back to the POC and flat. The server restarted by itself at 11:50 (no merge); the owner saw the pages stuck; Dhan refused the stream (429) for 3 minutes after it, back at 11:53:53; reason of the restart not known (Render's logs not readable from here; asked the owner for a screenshot of Render's Events). The owner asked for SENSEX to tick as fast as NIFTY 50: the feed gives SENSEX 60 ticks a minute, NIFTY 50 600, NIFTY BANK 240, on the same subscription; nothing to change. Shadows shadow5f, the 14 more patterns' own log and allrules.json not run (tools not rebuilt). No rule READY."
   }
  ]
 }

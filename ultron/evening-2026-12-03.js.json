@@ -1,0 +1,38 @@
+{
+ "signals": {
+  "NIFTY 50": {
+   "calls": 3,
+   "won": 1,
+   "pts": -11.15,
+   "list": [
+    "12:55 falling wedge CE trail 38.45",
+    "13:40 Inverse Head and Shoulders CE reclaim -24.8",
+    "14:15 rising wedge PE reclaim -24.8"
+   ]
+  },
+  "NIFTY BANK": {
+   "calls": 2,
+   "won": 1,
+   "pts": 49.4,
+   "list": [
+    "12:45 falling wedge CE retouch -16.85",
+    "13:55 rising wedge PE trail 66.25"
+   ]
+  },
+  "SENSEX": {
+   "calls": 2,
+   "won": 1,
+   "pts": 55.1,
+   "list": [
+    "12:55 falling wedge CE trail 126.04",
+    "14:15 rising wedge PE reclaim -70.94"
+   ]
+  }
+ },
+ "db": {
+  "table": 0,
+  "shadow": 0,
+  "shadowOnly": 0,
+  "shadowOnlyPoints": 0
+ }
+}
