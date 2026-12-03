@@ -781,3 +781,18 @@ nothing on the page until Apply is pressed: Apply makes the ticks the page's, sa
 tables again (a rule's signals come or go from the chart, a strategy's calls come or go from "Call logs from strategy") and closes the box. Apply
 is greyed while nothing has changed. Close, a tap outside the box or Escape without Apply leave everything as it was and forget the changed
 ticks (Claude's choice, the smallest one: the owner may ask for another). No rule, call or tick's meaning changes.
+
+## The level lines leave the chart when their call ends (3 December)
+
+The owner, with the price lines on the right of the chart marked: "if that signal fails or satisfy the criteria those level line should
+disapper once it is satisfied or once it is failed or once it is completed"; asked when, the owner chose "when the call ends"; then "for such
+numbers we can accomodate those numbers on the table as well". On the Calls with Signals chart a call's level line (its neckline, break level,
+bottom line, 12-candle low, stretch bottom, prev day low and so on) shows only while the call is open and short of its pattern target; it goes,
+live, at the candle the call ends (its stop, the trail, a reclaim or retouch, or the day end), or the moment the price reaches the call's pattern
+target, even while the call runs on (the owner: "if signal is failed, or successful or completed or completed the target then that point of time
+only it should be removed from the chart"; asked, "when target is reached"). After the close no line comes back ("only lines still open"). The strategies' dashed waiting lines (Midday Box's box top and bottom; the previous day's
+high and low for Previous Day Break and Previous Day Retest) show only while that side can still give a call: they go once that strategy has
+signalled on the side (taken or not; each fires once a side a day) or once its last signal candle, 14:40, has closed. The arrows and the
+pattern's points and lines stay, and so does the VWAP. Each row of the table shows the call's level under its rule's name (the same name the
+line had and its price), in the Signal cell. No rule, call or exit changes.
+
