@@ -364,12 +364,14 @@
     ["1Y", "m", 12], ["2Y", "m", 24], ["3Y", "m", 36], ["5Y", "m", 60], ["8Y", "m", 96], ["ALL", "all", 0]];
   const PRESET = Object.fromEntries(WIDE_PRESETS.map(x => [x[0], x])), OLD_DAYS = { "1D": 1, "2D": 2, "3D": 3, "5D": 5 };
   state.tf = state.interval; state.preset = state.days + "D";
-  if (EMBED) try { const saved = JSON.parse(localStorage.getItem(STORE) || "null"); if (saved && TFK[saved.tf] && PRESET[saved.preset]) { state.tf = saved.tf; state.preset = saved.preset; } } catch (e) {}
-  const wide = () => EMBED && !(BARS_A_DAY[state.tf] && OLD_DAYS[state.preset]);  // a choice the page did not have before
+  // The Volume Profile page itself carries the same lists since 3 December (the owner: "icrease the day time frame and time frame on volume
+  // profile, we have carried out these changes on other pages"), on the same terms: a choice it had before runs as before, any other is wide.
+  try { const saved = JSON.parse(localStorage.getItem(STORE) || "null"); if (saved && TFK[saved.tf] && PRESET[saved.preset]) { state.tf = saved.tf; state.preset = saved.preset; } } catch (e) {}
+  const wide = () => !(BARS_A_DAY[state.tf] && OLD_DAYS[state.preset]);  // a choice the page did not have before
   const dayCandles = () => wide() && BASE_SEC[TFK[state.tf].base] >= 86400;         // day candles and larger: the tools rest
   const tfSeconds = (t) => typeof t.k === "number" ? BASE_SEC[t.base] * t.k : t.k === "month" ? 30 * 86400 : t.k === "quarter" ? 91 * 86400 : 365 * 86400;
   function choose() { state.interval = state.tf; if (!wide()) state.days = OLD_DAYS[state.preset]; }  // an old choice: the page's own two settings, as ever
-  if (EMBED) choose();
+  choose();
   const istMin = (t) => Math.floor(((t + IST) % 86400 + 86400) % 86400 / 60);
   const bucketOf = (time, t) => { const step = BASE_SEC[t.base] * t.k, day0 = time - (istMin(time) - 555) * 60; return day0 + Math.floor((time - day0) / step) * step; };  // 555: 09:15
   function aggregate(raw, t) {  // AAA_V2's own (aaa2.html): a time frame from the server's candles, counted from 09:15 each session; months, quarters, years
@@ -423,10 +425,24 @@
     for (const k of [...deepCache.keys()].slice(0, Math.max(0, deepCache.size - 4))) deepCache.delete(k);
     return entry;
   }
+  const PROFILE_DAYS = 5;  // the Volume Profile page on a wide choice: the profiles of the last five sessions, the most the page showed before (5D)
+  // a wide size's candles in a session from 09:15 (2m: 188, 1h: 7, 125m: 3): the room a day takes on the time line, as BARS_A_DAY for the old three
+  const perDay = () => BARS_A_DAY[state.interval] || Math.ceil(SESSION_SECONDS / tfSeconds(TFK[state.tf]));
+  // the Impulse MACD on a wide size: the Visibility row of the candle's own unit decides, as TradingView reads a chart's interval. Minutes up to
+  // 59; hours from 60 minutes (75 and 125 minutes as 1¼ and about 2 hours, Claude's choice); days; weeks; months (a quarter is 3, a year 12)
+  function impRowShows() {
+    const S = impSet, t = TFK[state.tf], m = tfSeconds(t) / 60, row = (on, n, from, to) => !!on && n >= from && n <= to;
+    if (t.k === "month" || t.k === "quarter" || t.k === "year") return row(S.months, { month: 1, quarter: 3, year: 12 }[t.k], S.monthsFrom, S.monthsTo);
+    if (t.base === "1w") return row(S.weeks, 1, S.weeksFrom, S.weeksTo);
+    if (t.base === "1d") return row(S.days, 1, S.daysFrom, S.daysTo);
+    if (m < 60) return Impulse.visibleOn(S, m);
+    return row(S.hours, m / 60, S.hoursFrom, S.hoursTo);
+  }
   // what a wide choice is doing, in the status line above the chart's tools (the page's note is not shown inside the index page)
   function wideNote() {
     if (!wide()) return ""; const e = state.deepUrl && deepCache.get(state.deepUrl), g = e && e.progress;
-    const text = e && !e.bars && !e.failed ? `asking Dhan for the older candles${g && g.of > 1 ? ` (piece ${Math.min(g.done + 1, g.of)} of ${g.of})` : ""}… the recent days are shown meanwhile` : e && e.failed ? `the older candles did not come (${e.failed}); the recent days are shown, asked again in a minute` : dayCandles() ? "FVG, BOS, CHoCH, MSS and the drawn profiles read a session's candles: they rest on day candles and larger" : "";
+    const text = e && !e.bars && !e.failed ? `asking Dhan for the older candles${g && g.of > 1 ? ` (piece ${Math.min(g.done + 1, g.of)} of ${g.of})` : ""}… the recent days are shown meanwhile` : e && e.failed ? `the older candles did not come (${e.failed}); the recent days are shown, asked again in a minute` : dayCandles() ? (EMBED ? "FVG, BOS, CHoCH, MSS and the drawn profiles read a session's candles: they rest on day candles and larger" : "each day's volume profile, its VAH, POC and VAL, the VWAP and the shape names are counted per session: they rest on day candles and larger")
+      : !EMBED && shown().length > PROFILE_DAYS ? `each day's volume profile is drawn for the last ${PROFILE_DAYS} sessions (counted from their 1-minute candles); the volume bars reach back as far as the futures' volume does, about a week` : "";
     state.wideNote = text; return text;
   }
   // the Impulse MACD's settings (LazyBear's three inputs, set in its gear; see "the Impulse MACD" further down), kept on this device
@@ -591,7 +607,7 @@
     drawZones(scope);
     if (!state.profiles.length) return;  // the profile is always drawn: the page is for it (the owner, 12 November: "volume profile should always be there")
     const ctx = scope.context, hr = scope.horizontalPixelRatio, vr = scope.verticalPixelRatio, paneW = scope.mediaSize.width;
-    const ts = chart.timeScale(), spacing = ts.options().barSpacing, full = BARS_A_DAY[state.interval] * spacing;
+    const ts = chart.timeScale(), spacing = ts.options().barSpacing, full = perDay() * spacing;
     const cUp = css("--vp-up"), cDown = css("--vp-down"), cPoc = css("--poc"), cVa = css("--va");
     state.profiles.forEach((s, k) => {
       const p = s.profile; if (!p || !(p.total > 0)) return;
@@ -601,7 +617,7 @@
       // screen's edge, and it is as wide as a fixed share of that room: so it moves left and right with the candles and
       // grows and shrinks with them (the owner, 13 November: "whenever i move up n down, left or right, or make it small or
       // bigger every price action moves in the same direction and volume profile also in the same direction")
-      const day = BARS_A_DAY[state.interval], edge = x0c + day * 1.36 * spacing;
+      const day = perDay(), edge = x0c + day * 1.36 * spacing;
       if (right ? (x0 > paneW || edge < 0) : (x0 > paneW || x0 + full < 0)) return;
       const width = right ? (day * 1.36 + 1.5) * spacing * 0.24 : full * 0.42;
       const rect = (from, len, yTop, h) => { const a = right ? edge - from - len : x0 + from; ctx.fillRect(Math.round(a * hr), Math.round(yTop * vr), Math.max(0, Math.round(len * hr)), Math.max(1, Math.round(h * vr))); };
@@ -884,7 +900,8 @@
   function rebuild() {
     // the count is made from each day's 1-minute candles and their volume, whatever candle size is shown; where those
     // are missing, from the candles shown
-    const days = wide() ? shown().slice(-(DAYS_BACK + 1)) : shown(), fineDays = new Map(VolProfile.sessions(state.fine).map(d => [Math.floor((d[0].time + IST) / 86400), d]));
+    // a wide choice: AAA_V1 the last four sessions, as before; the Volume Profile page the last five (PROFILE_DAYS), none on day candles and larger
+    const days = !wide() ? shown() : EMBED ? shown().slice(-(DAYS_BACK + 1)) : dayCandles() ? [] : shown().slice(-PROFILE_DAYS), fineDays = new Map(VolProfile.sessions(state.fine).map(d => [Math.floor((d[0].time + IST) / 86400), d]));
     const useFine = state.fine.length > 0 && (state.fineVolumes.size > 0 || state.volumes.size === 0);
     const vols = useFine ? state.fineVolumes : state.volumes;
     const have = [...vols.values()].some(v => v > 0);
@@ -964,7 +981,7 @@
   function setVwap() {
     for (const line of vwapLines) chart.removeSeries(line);
     vwapLines = []; state.vwap = new Map();
-    if (!$("show-vwap").checked || state.timeOnly) return;
+    if (!$("show-vwap").checked || state.timeOnly || dayCandles()) return;
     const days = shown();
     days.forEach((day, i) => {
       const pts = vwapOf(day); if (!pts.length) return;
@@ -1025,13 +1042,15 @@
     if (p[1] === "s") { const days = shown(); from = days[Math.max(0, days.length - p[2])][0].time; }
     else if (p[1] === "m") { const d = new Date((last + IST) * 1000); d.setUTCMonth(d.getUTCMonth() - p[2]); from = d.getTime() / 1000 - IST; }
     let i = bars.findIndex(b => b.time >= from); if (i < 0) i = 0;
-    const ts = chart.timeScale(), room = ts.width() || 800, need = room / (bars.length - i + 4);
+    let to = bars.length + (state.axisBars || 0) + 3;
+    if (!EMBED && !dayCandles()) { const days = shown(); to = Math.max(bars.length + 3, bars.length - days[days.length - 1].length + perDay() * 1.36); }  // the Volume Profile page: the running day's profile in view (fitDays)
+    const ts = chart.timeScale(), room = ts.width() || 800, need = room / (to - i + 1.5);
     ts.applyOptions({ minBarSpacing: need < MIN_SPACING ? Math.max(0.0005, need * 0.8) : MIN_SPACING });  // thin enough for the whole period to fit
-    ts.setVisibleLogicalRange({ from: i - 1.5, to: bars.length + (state.axisBars || 0) + 3 });
+    ts.setVisibleLogicalRange({ from: i - 1.5, to });
   }
   function fitDays() {
     if (wide()) { fitWide(); return; }
-    if (EMBED && chart.timeScale().options().minBarSpacing !== MIN_SPACING) chart.timeScale().applyOptions({ minBarSpacing: MIN_SPACING });  // back from a wide choice
+    if (chart.timeScale().options().minBarSpacing !== MIN_SPACING) chart.timeScale().applyOptions({ minBarSpacing: MIN_SPACING });  // back from a wide choice
     const days = shown(), n = days.flat().length; if (!n) return;
     const first = days.slice(0, Math.max(0, days.length - state.days)).flat().length;  // where the first day of the opening view starts
     const day = BARS_A_DAY[state.interval], lastStart = n - days[days.length - 1].length;  // room on the right for the running day's profile
@@ -1089,7 +1108,7 @@
     }
     try {
       const get = (u) => fetch(u, withTab()), at = (kind, size, r) => get(`/indices/${encodeURIComponent(name)}/${kind}${kind === "detail" ? `?range=${r}&` : "?"}interval=${size}`);
-      const fineWanted = intraday && t.base !== "1m" || intraday && t.k !== 1;  // the 1-minute candles under the tools, as the page asks them
+      const fineWanted = intraday && t.base !== "1m" || intraday && t.k !== 1 || !EMBED && !intraday;  // the 1-minute candles under the tools, as the page asks them (the Volume Profile page: also under day candles, for the Panel's check)
       const [d, v, fd, fv] = await Promise.all([at("detail", t.base, range), vb ? at("volume", vb) : null, fineWanted ? at("detail", "1m", "5d") : null, fineWanted ? at("volume", "1m") : null]);
       if (d.status === 401) { location.href = "/login"; return; }
       if (seq !== loadSeq) return;
@@ -1107,6 +1126,7 @@
       if (same) {  // years of candles, nothing but the last ones new: only those are set again (the whole chart is not drawn again every 20 s)
         for (let i = Math.max(0, prev.length - 2); i < bars.length; i++) candles.update(candlePoint(bars[i]));
         rebuild(); drawPanel();
+        if (!EMBED) { setVolume(); wideFollow(); }  // the Volume Profile page: the volume bars and the indicators follow (wideFollow)
       } else setAll(k !== shownKey);
       shownKey = k;
       status.className = ""; status.textContent = (detail.summary && detail.summary.open ? "Live · " : "Market closed · ") + "updated " + new Date().toLocaleTimeString("en-GB");
@@ -1115,6 +1135,16 @@
       status.className = "error"; status.textContent = "Couldn't load (" + e.message + "). Retrying…";
       $("note").className = "warn"; if (!state.bars.length) $("note").textContent = String(e.message);
     }
+  }
+  // The Volume Profile page on a wide choice (3 December): the Impulse MACD, the VWAP and the RSI follow the candles as on its old choices
+  // (applyTick below), once a second while the page holds at most 20,000 candles, every 30 seconds beyond, as AAA_V2 paces its indicators on a
+  // long history (the whole Impulse MACD is counted again each time: about a third of a second on half a million candles). AAA_V1: nothing.
+  let wideFollowed = 0;
+  function wideFollow() {
+    if (EMBED || Date.now() - wideFollowed < (state.bars.length > 20000 ? 30000 : 1000)) return;
+    wideFollowed = Date.now(); setImpulse(); updateVwap();
+    if (rsi && state.bars.length) { state.rsi = rsiSeries(state.bars);
+      for (const b of state.bars.slice(-3)) { const v = state.rsi.get(b.time); if (v != null) try { rsi.update({ time: b.time + IST, value: v }); } catch (e) {} } }  // an older point than the line's last one is refused: skipped
   }
   // a wide choice's live price: the candle forming now takes it; a candle of a new time span is added (minutes and hours), a new day waits for the next load
   function wideTick(tick) {
@@ -1140,6 +1170,7 @@
       if (m && state.fine.length && state.fine !== state.bars) { const f = state.fine[state.fine.length - 1]; if (m.time === f.time) Object.assign(f, { high: Math.max(f.high, m.high), low: Math.min(f.low, m.low), close: m.close }); else if (m.time > f.time) state.fine.push({ ...m }); }
       candles.update(candlePoint(now));
       if (Date.now() - recount > 1000) { recount = Date.now(); rebuild(); }
+      wideFollow();
       return;
     }
     const b = tick.bars[state.interval]; if (!b || !state.bars.length) return;
@@ -1158,7 +1189,8 @@
     const days = shown(); if (!days.length) { $("legend").textContent = ""; $("info").textContent = ""; return; }
     const bars = days.flat(), at = state.hover && bars.find(b => b.time === state.hover.time) || bars[bars.length - 1];
     const i = state.bars.indexOf(at), before = i > 0 ? state.bars[i - 1].close : at.open, ch = at.close - before, tone = at.close >= at.open ? "up" : "down";
-    const day = state.profiles.find(s => s.bars.includes(at)) || state.profiles[state.profiles.length - 1], p = day && day.profile;
+    // a wide choice: a candle of a day without a profile (before the last five sessions) shows no profile's figures, not the last day's
+    const day = state.profiles.find(s => s.bars.includes(at)) || (wide() && state.hover ? null : state.profiles[state.profiles.length - 1]), p = day && day.profile;
     const v = state.volumes.get(at.time);
     const f = (label, x) => `<span><span class="k">${label}</span> <span class="v ${tone}">${num(x)}</span></span>`;
     let html = `<div class="row"><span class="sym">${withE(state.name)}</span><span class="k">${state.interval} · ${dayCandles() ? new Date((at.time + IST) * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }) : dayOf(at.time) + " " + hhmm(at.time)}</span>${f("O", at.open)}${f("H", at.high)}${f("L", at.low)}${f("C", at.close)}<span class="v ${ch >= 0 ? "up" : "down"}">${ch >= 0 ? "+" : "−"}${num(Math.abs(ch))} (${(ch / before * 100 >= 0 ? "+" : "−") + Math.abs(ch / before * 100).toFixed(2)}%)</span></div>`;
@@ -1189,8 +1221,10 @@
     }
     // the Impulse MACD ticked but not drawn: hidden on this candle size (its Visibility tab), or a lengthMA longer than the candles the
     // page holds: said here, so its pane is not just missing or empty
-    if ($("show-impulse").checked && !Impulse.visibleOn(impSet, { "1m": 1, "5m": 5, "15m": 15 }[state.interval])) info += `<span><span class="k">Impulse MACD</span> <span class="v">not drawn on ${state.interval.replace("m", "-minute")} candles (its Visibility settings)</span></span><span class="cut"></span>`;
+    const impHere = { "1m": 1, "5m": 5, "15m": 15 }[state.interval];  // a wide size: impRowShows (3 December)
+    if ($("show-impulse").checked && !(impHere ? Impulse.visibleOn(impSet, impHere) : impRowShows())) info += `<span><span class="k">Impulse MACD</span> <span class="v">not drawn on ${impHere ? state.interval.replace("m", "-minute") : state.interval} candles (its Visibility settings)</span></span><span class="cut"></span>`;
     else if ($("show-impulse").checked && state.bars.length && state.bars.length < impSet.lengthMA) info += `<span><span class="k">Impulse MACD</span> <span class="v">lengthMA ${impSet.lengthMA} needs ${impSet.lengthMA} candles; the page holds ${state.bars.length}</span></span><span class="cut"></span>`;
+    if (!EMBED && wide() && state.wideNote) info = `<span><span class="k">Note</span> <span class="v">${state.wideNote}</span></span><span class="cut"></span>` + info;  // the Volume Profile page on a wide choice: what rests or is still coming
     if (clean != null) info = clean;  // AAA_V1: its two rows alone
     $("info").innerHTML = info.replace(/<span class="cut"><\/span>$/, "");
     $("legend").innerHTML = html;
@@ -1360,7 +1394,7 @@
     if (!force && key === paintKey) return;
     paintKey = key; candles.setData(bars.map(candlePoint));
   }
-  const IMP_MINUTES = { "1m": 1, "5m": 5, "15m": 15 }, impShownHere = () => Impulse.visibleOn(impSet, IMP_MINUTES[state.interval]);
+  const IMP_MINUTES = { "1m": 1, "5m": 5, "15m": 15 }, impShownHere = () => IMP_MINUTES[state.interval] ? Impulse.visibleOn(impSet, IMP_MINUTES[state.interval]) : impRowShows();  // a wide size: impRowShows (3 December)
   const impColour = (hex, opacity) => opacity >= 100 ? hex : alpha(hex, opacity / 100);  // a colour as set in Style, with its opacity
   const IMP_PLOTS = [["mid", "MidLine"], ["md", "ImpulseMACD"], ["hist", "ImpulseHisto"], ["sig", "ImpulseMACDCDSignal"]];  // the script's order
   let impValues = null;  // the indicator by candle time, for the status line
@@ -1663,19 +1697,15 @@
   }
 
   // ---------------------------------------------------------------- the tool row
-  const save = () => { try { localStorage.setItem(STORE, JSON.stringify({ name: state.name, interval: BARS_A_DAY[state.interval] ? state.interval : "5m", days: state.days, ...(EMBED ? { tf: state.tf, preset: state.preset } : {}), volume: $("show-volume").checked, rsi: $("show-rsi").checked, vwap: $("show-vwap").checked, panel: $("show-panel").checked, signal: $("show-signal").checked, shape: $("show-shape").checked, impulse: $("show-impulse").checked })); } catch (e) {} };
-  if (EMBED) {  // AAA_V1: AAA_V2's lists in the two boxes (2 December)
-    $("interval").innerHTML = WIDE_TF.map(t => `<option value="${t.key}">${t.key}</option>`).join(""); $("days").innerHTML = WIDE_PRESETS.map(x => `<option value="${x[0]}">${x[0]}</option>`).join("");
-  }
-  function press() { if (EMBED) { $("interval").value = state.tf; $("days").value = state.preset; return; } $("interval").value = state.interval; $("days").value = String(state.days); }
-  $("interval").addEventListener("change", () => {
-    if (EMBED) { state.tf = $("interval").value; choose(); state.bars = []; state.fine = []; save(); load(); return; }
-    state.interval = $("interval").value; state.bars = []; state.fine = []; save(); load(); });
+  const save = () => { try { localStorage.setItem(STORE, JSON.stringify({ name: state.name, interval: BARS_A_DAY[state.interval] ? state.interval : "5m", days: state.days, tf: state.tf, preset: state.preset, volume: $("show-volume").checked, rsi: $("show-rsi").checked, vwap: $("show-vwap").checked, panel: $("show-panel").checked, signal: $("show-signal").checked, shape: $("show-shape").checked, impulse: $("show-impulse").checked })); } catch (e) {} };
+  // AAA_V2's lists in the two boxes: AAA_V1 since 2 December, the Volume Profile page itself since 3 December
+  $("interval").innerHTML = WIDE_TF.map(t => `<option value="${t.key}">${t.key}</option>`).join(""); $("days").innerHTML = WIDE_PRESETS.map(x => `<option value="${x[0]}">${x[0]}</option>`).join("");
+  function press() { $("interval").value = state.tf; $("days").value = state.preset; }
+  $("interval").addEventListener("change", () => { state.tf = $("interval").value; choose(); state.bars = []; state.fine = []; save(); load(); });
   $("days").addEventListener("change", () => {
-    if (EMBED) { const was = wide(); state.preset = $("days").value; choose();
-      if (was || wide()) { state.bars = []; state.fine = []; save(); load(); return; }  // into, out of or within the wide choices: the candles are asked again
-      save(); shownKey = state.name + state.interval + state.days; setAll(true); return; }
-    state.days = Number($("days").value); save(); shownKey = state.name + state.interval + state.days; setAll(true); });
+    const was = wide(); state.preset = $("days").value; choose();
+    if (was || wide()) { state.bars = []; state.fine = []; save(); load(); return; }  // into, out of or within the wide choices: the candles are asked again
+    save(); shownKey = state.name + state.interval + state.days; setAll(true); });
   $("index").addEventListener("change", () => { state.signal = null; drawSignal(); setTimeout(loadSignal, 0); state.panel = null; drawPanel(); setTimeout(loadPanel, 0); state.name = $("index").value; state.bars = []; state.fine = []; loadDrawings(); save(); load(); reconnect(); });
   // every indicator but the profile has its switch, and the page remembers how each was left
   $("show-volume").addEventListener("change", () => { setVolume(); roomOnTop(); save(); if (EMBED) try { localStorage.setItem("aaaVolume", $("show-volume").checked ? "1" : "0"); } catch (e) {} });
