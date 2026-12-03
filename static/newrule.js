@@ -665,6 +665,33 @@
     return { side, rule: "previous day retest", kind: side === "CE" ? "yesterday's high retested and held" : "yesterday's low retested and held", L, prevHigh: round2(pd.high), prevLow: round2(pd.low),
              breakTime: bars[hit.j0].time, retestTime: bars[hit.j].time, target: null, signalCandle: k, signalTime: b.time, stopAt: round2(L - d * w.stopAtr * atr), trailAtr: w.trailAtr };
   }
+  // Previous Day Open (3 December, the owner, shown idea 70 of the research with its numbers: "this one"): yesterday's open as the line. From
+  // the 09:30 to the 14:40 candle, the first close above the previous session's open by bufferAtr ATR, on a day that opened below it, gives
+  // Buy CE at the next candle's open; the first close below it, on a day that opened above it, Buy PE. A day opens on one side of the line, so
+  // it can give one call. The level L is the previous day's open. Its own exit, Previous Day Break's: the stop starts stopAtr ATR beyond L and
+  // trails trailAtr ATR behind the best close, never back. The previous session is the last day of cfg.prevBars; with none, no call. Found in
+  // the research round of 2 December and held on all four tests on 3 December; NEW_RULES.md has the numbers (the settings are the middle of
+  // those that held, not the best)
+  const PREVOPEN = { from: "09:30", until: "14:40", bufferAtr: 0.25, stopAtr: 2, trailAtr: 3 };
+  function prevDayOpenOf(prev) {                                          // the previous session's open: the first candle of the last day in prev
+    if (!prev || !prev.length) return null;
+    const d = istDay(prev[prev.length - 1].time); let j = prev.length - 1;
+    while (j > 0 && istDay(prev[j - 1].time) === d) j--;
+    return prev[j].open;
+  }
+  function prevDayOpenStep(st, bars, k, atr, cfg = DT, skipped = null) {
+    const w = { ...PREVOPEN, ...(cfg.prevopen || {}) }, t = istHM(bars[k].time);
+    if (atr == null || k < 1 || t < w.from || t > w.until) return null;
+    const po = prevDayOpenOf(cfg.prevBars); if (po == null) return null;
+    const b = bars[k], buf = w.bufferAtr * atr, open = bars[0].open; let side = null;
+    if (open < po && b.close > po + buf && !st.used.has("CE")) side = "CE";
+    else if (open > po && b.close < po - buf && !st.used.has("PE")) side = "PE";
+    if (!side) return null;
+    st.used.add(side);                                                     // once per side per day, taken or not
+    const L = round2(po), d = side === "CE" ? 1 : -1;
+    return { side, rule: "previous day open", kind: side === "CE" ? "above the previous day's open" : "below the previous day's open", L, prevOpen: L,
+             target: null, signalCandle: k, signalTime: b.time, stopAt: round2(L - d * w.stopAtr * atr), trailAtr: w.trailAtr };
+  }
   // Opening Drive (strict) and Previous Day Retest (strict) (3 December, the owner, asked whether the wider stop should be new "(strict)"
   // copies beside the originals or a change of the originals: "A for proposal 1"): the SAME strategy, signal for signal, with its own stop
   // starting 2.5 ATR beyond the level in place of 2 (the trail 3 ATR as the original). The original's step function is called with only
@@ -684,6 +711,7 @@
                      "opening drive": (st, bars, k, atr, cfg, skipped) => openingDriveStep(st, bars, k, atr, cfg, skipped),
                      "previous day break": (st, bars, k, atr, cfg, skipped) => prevDayBreakStep(st, bars, k, atr, cfg, skipped),
                      "previous day retest": (st, bars, k, atr, cfg, skipped) => prevDayRetestStep(st, bars, k, atr, cfg, skipped),
+                     "previous day open": (st, bars, k, atr, cfg, skipped) => prevDayOpenStep(st, bars, k, atr, cfg, skipped),
                      "opening drive (strict)": (st, bars, k, atr, cfg, skipped) => openingDriveStrictStep(st, bars, k, atr, cfg, skipped),
                      "previous day retest (strict)": (st, bars, k, atr, cfg, skipped) => prevDayRetestStrictStep(st, bars, k, atr, cfg, skipped),
                      "falling wedge": (st, bars, k, atr, cfg, skipped) => wedgeStep(st, bars, k, "falling", atr, cfg, skipped),
@@ -803,7 +831,7 @@
   // keeps its own ticks). They run ON THEIR OWN, apart from the page's rules (the owner: "any new call fired by strategy if that strategy is
   // ticked then create new table give the name to the table as Call logs from startegy"): runDay with rules: strategiesFor(...) and
   // more: false, its own one call at a time; the page's table and its calls are the same whether a strategy is ticked or not
-  const STRATEGIES = { "day break": { indices: ["NIFTY 50", "NIFTY BANK", "SENSEX"] }, "midday box": { indices: ["NIFTY 50", "NIFTY BANK", "SENSEX"] }, "opening drive": { indices: ["NIFTY 50", "NIFTY BANK", "SENSEX"] }, "trend squeeze": { indices: ["NIFTY 50", "NIFTY BANK", "SENSEX"] }, "previous day break": { indices: ["NIFTY 50", "NIFTY BANK", "SENSEX"] }, "previous day retest": { indices: ["NIFTY 50", "NIFTY BANK", "SENSEX"] }, "opening drive (strict)": { indices: ["NIFTY 50", "NIFTY BANK", "SENSEX"], copyOf: "opening drive" }, "previous day retest (strict)": { indices: ["NIFTY 50", "NIFTY BANK", "SENSEX"], copyOf: "previous day retest" } };  // Opening Drive: 26 November; Trend Squeeze: 27 November; Previous Day Break and Previous Day Retest: 29 November; the two (strict) copies, the same signals with a 2.5 ATR stop: 3 December (copyOf: the strategy each is a copy of)
+  const STRATEGIES = { "day break": { indices: ["NIFTY 50", "NIFTY BANK", "SENSEX"] }, "midday box": { indices: ["NIFTY 50", "NIFTY BANK", "SENSEX"] }, "opening drive": { indices: ["NIFTY 50", "NIFTY BANK", "SENSEX"] }, "trend squeeze": { indices: ["NIFTY 50", "NIFTY BANK", "SENSEX"] }, "previous day break": { indices: ["NIFTY 50", "NIFTY BANK", "SENSEX"] }, "previous day retest": { indices: ["NIFTY 50", "NIFTY BANK", "SENSEX"] }, "opening drive (strict)": { indices: ["NIFTY 50", "NIFTY BANK", "SENSEX"], copyOf: "opening drive" }, "previous day retest (strict)": { indices: ["NIFTY 50", "NIFTY BANK", "SENSEX"], copyOf: "previous day retest" }, "previous day open": { indices: ["NIFTY 50", "NIFTY BANK", "SENSEX"] } };  // Opening Drive: 26 November; Trend Squeeze: 27 November; Previous Day Break and Previous Day Retest: 29 November; the two (strict) copies, the same signals with a 2.5 ATR stop: 3 December (copyOf: the strategy each is a copy of); Previous Day Open: 3 December
   const strategiesFor = (index, ticked) => Object.keys(STRATEGIES).filter(key => ticked && ticked.has(key) && STRATEGIES[key].indices.includes(index));
   // each ticked strategy runs ON ITS OWN, one run per strategy (22 November, the owner: "it should not remove or delete any old fired call
   // or signals from the chart whatever it may b. New rule or strategy should fire additional signals along with the old signals"): a
@@ -922,5 +950,5 @@
       .filter(t => { if ((page || []).some(p => sameBreak(p, t)) || kept.some(k => sameBreak(k, t))) return false; kept.push(t); return true; })
       .map(t => Object.assign(t, { parallel: true }));
   }
-  root.NewRule = { CFG, DT, DB, MORE, LANE, parallelCalls, moreOn, moreCalls, ruleOn, DT_STRICT, RULE_LIST, RULE_OPT_IN, rulesFor, STRATEGIES, strategiesFor, runStrategies, DAYBREAK, dayBreakStep, MIDDAY, middayBox, middayBoxStep, OPENING, openingDriveStep, OPENING_STRICT, openingDriveStrictStep, SQUEEZE, trendSqueezeStep, PREVDAY, prevDayBreakStep, prevDayOf, PREVRETEST, prevDayRetestStep, PREVRETEST_STRICT, prevDayRetestStrictStep, DB_V1, DB_V2, DB_V3, DB_OLD, dbOn, dbPatterns, manageStep, dbLogOf, RULES, atrSeries, atrStep, findSwings, round2, bufferOf, detectEntry, detectDoubleBottom, detectTripleTop, detectTripleBottom, WEDGE, WEDGES, wedgeAt, wedgeStep, RECT, rectangleAt, TRI, symmetricalAt, flatAt, triangleStep, bullishTriangleAt, bearishTriangleAt, ascendingAt, descendingAt, lockedStep, SCANNERS, runDay, istHM };
+  root.NewRule = { CFG, DT, DB, MORE, LANE, parallelCalls, moreOn, moreCalls, ruleOn, DT_STRICT, RULE_LIST, RULE_OPT_IN, rulesFor, STRATEGIES, strategiesFor, runStrategies, DAYBREAK, dayBreakStep, MIDDAY, middayBox, middayBoxStep, OPENING, openingDriveStep, OPENING_STRICT, openingDriveStrictStep, SQUEEZE, trendSqueezeStep, PREVDAY, prevDayBreakStep, prevDayOf, PREVRETEST, prevDayRetestStep, PREVRETEST_STRICT, prevDayRetestStrictStep, PREVOPEN, prevDayOpenStep, prevDayOpenOf, DB_V1, DB_V2, DB_V3, DB_OLD, dbOn, dbPatterns, manageStep, dbLogOf, RULES, atrSeries, atrStep, findSwings, round2, bufferOf, detectEntry, detectDoubleBottom, detectTripleTop, detectTripleBottom, WEDGE, WEDGES, wedgeAt, wedgeStep, RECT, rectangleAt, TRI, symmetricalAt, flatAt, triangleStep, bullishTriangleAt, bearishTriangleAt, ascendingAt, descendingAt, lockedStep, SCANNERS, runDay, istHM };
 })(typeof globalThis !== "undefined" ? globalThis : this);

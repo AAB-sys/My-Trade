@@ -1243,3 +1243,74 @@ console.log("New Rule Chart: the double top rule and Rule 1 match the document's
   });
   console.log(`New Rule Chart: Strategies > Opening Drive (strict) and Previous Day Retest (strict): the originals' signals with the stop 2.5 ATR beyond the level in place of 2, the originals unchanged, off until ticked, on their own; on ${days} saved index-days ${calls} calls, each its original's call, ${wider} ended at another time (W1 to W9)`);
 }
+
+// ---- Strategies > Previous Day Open (3 December, the owner, shown idea 70 of the research with its numbers: "this one"): from the 09:30 to the
+// 14:40 candle, the first close above the previous day's open by 0.25 ATR, on a day that opened below it (Buy CE), or below it, on a day that
+// opened above it (Buy PE); its own exit: the stop starts 2 ATR beyond that open and trails 3 ATR behind the best close; one call a day; off
+// until ticked, run on its own; no previous day, no call
+{
+  const fs = require("fs"), PO = "previous day open", X = N.PREVOPEN;
+  const t0y = Date.parse("2026-11-20T09:15:00+05:30") / 1000, t0p = Date.parse("2026-11-19T09:15:00+05:30") / 1000, t0pp = Date.parse("2026-11-18T09:15:00+05:30") / 1000;
+  const mk = (rows, t0 = t0y) => rows.map((r, i) => ({ time: t0 + i * 300, open: r[0], high: r[1], low: r[2], close: r[3] }));
+  const flat = (n, p, w = 2) => Array.from({ length: n }, () => [p, p + w, p - w, p]);
+  const mirror = (rows) => rows.map(([o, h, l, c]) => [200 - o, 200 - l, 200 - h, 200 - c]);
+  const yRows = [[100, 103, 99, 102]].concat(flat(74, 103)), ppRows = flat(75, 60);  // yesterday opened at 100 (and spent the day at 103); the day before at 60
+  const prev = mk(ppRows, t0pp).concat(mk(yRows, t0p));
+  const run = (rows, p = prev, atr = 10) => N.runDay({ bars: mk(rows), prevBars: p, atrFixed: atr, rules: [PO], more: false }).trades;
+  assert(X.from === "09:30" && X.until === "14:40" && X.bufferAtr === 0.25 && X.stopAtr === 2 && X.trailAtr === 3, "X1: the settings: 09:30 to 14:40, 0.25 ATR past the line, its own stop 2 ATR and trail 3 ATR");
+  assert(N.prevDayOpenOf(prev) === 100 && N.prevDayOpenOf(mk(yRows, t0p)) === 100 && N.prevDayOpenOf([]) === null && N.prevDayOpenOf(null) === null,
+         "X1: the previous day's open is the open of the first candle of the last day before today (100), not the day before's (60)");
+  // today opens at 95, below 100; 09:30 (the 4th candle) closes at 103, above 100 + 2.5
+  const day = [[95, 97, 94, 96], [96, 99, 95, 98], [98, 101, 97, 100], [100, 104, 99, 103], [103, 106, 102, 105]].concat(flat(60, 105));
+  const t1 = run(day);
+  assert(t1.length === 1 && t1[0].rule === PO && t1[0].side === "CE" && t1[0].signalCandle === 3 && t1[0].L === 100 && t1[0].prevOpen === 100 && t1[0].stopAt === 80 && t1[0].trailAtr === 3 && t1[0].entry === 103 && t1[0].kind === "above the previous day's open",
+         "X1: the 09:30 close above the previous day's open gives Buy CE at the next open, its own stop 2 ATR below that open: " + JSON.stringify(t1.map(t => [t.side, t.signalCandle, t.L, t.stopAt, t.entry])));
+  const t2 = run(mirror(day), mk(mirror(ppRows), t0pp).concat(mk(mirror(yRows), t0p)));
+  assert(t2.length === 1 && t2[0].side === "PE" && t2[0].L === 100 && t2[0].stopAt === 120 && t2[0].entry === 97 && t2[0].kind === "below the previous day's open", "X2: the Buy PE side mirrors it: " + JSON.stringify(t2.map(t => [t.side, t.L, t.stopAt, t.entry])));
+  assert(run(day, []).length === 0 && run(day, null).length === 0, "X3: no previous day, no call");
+  const above = [[101, 102, 98, 99], [99, 100, 98, 99], [99, 101, 98, 100], [100, 104, 99, 103], [103, 106, 102, 105]].concat(flat(60, 105));
+  assert(run(above).length === 0, "X4: a day that opened above the previous day's open gives no Buy CE (and no Buy PE without a close below it)");
+  const close102 = [[95, 97, 94, 96], [96, 99, 95, 98], [98, 101, 97, 100], [100, 103, 99, 102], [102, 103, 100, 101], [101, 105, 100, 104], [104, 106, 103, 105]].concat(flat(58, 105));
+  const t5 = run(close102);
+  assert(t5.length === 1 && t5[0].signalCandle === 5, "X5: a close at 102 is not 0.25 ATR (2.5) past 100; the call comes at the first close past 102.5: " + JSON.stringify(t5.map(t => t.signalCandle)));
+  const early = [[95, 97, 94, 96], [96, 104, 95, 103], [103, 105, 102, 104], [104, 106, 103, 105], [105, 107, 104, 106]].concat(flat(60, 106));
+  const t6 = run(early);
+  assert(t6.length === 1 && t6[0].signalCandle === 3 && t6[0].entry === 105, "X6: no call before 09:30; a close past the line at 09:20 gives none, the first close past it from 09:30 does (as tested): " + JSON.stringify(t6.map(t => [t.signalCandle, t.entry])));
+  const lateAt = (i) => flat(i, 96).concat([[96, 104, 95, 103]], flat(74 - i, 103));  // the line is crossed first at candle i
+  const t7 = run(lateAt(65));
+  assert(t7.length === 1 && t7[0].signalCandle === 65 && N.istHM(t7[0].signalTime) === "14:40" && run(lateAt(66)).length === 0, "X7: the 14:40 candle is the last that can give the call; 14:45 gives none");
+  const twice = day.slice(0, 4).concat([[103, 104, 78, 79], [79, 106, 78, 105], [105, 108, 104, 107]], flat(58, 107));
+  const t8 = run(twice);
+  assert(t8.length === 1 && t8[0].exit === 79 && t8[0].points === -24, "X8: sold at the first close beyond its 2 ATR stop (79 < 80); a second close above the line the same day gives no second call: " + JSON.stringify(t8.map(t => [t.signalCandle, t.exit, t.points])));
+  // its own exit: a close back below the line (95 < 100) does not sell it (no Rule 1); the 3 ATR trail does
+  const t9 = run(day.slice(0, 4).concat([[103, 104, 94, 95], [95, 131, 94, 130], [130, 130, 97, 98]], flat(58, 98)));
+  assert(t9.length === 1 && t9[0].how === "trail" && t9[0].exit === 98 && t9[0].exitTime === t0y + 6 * 300, "X9: its own exit: held through a close back below the line (95 < 100), sold at the first close below the 3 ATR trail (100): " + JSON.stringify(t9.map(t => [t.how, t.exit, t.exitTime])));
+  for (const ix of ["NIFTY 50", "NIFTY BANK", "SENSEX"]) {
+    assert(JSON.stringify(N.rulesFor(ix, new Set([PO]))) === JSON.stringify(N.rulesFor(ix, new Set())), `X10: ${ix}: the page's rules are the same with Previous Day Open ticked`);
+    assert(JSON.stringify(N.strategiesFor(ix, new Set([PO]))) === JSON.stringify([PO]) && !N.strategiesFor(ix, new Set()).includes(PO), `X10: ${ix}: the strategy list holds Previous Day Open only while ticked`);
+    const own = N.runStrategies({ bars: mk(day), prevBars: prev, atrFixed: 10, index: ix }, N.strategiesFor(ix, new Set(Object.keys(N.STRATEGIES))));
+    assert(own.filter(t => t.rule === PO).length === 1 && own.find(t => t.rule === PO).entry === 103, `X10: ${ix}: run on its own beside the other strategies, Previous Day Open gives its call`);
+  }
+  // on the 16 real saved days of all three indices: every call stands on yesterday's open, on a day that opened on the other side of it, its signal
+  // candle from 09:30 to 14:40 closing 0.25 ATR past it, the stop 2 ATR beyond it; one call a day at most; no other strategy's call changes
+  const K = JSON.parse(fs.readFileSync(path.join(__dirname, "keep_days.json"))).days, bars = (rows) => rows.map(([time, open, high, low, close]) => ({ time, open, high, low, close }));
+  const others = Object.keys(N.STRATEGIES).filter(k => k !== PO);
+  let days = 0, calls = 0;
+  for (const ix of ["NIFTY 50", "NIFTY BANK", "SENSEX"]) K.forEach((d, i) => {
+    if (i < 4) return;
+    const dayBars = bars(d.indices[ix]), before = K.slice(i - 4, i).flatMap(x => bars(x.indices[ix])), seed = N.atrSeries(before).slice(-1)[0];
+    const opts = { bars: dayBars, index: ix, prevBars: before, atrSeed: seed, closedCount: dayBars.length, dayEnd: true };
+    const mine = N.runStrategies(opts, [PO]), yOpen = N.round2(bars(K[i - 1].indices[ix])[0].open), open = dayBars[0].open;
+    days++;
+    assert(mine.length <= 1, `X11: ${ix} ${d.date}: ${mine.length} calls in one day`);
+    mine.forEach(t => { const dd = t.side === "CE" ? 1 : -1, atr = Math.abs(t.L - t.stopAt) / 2, c = dayBars[t.signalCandle].close, hm = N.istHM(t.signalTime); calls++;
+      assert(t.L === yOpen, `X11: ${ix} ${d.date}: the level ${t.L} is not yesterday's open ${yOpen}`);
+      assert(dd > 0 ? open < yOpen : open > yOpen, `X11: ${ix} ${d.date}: the day did not open on the other side of yesterday's open`);
+      assert(hm >= "09:30" && hm <= "14:40", `X11: ${ix} ${d.date}: the signal candle ${hm} is outside 09:30 to 14:40`);
+      assert(dd * (c - t.L) > 0.25 * atr - 0.011, `X11: ${ix} ${d.date}: the signal candle's close ${c} is not 0.25 ATR past ${t.L}`);
+      assert(t.entry === dayBars[t.signalCandle + 1].open, `X11: ${ix} ${d.date}: the entry is not the next candle's open`); });
+    assert(JSON.stringify(N.runStrategies(opts, others.concat([PO])).filter(t => t.rule !== PO)) === JSON.stringify(N.runStrategies(opts, others)), `X11: ${ix} ${d.date}: another strategy's call changed when Previous Day Open is ticked`);
+  });
+  assert(calls > 0, "X11: the saved days gave no Previous Day Open call to check");
+  console.log(`New Rule Chart: Strategies > Previous Day Open: 09:30 to 14:40, the first close 0.25 ATR past the previous day's open on a day that opened on the other side, its own stop 2 ATR and trail 3 ATR, one call a day, off until ticked, on its own; on ${days} saved index-days ${calls} calls, each on yesterday's open, and no other strategy's call changed (X1 to X11)`);
+}
