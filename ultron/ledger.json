@@ -849,6 +849,85 @@
     }
    },
    "notes": "Gap up failed, fall to 12:50, then back to the POC and flat. The server restarted by itself at 11:50 (no merge); the owner saw the pages stuck; Dhan refused the stream (429) for 3 minutes after it, back at 11:53:53; reason of the restart not known (Render's logs not readable from here; asked the owner for a screenshot of Render's Events). The owner asked for SENSEX to tick as fast as NIFTY 50: the feed gives SENSEX 60 ticks a minute, NIFTY 50 600, NIFTY BANK 240, on the same subscription; nothing to change. Shadows shadow5f, the 14 more patterns' own log and allrules.json not run (tools not rebuilt). No rule READY."
+  },
+  {
+   "date": "2026-12-04",
+   "paper": {
+    "NIFTY 50": {
+     "signals": 6
+    },
+    "NIFTY BANK": {
+     "signals": 13
+    },
+    "SENSEX": {
+     "signals": 21
+    }
+   },
+   "signals": {
+    "signals": {
+     "NIFTY 50": {
+      "calls": 2,
+      "won": 0,
+      "pts": -22.25,
+      "list": [
+       "11:45 double top PE trail -13.5",
+       "12:25 Head and Shoulders PE trail -8.75"
+      ]
+     },
+     "NIFTY BANK": {
+      "calls": 3,
+      "won": 1,
+      "pts": 42.05,
+      "list": [
+       "11:55 double top PE reclaim -84.7",
+       "12:50 falling wedge CE trail 149.55",
+       "14:20 bearish symmetrical triangle PE trail -22.8"
+      ]
+     },
+     "SENSEX": {
+      "calls": 1,
+      "won": 1,
+      "pts": 43.08,
+      "list": [
+       "13:05 falling wedge CE trail 43.08"
+      ]
+     }
+    },
+    "db": {
+     "table": 0,
+     "shadow": 1,
+     "shadowOnly": 1,
+     "shadowOnlyPoints": -13
+    }
+   },
+   "vp_nifty50": {
+    "break": [],
+    "shape": [
+     [
+      "12:15",
+      "CE P",
+      44.75
+     ]
+    ],
+    "impulse": "not scored (no tool)"
+   },
+   "vp_other": {
+    "NIFTY BANK": {
+     "break": [],
+     "shape": []
+    },
+    "SENSEX": {
+     "break": [],
+     "shape": [
+      [
+       "10:25",
+       "CE P",
+       136.7
+      ]
+     ]
+    }
+   },
+   "notes": "Up day after a one-candle drop at 10:00 taken back at once. Live site f588f3b (after #363 the candle timer, and #366/#367/#368 from the other session). No restart in the market. Shadows shadow5f, the 14 more patterns' own log and allrules.json not run (tools not rebuilt). No rule READY."
   }
  ]
 }
