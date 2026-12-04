@@ -157,3 +157,11 @@ Not profits, tendencies. To be checked with real volume on the saved days (growi
 - Q (open): two days with almost the same value area and POC (2 and 3 Dec). What does the third day do: open inside, break out, which side? (price only, the 2-year file; next.)
 - Q (open, from 2 Dec): gap beyond yesterday's whole value area: today the gap up failed in 35 minutes and the price crossed all of yesterday's value. How often does a failed gap cross the whole of yesterday's value area the same day?
 - Q (open): the D-low and D-high Shape calls by day type on the volume days.
+
+## 2026-12-04
+- R2 ANSWERED (ULTROAN's own question: at 10:00 today one candle fell 120 points through yesterday's VAL and the next candle took it all back; the day then went up through yesterday's whole value area. When a close beyond yesterday's value-area edge is taken back by the very next candle, does the price go on to yesterday's POC more often than when it is not taken back?). Price only, 509 days of NIFTY 50, yesterday's value area by time, the first such close of each day before 14:00.
+  - Taken back by the next candle: 87 days. The price reached yesterday's POC later that day 66%; the day closed inside yesterday's value area 31%.
+  - Not taken back: 198 days. Reached yesterday's POC 47%; closed inside 24%.
+  - So a fast reclaim does send the price back toward yesterday's POC more often (66% against 47%). But as a trade (idea 22) the stop under the run is hit first too often: all 32 versions failed.
+- Q (open): today's value area stepped up one whole area (today's VAL on yesterday's POC). How often, and does the next day open above today's VAL?
+- Q (open, from 3 Dec): two days with almost the same value area: what does the third day do? (Today, after 2 and 3 Dec, it broke out upward.)

@@ -183,6 +183,20 @@ FAM.failbreak = { grid: { from: ["11:00", "12:00"], wait: [2, 4], buf: [0.3, 1],
     if (x.close < p.val && b[k - 1].close >= q.val) { let lo = Infinity; for (let i = 0; i < k; i++) lo = Math.min(lo, b[i].low); if (!o.ext || x.low < lo) br = { k, dir: -1, ext: x.low }; }
     else if (x.close > p.vah && b[k - 1].close <= q.vah) { let hi = -Infinity; for (let i = 0; i < k; i++) hi = Math.max(hi, b[i].high); if (!o.ext || x.high > hi) br = { k, dir: 1, ext: x.high }; }
     return null; }; } };
+// 22. (4 Dec, from question R2) THE FAST RECLAIM OF YESTERDAY'S EDGE: a 5-minute candle closes beyond yesterday's value-area edge (below the
+// VAL, or above the VAH) and within `within` candles a candle closes back on the inside of that edge: the move beyond was a stop run -> trade
+// back inside (CE after a reclaim of the VAL, PE after one of the VAH); stop `buf` ATR beyond the extreme of the run; target yesterday's POC
+// or none (out 15:15); only until `until`; with `big` 1 the run candle must be at least 1 ATR long.
+FAM.reclaim = { grid: { within: [1, 2], buf: [0.2, 0.8], tgt: ["ypoc", "none"], until: ["11:30", "14:00"], big: [0, 1] }, mk: (b, c, o) => { const y = yva[dayOf.get(b)]; if (!y) return null; let run = null, done = 0;
+  return (k) => { if (k < 1 || b[k].hm > o.until || done >= 2) return null; const x = b[k], a = c.atr[k];
+    if (run && k - run.k > o.within) run = null;
+    if (run) { run.ext = run.dir < 0 ? Math.min(run.ext, x.low) : Math.max(run.ext, x.high);
+      if (run.dir < 0 ? x.close > y.val : x.close < y.vah) { done++; const s = run.dir < 0 ? { side: "CE", stop: run.ext - o.buf * a, target: o.tgt === "ypoc" && y.poc > x.close + 3 ? y.poc : null } : { side: "PE", stop: run.ext + o.buf * a, target: o.tgt === "ypoc" && y.poc < x.close - 3 ? y.poc : null }; run = null; return s; }
+      return null; }
+    const longEnough = !o.big || x.high - x.low >= a;
+    if (longEnough && x.close < y.val && b[k - 1].close >= y.val) run = { k, dir: -1, ext: x.low };
+    else if (longEnough && x.close > y.vah && b[k - 1].close <= y.vah) run = { k, dir: 1, ext: x.high };
+    return null; }; } };
 const grid = (g) => Object.entries(g).reduce((acc, [k, vs]) => acc.flatMap(a => vs.map(v => ({ ...a, [k]: v }))), [{}]);
 // the two research years are fixed (16 Nov: a split by the middle moved with every new day and changed year 1); days after 9 Nov 2026 are forward days only
 const Y1 = dates.slice(11).filter(d => d <= "2025-11-10"), Y2 = dates.filter(d => d > "2025-11-10" && d <= "2026-11-09");
@@ -201,8 +215,8 @@ const show = (r) => console.log(`${r.fam.padEnd(6)} ${JSON.stringify(r.o).padEnd
 console.log("\nTop of year 1 per family (picked by year 1's points per call) and what year 2 did:");
 for (const fam of Object.keys(FAM)) good1.filter(r => r.fam === fam).sort((a, b) => b.y1.net / b.y1.n - a.y1.net / a.y1.n).slice(0, 3).forEach(show);
 fs.writeFileSync(__dirname + "/lab.json", JSON.stringify({ tried, good1: good1.length, held: held.length, rows: good1 }));
-{ const rows = res.filter(r => r.fam === "failbreak"); for (const r of rows) if (!r.y2) r.y2 = score(Y2, r.fam, r.o); const g1 = rows.filter(r => r.y1.net > 0 && r.y1.up >= r.y1.dn * 0.8 && r.y1.net - r.y1.best > 0), h = g1.filter(r => r.y2.net > 0 && r.y2.net - r.y2.best > 0);
-  console.log(`\nIDEA OF THE DAY failbreak: variants tried ${Object.keys(FAM.failbreak.grid).reduce((q, k) => q * FAM.failbreak.grid[k].length, 1)}, with 40+ calls in year 1: ${rows.length}, good in year 1: ${g1.length}, also good in year 2: ${h.length}`);
+{ const rows = res.filter(r => r.fam === "reclaim"); for (const r of rows) if (!r.y2) r.y2 = score(Y2, r.fam, r.o); const g1 = rows.filter(r => r.y1.net > 0 && r.y1.up >= r.y1.dn * 0.8 && r.y1.net - r.y1.best > 0), h = g1.filter(r => r.y2.net > 0 && r.y2.net - r.y2.best > 0);
+  console.log(`\nIDEA OF THE DAY reclaim: variants tried ${Object.keys(FAM.reclaim.grid).reduce((q, k) => q * FAM.reclaim.grid[k].length, 1)}, with 40+ calls in year 1: ${rows.length}, good in year 1: ${g1.length}, also good in year 2: ${h.length}`);
   rows.sort((x, y) => y.y1.net / y.y1.n - x.y1.net / x.y1.n).slice(0, 5).forEach(show); console.log("(the worst of them, by year 1:)"); rows.slice(-2).forEach(show);
   if (process.env.ALL) { console.log("ALL:"); rows.forEach(show); } }
 // THE WATCH LIST (ultron/watchlist.json): each strategy fixed as found, scored only on the days after its found-on date
