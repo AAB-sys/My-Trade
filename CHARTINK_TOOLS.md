@@ -90,7 +90,9 @@ All take 2 points (opposite corners) and draw:
 | Forecast | on | on | crosshair grey |
 
 **Long and Short Position on Chartink have no target, stop, risk/reward or quantity.** They are this measure in green or red,
-and so they are here. Holding Shift and pressing on the chart draws a measure for the moment; the next press takes it away.
+and so they were here until 7 December, when the owner asked for the stop-loss in a red box ("yes build it"). On AAA_V2 they now
+take three taps (the entry, the target, the stop) and draw an entry line, a green target box and a red stop box with the points
+and target : stop (CLAUDE.md, "AAA_V2'S LONG AND SHORT POSITION"). A Long or Short Position drawn before then is still the measure. Holding Shift and pressing on the chart draws a measure for the moment; the next press takes it away.
 
 ### Fibonacci & Gann tools
 
