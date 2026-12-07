@@ -7,7 +7,8 @@
 //
 // AaaDraw.attach(A) puts the toolbar, the drawings and the floating settings bar on AAA_V2's chart. A is the page's side of it:
 //   chart, series (the candles), IST, css(), num(), wrap, chartEl, toolbar (elements), name(), interval(), sec(), bars(),
-//   and optionally magnetValues(time) (the indicators' values at a candle, for the strong magnet) and indicatorCount() / removeIndicators().
+//   and optionally magnetValues(time) (the indicators' values at a candle, for the strong magnet), indicatorCount() / removeIndicators() and
+//   clearIndicators() (every indicator and the volume, for "Remove drawings and indicators").
 // A drawing is kept by its points' times and prices, so it stays on its candles on every time frame; per index, in this browser.
 // The drawings read the candles; they are no rule and give no call.
 (() => {
@@ -805,7 +806,7 @@
       const allLocked = st.items.length > 0 && st.items.every(d => d.locked), allHidden = st.items.length > 0 && st.items.every(d => d.hidden);
       item(icon(allLocked ? "LockDrawings" : "UnlockDrawings"), "Lock All Drawing Tools", allLocked, () => lockAll());
       item(icon(allHidden ? "HideDrawings" : "ShowDrawings"), "Show/Hide drawings", allHidden || st.stay, () => hideAll(), (w) => openList(w, "Drawing actions", ["HideDrawings", "StayDrawing", "RemoveDrawings"], action,
-        { items: [{ k: "HideDrawings", label: "Hide All Drawings", icon: icon("HideDrawings") }, { k: "StayDrawing", label: "Stay in Drawing Mode", icon: icon("StayDrawing") }, { k: "RemoveDrawings", label: "Remove drawings", icon: icon("RemoveDrawings") }], on: k => (k === "HideDrawings" && allHidden) || (k === "StayDrawing" && st.stay), noStar: true }));
+        { items: [{ k: "HideDrawings", label: "Hide All Drawings", icon: icon("HideDrawings") }, { k: "StayDrawing", label: "Stay in Drawing Mode", icon: icon("StayDrawing") }, { k: "RemoveDrawings", label: "Remove drawings and indicators", icon: icon("RemoveDrawings") }], on: k => (k === "HideDrawings" && allHidden) || (k === "StayDrawing" && st.stay), noStar: true }));
       if (st.picked != null) item(icon("Trash"), "Delete", false, () => removePicked());  // shown while a drawing is picked
       item(icon("Star"), st.favBar ? "Hide the favourites bar" : "Show the favourites bar", st.favBar && st.fav.length > 0, () => { st.favBar = !st.favBar; saveFlags(); paintToolbar(); });
       paintFav();
@@ -814,7 +815,7 @@
       const items = [];
       for (const g of GROUPS) for (const k of g.tools) items.push({ k, label: TOOLS[k].label, sub: g.label, icon: icon(k) });
       items.push({ k: "MagnetStrong", label: "Strong Magnet", sub: "Magnet", icon: icon("MagnetStrong") }, { k: "MagnetWeak", label: "Weak Magnet", sub: "Magnet", icon: icon("MagnetWeak") });
-      items.push({ k: "LockDrawings", label: "Lock All Drawing Tools", sub: "Drawing actions", icon: icon("LockDrawings") }, { k: "HideDrawings", label: "Hide All Drawings", sub: "Drawing actions", icon: icon("HideDrawings") }, { k: "StayDrawing", label: "Stay in Drawing Mode", sub: "Drawing actions", icon: icon("StayDrawing") }, { k: "RemoveDrawings", label: "Remove drawings", sub: "Drawing actions", icon: icon("RemoveDrawings") });
+      items.push({ k: "LockDrawings", label: "Lock All Drawing Tools", sub: "Drawing actions", icon: icon("LockDrawings") }, { k: "HideDrawings", label: "Hide All Drawings", sub: "Drawing actions", icon: icon("HideDrawings") }, { k: "StayDrawing", label: "Stay in Drawing Mode", sub: "Drawing actions", icon: icon("StayDrawing") }, { k: "RemoveDrawings", label: "Remove drawings and indicators", sub: "Drawing actions", icon: icon("RemoveDrawings") });
       if (st.picked != null) items.push({ k: "Delete", label: "Delete", sub: "Drawing actions", icon: icon("Trash") });
       openList(anchor, "Drawing tools", items.map(i => i.k), (k) => { if (TOOLS[k]) { const g = GROUPS.find(x => x.tools.includes(k)); st.sub[groupKey(g)] = k; saveFlags(); setTool(k); } else if (k.startsWith("Magnet")) { st.magnet = st.magnet === k ? null : k; saveFlags(); paintToolbar(); } else if (k === "LockDrawings") lockAll(); else if (k === "Delete") removePicked(); else action(k); },
         { items, on: k => k === st.tool || k === st.magnet || (k === "StayDrawing" && st.stay), noStar: false });
@@ -826,7 +827,9 @@
     function action(k) {
       if (k === "HideDrawings") hideAll();
       else if (k === "StayDrawing") { st.stay = !st.stay; saveFlags(); paintToolbar(); }
-      else if (k === "RemoveDrawings") { st.items = []; st.picked = null; st.placing = null; save(); }
+      // the whole chart cleared: the drawings, then every indicator and the volume (7 December, the owner: "its not abot drawing only , it about
+      // all the indicators or strategies also"); the right-click menu keeps "Remove drawings" (drawings only) and "Remove indicators" apart
+      else if (k === "RemoveDrawings") { st.items = []; st.picked = null; st.placing = null; save(); if (A.clearIndicators) A.clearIndicators(); }
     }
     function setTool(k) {
       st.placing = null; st.tool = k; if (k) st.picked = null;
@@ -1012,7 +1015,7 @@
         else if (m === "reset") { chart.timeScale().resetTimeScale(); chart.priceScale("right").applyOptions({ autoScale: true }); chart.timeScale().scrollToRealTime(); }
         else if (m === "organize") organize();
         else if (m === "image") { try { const c = chart.takeScreenshot(); const a = document.createElement("a"); a.href = c.toDataURL("image/png"); a.download = `${A.name().replace(/\s+/g, "")}-${A.interval()}-snapshot.png`; a.click(); } catch (err) {} }
-        else if (m === "drawings") action("RemoveDrawings");
+        else if (m === "drawings") { st.items = []; st.picked = null; st.placing = null; save(); }  // "Remove n drawings": the drawings only
         else if (m === "indicators" && A.removeIndicators) A.removeIndicators();
       });
     });
