@@ -1,0 +1,18 @@
+const { chromium } = require("playwright"), mod = require("./serve.js");
+(async () => { const b = await chromium.launch({ executablePath: "/opt/pw-browsers/chromium", args: ["--no-sandbox"] }), at = process.env.AT || "2026-12-04T15:20:00+05:30";
+  const ctx = await b.newContext({ viewport: { width: 1366, height: 900 }, deviceScaleFactor: 2 }), p = await ctx.newPage(), errs = []; p.on("pageerror", e => errs.push(String(e)));
+  await p.clock.install({ time: new Date(at) }); const t0 = Date.now(); await mod.serve(p, { live: false, upTo: Date.parse(at) / 1000, now: () => new Date(Date.parse(at) + Date.now() - t0).toISOString() });
+  await p.goto("http://x.test/index/NIFTY%2050#t=abc"); await p.waitForTimeout(3000); await p.click("#tab-signals"); await p.waitForTimeout(2000);
+  await p.click("#signals-settings").catch(() => {}); await p.waitForTimeout(500);
+  await p.evaluate(() => { document.querySelectorAll("#indicators-list input[type=checkbox]").forEach(c => { if (!c.checked) c.click(); }); const ap = [...document.querySelectorAll("button")].find(x => /^Apply$/i.test(x.textContent.trim())); if (ap) ap.click(); });
+  await p.waitForTimeout(3000); await p.keyboard.press("Escape");
+  await p.addStyleTag({ content: `.mk{display:block;margin-top:3px;font-size:12px;font-weight:600}.mk b{display:inline-block;padding:1px 7px;border-radius:9px;margin-right:6px;font-size:11px}.mk.weak b{background:#fde2e2;color:#b42318}.mk.normal b{background:#fff1c2;color:#8a6100}.mk.strong b{background:#d9f5e5;color:#067647}.mk.none b{background:#eceff3;color:#555}.mk span{font-weight:400;color:#555}tr.hid td{opacity:.45;text-decoration:line-through}tr.hid td:last-child{text-decoration:none}.why{display:block;margin-top:3px;font-size:12px;color:#b42318;font-weight:600;opacity:1}` });
+  await p.evaluate(() => { const M = { "VWAP loss (strict)": ["weak", "Weak", "won 30% · −4 a call · 352 calls in 2 years"], "Head and Shoulders": ["none", "No record yet", "not enough calls in the 2-year test"],
+      "Bullish Symmetrical Triangle": ["weak", "Weak", "won 26% · −10 a call · 53 calls in 2 years"], "Bullish Engulfing (strict)": ["weak", "Weak", "won 33% · −6 a call · 342 calls in 2 years"],
+      "Double Top (strict)": ["weak", "Weak", "won 22% · −12 a call · 98 calls in 2 years"], "NEWHIGH-TREND": ["normal", "Normal", "won 47% · +1 a call · 516 calls in 2 years"],
+      "Opening Drive": ["weak", "Weak", "won 36% · −4 a call · 157 calls in 2 years"], "Opening Drive (strict)": ["weak", "Weak", "won 37% · −3 a call · 157 calls in 2 years"] };
+    document.querySelectorAll("#signals tbody tr").forEach(tr => { const td = tr.cells[2]; if (!td) return; const name = (td.firstChild && td.firstChild.textContent || "").replace("Rule:- ", "").trim(); const m = M[name] || ["none", "No record yet", "not in the 2-year study yet"];
+      const s = document.createElement("small"); s.className = "mk " + m[0]; s.innerHTML = `<b>${m[1]}</b><span>${m[2]}</span>`; td.appendChild(s);
+      if (tr.cells[0].textContent.trim() === "10:15 AM") { tr.classList.add("hid"); const w = document.createElement("small"); w.className = "why"; w.textContent = "Example of a hidden call: Buy CE at the day's high (only for patterns; a strategy like this one would stay)"; td.appendChild(w); } }); });
+  await p.waitForTimeout(300); await p.addStyleTag({ content: ".signals-scroll{max-height:none !important}" }); await p.waitForTimeout(200); const box = await p.$(".signals-scroll"); await box.screenshot({ path: __dirname + "/conv-cws.png" });
+  const panel = await p.$("#panels"); if (panel) await panel.screenshot({ path: __dirname + "/conv-cws-panel.png" }); console.log("errors", errs); await b.close(); process.exit(0); })();

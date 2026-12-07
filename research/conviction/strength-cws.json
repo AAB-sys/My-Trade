@@ -1,0 +1,266 @@
+{
+ "engulfing_strict": {
+  "n": 342,
+  "won": 33,
+  "avg": -5.5,
+  "a1": -2.9,
+  "a2": -8.3,
+  "L": "Weak"
+ },
+ "trend_break": {
+  "n": 516,
+  "won": 47,
+  "avg": 1.3,
+  "a1": -0.6,
+  "a2": 3.2,
+  "L": "Normal"
+ },
+ "falling wedge": {
+  "n": 198,
+  "won": 24,
+  "avg": -7.1,
+  "a1": -11.2,
+  "a2": -4.2,
+  "L": "Weak"
+ },
+ "bullish symmetrical triangle": {
+  "n": 53,
+  "won": 26,
+  "avg": -9.5,
+  "a1": -5.2,
+  "a2": -14.3,
+  "L": "Weak"
+ },
+ "vwap_strict": {
+  "n": 352,
+  "won": 30,
+  "avg": -4.1,
+  "a1": -7.5,
+  "a2": -0.4,
+  "L": "Weak"
+ },
+ "double top (strict)": {
+  "n": 98,
+  "won": 22,
+  "avg": -12.3,
+  "a1": -11.6,
+  "a2": -13,
+  "L": "Weak"
+ },
+ "previous day open": {
+  "n": 154,
+  "won": 42,
+  "avg": 3.8,
+  "a1": 2.1,
+  "a2": 5.7,
+  "L": "Strong"
+ },
+ "previous day retest": {
+  "n": 95,
+  "won": 44,
+  "avg": 5.8,
+  "a1": -2.6,
+  "a2": 19.7,
+  "L": "Normal"
+ },
+ "previous day retest (strict)": {
+  "n": 95,
+  "won": 46,
+  "avg": 10.3,
+  "a1": 3.3,
+  "a2": 21.7,
+  "L": "Strong"
+ },
+ "rising wedge": {
+  "n": 214,
+  "won": 28,
+  "avg": -6.7,
+  "a1": -8.2,
+  "a2": -5.3,
+  "L": "Weak"
+ },
+ "inverse_head_shoulders": {
+  "n": 248,
+  "won": 23,
+  "avg": -7.8,
+  "a1": -10.6,
+  "a2": -4.9,
+  "L": "Weak"
+ },
+ "triple top": {
+  "n": 18,
+  "won": 28,
+  "avg": 7.2,
+  "a1": -1.9,
+  "a2": 14.6,
+  "L": "Normal"
+ },
+ "day break": {
+  "n": 341,
+  "won": 28,
+  "avg": -6,
+  "a1": -7.8,
+  "a2": -4.3,
+  "L": "Weak"
+ },
+ "trend squeeze": {
+  "n": 366,
+  "won": 34,
+  "avg": -6.5,
+  "a1": -7.4,
+  "a2": -5.7,
+  "L": "Weak"
+ },
+ "midday box": {
+  "n": 411,
+  "won": 26,
+  "avg": -4.6,
+  "a1": -6.6,
+  "a2": -2.8,
+  "L": "Weak"
+ },
+ "hammer": {
+  "n": 202,
+  "won": 35,
+  "avg": -6.1,
+  "a1": -6.1,
+  "a2": -6.1,
+  "L": "Weak"
+ },
+ "previous day break": {
+  "n": 171,
+  "won": 43,
+  "avg": 2,
+  "a1": 6.1,
+  "a2": -3,
+  "L": "Normal"
+ },
+ "ascending triangle": {
+  "n": 52,
+  "won": 29,
+  "avg": -6.8,
+  "a1": -4.1,
+  "a2": -9.4,
+  "L": "Weak"
+ },
+ "flag": {
+  "n": 104,
+  "won": 19,
+  "avg": -8.6,
+  "a1": -5.1,
+  "a2": -11.8,
+  "L": "Weak"
+ },
+ "double bottom": {
+  "n": 363,
+  "won": 29,
+  "avg": -2,
+  "a1": -6,
+  "a2": 1.3,
+  "L": "Normal"
+ },
+ "rounding_bottom": {
+  "n": 132,
+  "won": 29,
+  "avg": -7.1,
+  "a1": -9.4,
+  "a2": -4.5,
+  "L": "Weak"
+ },
+ "doji_strict": {
+  "n": 52,
+  "won": 33,
+  "avg": -3,
+  "a1": 0.6,
+  "a2": -7.6,
+  "L": "Weak"
+ },
+ "bearish symmetrical triangle": {
+  "n": 44,
+  "won": 39,
+  "avg": -6.2,
+  "a1": -2.7,
+  "a2": -12.9,
+  "L": "Weak"
+ },
+ "cup_handle": {
+  "n": 81,
+  "won": 27,
+  "avg": -7.2,
+  "a1": -11.7,
+  "a2": -3,
+  "L": "Weak"
+ },
+ "falling_channel": {
+  "n": 99,
+  "won": 23,
+  "avg": -8.6,
+  "a1": -10.5,
+  "a2": -6.6,
+  "L": "Weak"
+ },
+ "orb": {
+  "n": 38,
+  "won": 16,
+  "avg": -16.4,
+  "a1": -12.7,
+  "a2": -22.2,
+  "L": "Weak"
+ },
+ "pennant": {
+  "n": 19,
+  "won": 26,
+  "avg": -18.7,
+  "a1": -13.9,
+  "a2": -25.4,
+  "L": "Weak"
+ },
+ "descending triangle": {
+  "n": 40,
+  "won": 23,
+  "avg": -13.3,
+  "a1": -19.6,
+  "a2": -9.2,
+  "L": "Weak"
+ },
+ "bullish rectangle": {
+  "n": 34,
+  "won": 24,
+  "avg": -2.4,
+  "a1": -0.4,
+  "a2": -4.2,
+  "L": "Normal"
+ },
+ "opening drive": {
+  "n": 157,
+  "won": 36,
+  "avg": -4.4,
+  "a1": 1.5,
+  "a2": -9,
+  "L": "Weak"
+ },
+ "opening drive (strict)": {
+  "n": 157,
+  "won": 37,
+  "avg": -3.4,
+  "a1": 1.4,
+  "a2": -7,
+  "L": "Weak"
+ },
+ "gap": {
+  "n": 102,
+  "won": 21,
+  "avg": -8.5,
+  "a1": -6.8,
+  "a2": -10.1,
+  "L": "Weak"
+ },
+ "triple bottom": {
+  "n": 17,
+  "won": 18,
+  "avg": -11.6,
+  "a1": -11.6,
+  "a2": -11.7,
+  "L": "Weak"
+ }
+}
