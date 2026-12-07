@@ -3,7 +3,9 @@
 // page, Page name should be AAA_V2"). The tools, their groups, their points, their fixed values and their settings are those of
 // CHARTINK_TOOLS.md, worked out from Chartink's chart page. This file is written from that description: none of Chartink's code
 // or pictures are in it. Where Chartink draws a tool more simply than its name suggests (a Regression Trend that reads no candles,
-// a Long Position with no stop or target, pattern tools with no letters), it is drawn here the same way, as asked ("make the same").
+// pattern tools with no letters), it is drawn here the same way, as asked ("make the same"). Long and Short Position were such a tool, a
+// measure in green or red with no stop or target, until 7 December (the owner: "wheni take the long position why it is not showing the stop
+// loss ? whch should b in red box ?"; "yes build it"): they now have an entry, a green target box and a red stop box (DRAW.position).
 //
 // AaaDraw.attach(A) puts the toolbar, the drawings and the floating settings bar on AAA_V2's chart. A is the page's side of it:
 //   chart, series (the candles), IST, css(), num(), wrap, chartEl, toolbar (elements), name(), interval(), sec(), bars(),
@@ -31,6 +33,9 @@
   const MARKERS = { ArrowMarkLeft: "←", ArrowMarkRight: "→", ArrowMarkUp: "↑", ArrowMarkDown: "↓", FlagMark: "⚑", Pin: "📍" };
   const RULER_FILL = "rgba(155, 155, 163, 0.086)";  // #9b9ba316
   const POSITION = { LongPosition: "#2dbd6e", ShortPosition: "#e05050" };
+  const TARGET_COLOR = "#2dbd6e", STOP_COLOR = "#e05050", POSITION_FILL = 0.2;  // Long and Short Position: the target box green, the stop box red, at 20%
+  // a Long or Short Position of three points (the entry, the target, the stop); one of two points is a measure made before 7 December
+  const isPosition = (d) => TOOLS[d.type] && TOOLS[d.type].kind === "position" && d.pts.length >= 3;
 
   // ---------------------------------------------------------------- the tools, in the toolbar's groups and order
   // points: taps that place it (0 = freehand: press, drag, release); kind: the drawing code that draws it; box: the Fib, Gann and
@@ -56,8 +61,10 @@
     T("DateRange", "Date Range", "Ruler tools", "Ranges", 2, "range", { price: false, time: true }),
     T("PriceRange", "Price Range", "Ruler tools", "Ranges", 2, "range", { price: true, time: false }),
     T("DatePriceRange", "Date and Price Range", "Ruler tools", "Ranges", 2, "range", { price: true, time: true }),
-    T("LongPosition", "Long Position", FM, "Positions", 2, "range", { price: true, time: true }),
-    T("ShortPosition", "Short Position", FM, "Positions", 2, "range", { price: true, time: true }),
+    // three taps: the entry, then the target (and how far to the right the boxes reach), then the stop; a drawing of two points, made
+    // before 7 December, is still drawn as the measure it was (price and time below are for it)
+    T("LongPosition", "Long Position", FM, "Positions", 3, "position", { price: true, time: true }),
+    T("ShortPosition", "Short Position", FM, "Positions", 3, "position", { price: true, time: true }),
     T("Forecast", "Forecast", FM, "Forecasts", 2, "range", { price: true, time: true }),
     T("FibRetracement", "Fib Retracement", FG, "Fibonacci", 2, "fib", { box: true }),
     T("TrendBasedFibExtension", "Trend-Based Fib Extension", FG, "Fibonacci", 3, "fib", { box: true }),
@@ -144,6 +151,7 @@
     if (t.kind === "text") return t.marker ? { color: DEFAULT_COLOR, fontSize: WIDTH.marker[3] } : { fontSize: WIDTH.text[3] };  // text: the chart's text colour until one is chosen
     if (t.kind === "image") return { color: DEFAULT_COLOR, imageKind: t.imageKind, imageSize: IMAGE_SIZE[t.imageKind] };
     if (t.kind === "range") return POSITION[type] ? { color: POSITION[type], lineWidth: 2 } : { lineWidth: 2 };  // the rulers: the crosshair's colour until one is chosen
+    if (t.kind === "position") return { color: POSITION[type], lineWidth: 2 };  // the colour only for a measure of before 7 December; the boxes take TARGET_COLOR and STOP_COLOR
     if (t.kind === "path") return { color: DEFAULT_COLOR, lineWidth: 2 };
     return { color: DEFAULT_COLOR, lineWidth: 2 };
   }
@@ -320,6 +328,51 @@
     const up = b.y < a.y, bx = b.x - w / 2, by = up ? b.y - 8 - h : b.y + 8;
     g.text(rows.join("\n"), bx, by, { color: d.s.valueColor || C.ink(), bg: valBack, rowH: 20, minW: w, center: true, noHit: !!temp });
     void pos;
+  };
+
+  // Long and Short Position (7 December, the owner: "wheni take the long position why it is not showing the stop loss ? whch should b in red
+  // box ?"; "yes build it"): P = the entry, the target, the stop (the stop's time is not read: the boxes run from the entry's candle to the
+  // target's). The entry a line across; the green box from the entry to the target, the red box from the entry to the stop; beside the target
+  // and the stop their price and their points from the entry, at the entry the tool's name, the entry price and target : stop. A Long gains
+  // when the price goes up, a Short when it goes down: a target or a stop set on the other side of the entry shows its points with the other
+  // sign, as it is, and then no ratio. A drawing only: no order, no call.
+  DRAW.position = (g, d, P, C) => {
+    const [e, tg, sp] = P; if (!tg) return;
+    const long = d.type === "LongPosition", w = lw(d), al = d.s.alpha;
+    const tc = d.s.targetColor || TARGET_COLOR, sc = d.s.stopColor || STOP_COLOR;
+    const l = Math.min(e.x, tg.x), r = Math.max(e.x, tg.x), mx = (l + r) / 2;
+    const box = (y1, y2, col) => { const tp = Math.min(y1, y2), bt = Math.max(y1, y2); g.fill([{ x: l, y: tp }, { x: r, y: tp }, { x: r, y: bt }, { x: l, y: bt }], rgba(col, POSITION_FILL), true); };
+    box(e.y, tg.y, tc); if (sp) box(e.y, sp.y, sc);
+    g.line({ x: l, y: tg.y }, { x: r, y: tg.y }, { color: tc, width: w, alpha: al });
+    if (sp) g.line({ x: l, y: sp.y }, { x: r, y: sp.y }, { color: sc, width: w, alpha: al });
+    g.line({ x: l, y: e.y }, { x: r, y: e.y }, { color: C.ink(), width: w, alpha: al });
+    const entry = d.pts[0].p, gain = (price) => long ? price - entry : entry - price;  // the points the call would make at that price
+    const signed = (v) => (v > 0 ? "+" : v < 0 ? "−" : "") + C.num(Math.abs(v));
+    const share = (v) => entry ? C.num(Math.abs(v) / entry * 100) + "%" : "";
+    // every box of figures stays inside the chart (a phone's chart is narrow): its width, and its left edge kept between the chart's edges
+    const widthOf = (words) => Math.max(...words.split("\n").map(l => g.measure(l, 12))) + 10;
+    const inside = (left, w) => clamp(left, 4, Math.max(4, C.W - 4 - w));
+    const tagAt = (y, other, words, col) => {  // beyond the box's edge at y, on the side away from the entry, centred on the boxes
+      const away = y < other ? "bottom" : "top", ty = y < other ? y - 6 : y + 6, bw = widthOf(words);
+      g.text(words, inside(mx - bw / 2, bw), ty, { color: C.ink(), bg: C.surface(), border: col, pad: 5, rowH: 16, base: away, center: true });
+    };
+    const tPts = gain(d.pts[1].p);
+    tagAt(tg.y, e.y, `Target ${C.num(d.pts[1].p)}   ${signed(tPts)} pts (${share(tPts)})`, tc);
+    let ratio = "";
+    if (sp) {
+      const sPts = gain(d.pts[2].p);  // a stop on its own side is a loss: negative
+      tagAt(sp.y, e.y, `Stop ${C.num(d.pts[2].p)}   ${signed(sPts)} pts (${share(sPts)})`, sc);
+      ratio = tPts > 0 && sPts < 0 ? `Target : Stop = ${C.num(tPts / -sPts)} : 1` : "Target : Stop = –";
+    }
+    // on the entry line, beside the entry's handle (inside the boxes), so the handle stays free to be taken; on the handle's other side
+    // when the chart's edge would cut it; on two lines when one is too long for either side, then kept inside the chart
+    const head = `${TOOLS[d.type].label}   Entry ${C.num(entry)}`, side = e.x <= tg.x ? 1 : -1;
+    const fits = (bw, k) => k > 0 ? e.x + 14 + bw <= C.W - 4 : e.x - 14 - bw >= 4, leftOf = (bw, k) => k > 0 ? e.x + 14 : e.x - 14 - bw;
+    let words = ratio ? `${head}   ${ratio}` : head, bw = widthOf(words), left = null;
+    for (const k of [side, -side]) if (left == null && fits(bw, k)) left = leftOf(bw, k);
+    if (left == null && ratio) { words = `${head}\n${ratio}`; bw = widthOf(words); for (const k of [side, -side]) if (left == null && fits(bw, k)) left = leftOf(bw, k); }
+    if (left == null) left = inside(leftOf(bw, side), bw);
+    g.text(words, left, e.y, { color: C.ink(), bg: C.surface(), border: C.ink(), pad: 5, rowH: 16, base: "middle" });
   };
 
   // every Fibonacci, Gann, Pitchfork, Pattern and Forecasting tool: its own shape, then its name beside it
@@ -538,7 +591,7 @@
     const saveFlags = () => { try { localStorage.setItem(FLAGS, JSON.stringify({ cursor: st.cursor, magnet: st.magnet, stay: st.stay, sub: st.sub, fav: st.fav, favBar: st.favBar, dock: st.dock })); } catch (e) {} };
     const defaults = (type) => Object.assign(baseDefaults(type), toolDefaults[type] || {});
     function rememberDefaults(d) {  // a change also becomes the default for that tool's next drawing
-      const keep = {}; for (const k of ["color", "fillColor", "lineWidth", "fontSize", "imageSize", "alpha"]) if (d.s[k] != null) keep[k] = d.s[k];
+      const keep = {}; for (const k of ["color", "fillColor", "lineWidth", "fontSize", "imageSize", "alpha", "targetColor", "stopColor"]) if (d.s[k] != null) keep[k] = d.s[k];
       toolDefaults[d.type] = keep; try { localStorage.setItem(TOOL_DEFAULTS, JSON.stringify(toolDefaults)); } catch (e) {}
     }
     const clean = (d) => Object.assign({ type: d.type, pts: d.pts, s: d.s, locked: !!d.locked, hidden: !!d.hidden }, d.pane ? { pane: d.pane } : {});
@@ -627,6 +680,9 @@
       ink: () => A.css("--ink") || "#131722", surface: () => A.css("--surface") || "#ffffff", cross: () => A.css("--muted") || "#787b86" };
     const handleR = () => PHONE() ? 7.5 : 5.5;
     const showsHandles = (d) => !d.locked && !(TOOLS[d.type].points === 0) && !(TOOLS[d.type].points === 1 && (TOOLS[d.type].kind === "text" || TOOLS[d.type].kind === "image"));
+    // where the handles stand: on each point, but a Long or Short Position's stop handle stands under (or over) the entry's, on the stop's line
+    const handlePoints = (d) => d.pts.map((q, i) => i === 2 && isPosition(d) ? scr({ t: d.pts[0].t, p: q.p }) : scr(q));
+    const kindOf = (d) => TOOLS[d.type].kind === "position" && d.pts.length < 3 && d !== st.placing ? "range" : TOOLS[d.type].kind;  // a Position of before 7 December: the measure it was
     function paint(ctx, W, H, key) {
       const pn = panes.get(key); if (!pn) return; pn.size = { w: W, h: H }; usePane(key);
       const g = Graphics(ctx, W, H, font);
@@ -636,7 +692,7 @@
         const P = d.pts.map(scr); if (!P.length || P.some(p => !p)) continue;
         g.cur = d === st.placing ? null : d.id;
         ctx.save();
-        try { DRAW[TOOLS[d.type].kind](g, d, P, C); } catch (e) { /* a drawing that cannot be drawn now is left out */ }
+        try { DRAW[kindOf(d)](g, d, P, C); } catch (e) { /* a drawing that cannot be drawn now is left out */ }
         ctx.restore();
       }
       g.cur = null;
@@ -645,7 +701,7 @@
       const marked = new Set([st.picked, st.hover].filter(x => x != null));
       for (const d of list) {
         if (d.hidden || !(marked.has(d.id) || d === st.placing) || !showsHandles(d)) continue;
-        const P = d.pts.map(scr); if (P.some(p => !p)) continue;
+        const P = handlePoints(d); if (P.some(p => !p)) continue;
         for (const p of P) { ctx.beginPath(); ctx.arc(p.x, p.y, handleR(), 0, Math.PI * 2); ctx.fillStyle = C.surface(); ctx.fill(); ctx.strokeStyle = C.ink(); ctx.lineWidth = 1; ctx.setLineDash([]); ctx.stroke(); }
       }
       if (cursorFx && (!mouse || mouse.pane === key)) cursorFx(ctx, W, H);
@@ -721,7 +777,7 @@
       .aaa2-menu button:hover { background: var(--hover); } .aaa2-menu button:disabled { color: var(--muted); cursor: default; background: transparent; } .aaa2-menu hr { border: 0; border-top: 1px solid var(--border); margin: 4px 0; }
       .aaa2-tip { position: absolute; z-index: 7; left: 50%; bottom: 14px; transform: translateX(-50%); background: var(--pop); color: var(--ink-2); border: 1px solid var(--border); border-radius: 6px; padding: 4px 10px; font-size: 12px; pointer-events: none; }
       .aaa2-tip[hidden] { display: none; }
-      .drawing .aaa2-chart { cursor: crosshair; } .moving .aaa2-chart { cursor: grabbing; } .cur-hide .aaa2-chart { cursor: none; } .cur-arrow .aaa2-chart { cursor: default; }
+      .drawing .aaa2-chart { cursor: crosshair; } .moving .aaa2-chart { cursor: grabbing; } .moving #aaa2-set { pointer-events: none; } .cur-hide .aaa2-chart { cursor: none; } .cur-arrow .aaa2-chart { cursor: default; }
       @media (max-width: 640px) {
         .aaa2-tb { position: absolute; left: 8px; top: 80px; z-index: 9; flex-direction: column; border: 1px solid var(--border); border-radius: 7px; box-shadow: var(--shadow); background: var(--pop); padding: 0 6px 6px; overflow: visible; max-height: none; }
         .aaa2-tb .grab { display: block; height: 12px; cursor: grab; touch-action: none; }
@@ -878,7 +934,7 @@
     const reach = () => PHONE() ? 14 : 7;
     function handleAt(p) {
       const d = st.items.find(x => x.id === st.picked); if (!d || d.hidden || !showsHandles(d) || paneKey(d) !== p.key) return null;
-      for (let i = 0; i < d.pts.length; i++) { const s = scr(d.pts[i]); if (s && dist(s.x, s.y, p.x, p.y) <= handleR() + 5) return { d, i }; }
+      const H = handlePoints(d); for (let i = 0; i < H.length; i++) { const s = H[i]; if (s && dist(s.x, s.y, p.x, p.y) <= handleR() + 5) return { d, i }; }
       return null;
     }
     const drawingAt = (p) => { const pn = p && panes.get(p.key); if (!pn || !pn.g) return null; const id = pn.g.hitTest(p.x, p.y, reach()); const d = id == null ? null : st.items.find(x => x.id === id); return d && !d.locked && !d.hidden ? d : null; };  // a locked drawing cannot be picked
@@ -931,7 +987,7 @@
       }
       if (st.drag) {
         const dr = st.drag; A.wrap.classList.add("moving");
-        if (dr.i >= 0) { const pt = pointAt(p.x, p.y); if (pt) dr.d.pts[dr.i] = pt; }  // one point (the magnet may hold its price)
+        if (dr.i >= 0) { const pt = pointAt(p.x, p.y); if (pt) dr.d.pts[dr.i] = dr.i === 2 && isPosition(dr.d) ? { t: dr.d.pts[0].t, p: pt.p } : pt; }  // one point (the magnet may hold its price); a Position's stop: its price only
         else {  // the whole drawing (the magnet does not act)
           const lg = chart.timeScale().coordinateToLogical(p.x), pr = priceAt(p.y); if (lg == null || pr == null || dr.lg == null || dr.price == null) return;
           const free = TOOLS[dr.d.type].points === 0, dl = free ? lg - dr.lg : Math.round(lg - dr.lg), dp = pr - dr.price;
@@ -974,6 +1030,7 @@
     async function finishPlacing() {
       const d = st.placing; st.placing = null; if (!d) return;
       const t = TOOLS[d.type];
+      if (isPosition(d)) d.pts[2] = { t: d.pts[0].t, p: d.pts[2].p };  // a Position's stop: only its price counts
       if (t.kind === "text" && t.prompt) { const text = await askText(t.label, t.prompt, ""); d.s.text = text == null ? "" : text; }  // Cancel: the drawing shows its own name
       if (t.kind === "image") { const pick = await askImage(d.s.imageKind, null); if (pick == null) { holdChart(false); redraw(); if (!st.stay) setTool(null); return; } Object.assign(d.s, pick); }
       st.items.push(d); st.picked = d.id; holdChart(false);
@@ -1042,9 +1099,11 @@
       if (!d || d.hidden) { setBar.hidden = true; barFor = null; return; }
       if (barFor !== d.id) { barMoved = false; barFor = d.id; fresh = true; }
       const kind = widthKind(d.type), [mn, mx, step] = WIDTH[kind], val = kind === "image" ? (d.s.imageSize || IMAGE_SIZE[d.s.imageKind]) : kind === "line" ? lw(d) : (d.s.fontSize || WIDTH[kind][3]);
-      const t = TOOLS[d.type], fill = t.kind === "shape" && d.type !== "Arc", edit = t.kind === "text" || t.kind === "image", col = colorOf(d, C);
+      const t = TOOLS[d.type], fill = t.kind === "shape" && d.type !== "Arc", edit = t.kind === "text" || t.kind === "image", col = colorOf(d, C), pos = isPosition(d);
       setBar.innerHTML = `<span class="grip" title="Drag">${icon("Grip")}</span>`
-        + `<button type="button" class="sw" data-do="color" title="Choose color" aria-label="Color"><span style="background:${rgba(col, d.s.alpha == null ? 1 : d.s.alpha)}"></span></button>`
+        + (pos ? `<button type="button" class="sw" data-do="tcolor" title="Target box color" aria-label="Target box color"><span style="background:${d.s.targetColor || TARGET_COLOR}"></span></button>`
+          + `<button type="button" class="sw" data-do="scolor" title="Stop box color" aria-label="Stop box color"><span style="background:${d.s.stopColor || STOP_COLOR}"></span></button>`
+          : `<button type="button" class="sw" data-do="color" title="Choose color" aria-label="Color"><span style="background:${rgba(col, d.s.alpha == null ? 1 : d.s.alpha)}"></span></button>`)
         + (fill ? `<button type="button" class="sw" data-do="fill" title="Choose fill color" aria-label="Fill color"><span style="background:${d.s.fillColor || col}"></span></button>` : "")
         + `<span class="wv">${Math.round(val)}px</span><input type="range" min="${mn}" max="${mx}" step="${step}" value="${val}" aria-label="${kind === "line" ? "Line width" : kind === "image" ? "Size" : "Font size"}">`
         + (edit ? `<button type="button" class="ic" data-do="edit" title="Edit" aria-label="Edit">${icon("Edit")}</button>` : "")
@@ -1055,8 +1114,9 @@
       range.addEventListener("change", () => { rememberDefaults(d); save(); });
       if (fresh && !barMoved) {  // near the drawing: above it when there is room, else under it, inside the chart
         const pn = usePane(paneKey(d)), pr = paneRect(pn), wr = A.wrap.getBoundingClientRect(), ox = pr ? pr.left - wr.left : 0, oy = pr ? pr.top - wr.top : 0;
-        const P = d.pts.map(scr).filter(Boolean).map(q => ({ x: q.x + ox, y: q.y + oy })); if (!P.length) return;
-        const left = Math.min(...P.map(p => p.x)), top = Math.min(...P.map(p => p.y)), bottom = Math.max(...P.map(p => p.y));
+        const P = handlePoints(d).filter(Boolean).map(q => ({ x: q.x + ox, y: q.y + oy })); if (!P.length) return;
+        const tag = isPosition(d) ? 34 : 0;  // a Position's target and stop figures stand beyond its top and bottom lines: the bar keeps clear of them
+        const left = Math.min(...P.map(p => p.x)), top = Math.min(...P.map(p => p.y)) - tag, bottom = Math.max(...P.map(p => p.y)) + tag;
         const bw = setBar.offsetWidth || 260, bh = setBar.offsetHeight || 40, W = A.wrap.clientWidth, H = A.wrap.clientHeight;
         let x = clamp(left, 8, Math.max(8, W - bw - 70)), y = top - bh - 14; if (y < 8) y = bottom + 14; if (y + bh > H - 8) y = 8;
         barPos = { x, y };
@@ -1069,6 +1129,8 @@
       else if (b.dataset.do === "edit") editText(d);
       else if (b.dataset.do === "color") openPal(b, colorOf(d, C), d.s.alpha == null ? 1 : d.s.alpha, true, (c, a) => { d.s.color = c; d.s.alpha = a >= 0.999 ? undefined : a; placeBar(); redraw(); }, () => { rememberDefaults(d); save(); });
       else if (b.dataset.do === "fill") openPal(b, d.s.fillColor || colorOf(d, C), 1, false, (c) => { d.s.fillColor = c; placeBar(); redraw(); }, () => { rememberDefaults(d); save(); });
+      else if (b.dataset.do === "tcolor") openPal(b, d.s.targetColor || TARGET_COLOR, 1, false, (c) => { d.s.targetColor = c; placeBar(); redraw(); }, () => { rememberDefaults(d); save(); });
+      else if (b.dataset.do === "scolor") openPal(b, d.s.stopColor || STOP_COLOR, 1, false, (c) => { d.s.stopColor = c; placeBar(); redraw(); }, () => { rememberDefaults(d); save(); });
     });
     setBar.addEventListener("pointerdown", (e) => {
       e.stopPropagation(); if (!e.target.closest(".grip")) return; e.preventDefault();
@@ -1143,6 +1205,6 @@
     };
   }
 
-  window.AaaDraw = { attach, TOOLS, TOOL_LIST, GROUPS, CURSORS, DRAW, PALETTE, WIDTH, DEFAULT_COLOR, baseDefaults, FILL_OPACITY, ICON_SET, STICKERS, EMOJIS,
+  window.AaaDraw = { attach, TOOLS, TOOL_LIST, GROUPS, CURSORS, DRAW, PALETTE, WIDTH, DEFAULT_COLOR, baseDefaults, FILL_OPACITY, ICON_SET, STICKERS, EMOJIS, TARGET_COLOR, STOP_COLOR,
     _helpers: { clip, segDist, inPoly, rgba, span, pct, frac, fibColor, gannColor } };
 })();
