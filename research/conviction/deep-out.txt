@@ -1,0 +1,83 @@
+
+######## CALLS WITH SIGNALS (everything ticked)   Y1 n 2576 won 31% avg   -5.2 | Y2 n 2731 won 33% avg   -3.4 | after 9 Nov n  190 won 34% avg    0.9
+-- slot
+   09:15-10:15        Y1 n  412 won 38% avg   -0.9 | Y2 n  397 won 33% avg   -6.4 | fwd n   36 won 39% avg   12.3
+   10:15-11:30        Y1 n  478 won 39% avg   -0.4 | Y2 n  511 won 35% avg   -2.7 | fwd n   37 won 43% avg   12.9
+   11:30-13:00        Y1 n  734 won 29% avg   -8.1 | Y2 n  774 won 33% avg   -2.6 | fwd n   53 won 45% avg    7.8
+   13:00-14:15        Y1 n  715 won 26% avg   -7.0 | Y2 n  800 won 31% avg   -3.8 | fwd n   50 won 20% avg  -18.1
+   14:15-15:15        Y1 n  237 won 23% avg   -8.2 | Y2 n  249 won 35% avg   -1.4 | fwd n   14 won  7% avg  -18.7
+-- firstHour
+   inFirstHour        Y1 n  414 won 38% avg   -0.7 | Y2 n  397 won 33% avg   -6.4 | fwd n   36 won 39% avg   12.3
+   normalOpen         Y1 n 1199 won 30% avg   -5.5 | Y2 n 1381 won 32% avg   -2.3 | fwd n  116 won 32% avg  -11.8
+   quietOpen          Y1 n  433 won 24% avg   -8.7 | Y2 n  459 won 29% avg   -9.1 | fwd n   12 won 50% avg   37.5
+   wideOpen           Y1 n  530 won 34% avg   -5.2 | Y2 n  494 won 37% avg    1.2 | fwd n   26 won 31% avg   24.8
+-- gap
+   gapAgainst         Y1 n  859 won 31% avg   -4.7 | Y2 n 1058 won 31% avg   -6.9 | fwd n   93 won 34% avg   10.1
+   gapWith            Y1 n  925 won 28% avg   -8.9 | Y2 n 1157 won 33% avg   -3.4 | fwd n   87 won 29% avg  -12.7
+   noGap              Y1 n  792 won 36% avg   -1.4 | Y2 n  516 won 36% avg    3.9 | fwd n   10 won 80% avg   34.1
+-- yRange
+   normalYesterday    Y1 n 1673 won 30% avg   -6.5 | Y2 n 1859 won 33% avg   -3.9 | fwd n  104 won 35% avg    9.0
+   quietYesterday     Y1 n  903 won 33% avg   -2.8 | Y2 n  872 won 32% avg   -2.3 | fwd n   86 won 34% avg   -8.9
+-- agree
+   agreeOtherPage     Y1 n  494 won 33% avg   -2.0 | Y2 n  441 won 33% avg    0.4 | fwd n   19 won 26% avg  -20.2
+   agreeSamePage      Y1 n 1068 won 32% avg   -5.0 | Y2 n 1228 won 34% avg   -4.6 | fwd n   92 won 37% avg    2.7
+   alone              Y1 n 1014 won 29% avg   -7.0 | Y2 n 1062 won 32% avg   -3.6 | fwd n   79 won 33% avg    3.8
+-- conflict
+   noOpposite         Y1 n 2218 won 31% avg   -6.2 | Y2 n 2382 won 33% avg   -3.7 | fwd n  162 won 34% avg    1.9
+   oppositeRecent     Y1 n  358 won 34% avg    0.9 | Y2 n  349 won 33% avg   -1.0 | fwd n   28 won 36% avg   -4.9
+
+######## VOLUME PROFILE (by time)   Y1 n  608 won 30% avg   -3.6 | Y2 n  613 won 33% avg    1.5 | after 9 Nov n   39 won 38% avg   17.3
+-- slot
+   10:15-11:30        Y1 n  197 won 32% avg    3.9 | Y2 n  196 won 26% avg   -4.6 | fwd n   12 won 42% avg   46.0
+   11:30-13:00        Y1 n  260 won 28% avg   -8.0 | Y2 n  299 won 36% avg    5.1 | fwd n   18 won 39% avg   14.5
+   13:00-14:15        Y1 n  139 won 31% avg   -5.7 | Y2 n  110 won 35% avg    2.7 | fwd n    9 won 33% avg  -15.3
+   14:15-15:15        Y1 n   12 won 25% avg   -7.1 | Y2 n    8 won 25% avg    5.1 | fwd n    0                    
+-- firstHour
+   normalOpen         Y1 n  337 won 30% avg   -2.5 | Y2 n  361 won 33% avg    1.3 | fwd n   30 won 30% avg   -0.5
+   quietOpen          Y1 n  135 won 28% avg   -8.3 | Y2 n  128 won 29% avg    2.5 | fwd n    3 won 67% avg   51.0
+   wideOpen           Y1 n  136 won 33% avg   -1.4 | Y2 n  124 won 35% avg    1.3 | fwd n    6 won 67% avg   89.5
+-- gap
+   gapAgainst         Y1 n  200 won 28% avg   -2.4 | Y2 n  223 won 33% avg    1.7 | fwd n   21 won 43% avg   42.1
+   gapWith            Y1 n  240 won 31% avg   -3.9 | Y2 n  283 won 31% avg   -2.0 | fwd n   15 won 33% avg   -5.4
+   noGap              Y1 n  168 won 32% avg   -4.5 | Y2 n  107 won 35% avg   10.6 | fwd n    3 won 33% avg  -42.6
+-- yRange
+   normalYesterday    Y1 n  399 won 28% avg  -10.4 | Y2 n  417 won 32% avg   -2.1 | fwd n   18 won 61% avg   71.4
+   quietYesterday     Y1 n  209 won 34% avg    9.4 | Y2 n  196 won 34% avg    9.3 | fwd n   21 won 19% avg  -29.1
+-- agree
+   agreeOtherPage     Y1 n  226 won 32% avg   -1.2 | Y2 n  220 won 39% avg   14.7 | fwd n   19 won 32% avg    2.6
+   agreeSamePage      Y1 n    4 won 25% avg    3.3 | Y2 n   11 won  9% avg  -25.8 | fwd n    0                    
+   alone              Y1 n  378 won 29% avg   -5.0 | Y2 n  382 won 30% avg   -5.3 | fwd n   20 won 45% avg   31.3
+-- conflict
+   noOpposite         Y1 n  509 won 29% avg   -3.7 | Y2 n  501 won 32% avg    0.6 | fwd n   36 won 36% avg    9.1
+   oppositeRecent     Y1 n   99 won 34% avg   -2.6 | Y2 n  112 won 34% avg    5.9 | fwd n    3 won 67% avg  116.3
+
+######## RULES QUARTER BY QUARTER (average a call after costs; quarters with 5+ calls; + positive, - negative)
+rule                             24Q4 25Q1 25Q2 25Q3 25Q4 26Q1 26Q2 26Q3   quarters + / -
+VP break                         +15 - 0 - 4 - 9 - 9 + 6 +20 - 7    3 / 5
+VP shape B                       +10 - 3 -15 - 4 -10 + 6 - 2 + 1    3 / 5
+VP shape D-high                    . -24 -17 -15 + 7 - 6 + 5 -14    2 / 5
+VP shape D-low                   +74 -28 + 4 - 6 +14 -15 +27 -16    4 / 4
+VP shape P                       + 6 - 9 + 5 -17 - 6 -12 -31 - 1    2 / 6
+cup_handle                       + 8 -16   . -15 -10 -15 + 7 -22    2 / 5
+day break                        - 9 - 7 - 6 -10 -10 - 3 - 3 - 7    0 / 8
+double bottom                    - 1 - 9 + 0 - 5 -12 + 2 - 1 + 1    3 / 5
+double top (strict)                . -10 -15 -10 -15 -12 -22 - 9    0 / 7
+engulfing_strict                 + 3 - 4 + 9 -11 - 5 - 6 -14 - 5    2 / 6
+falling wedge                    -20 -11 -15 -10 - 5 -17 -10 - 1    0 / 8
+falling_channel                  -23 + 6 -14 - 9 -18 + 3 - 9 -10    2 / 6
+flag                               . - 4 + 4 - 9 -12 -25 -19 + 6    2 / 5
+gap                              - 8 - 6 -20 + 8 -13 -14 - 5 -19    1 / 7
+hammer                           -14 +13 -22 - 3 + 2 - 7 - 6 - 4    2 / 6
+inverse_head_shoulders           - 6 -13 - 7 -13 -11 - 9 - 5 - 3    0 / 8
+midday box                       - 9 - 9 - 1 - 5 -11 - 5 - 5 + 2    1 / 7
+opening drive                    -54 +10 + 4 + 4 - 5 + 3 - 5 -26    4 / 4
+opening drive (strict)           -59 +10 + 7 + 3 - 6 +10 - 4 -26    4 / 4
+previous day break               -30 + 2 +61 -15 - 9 +19 + 7 -46    4 / 4
+previous day open                -12 -20 + 5 + 2 - 4 +47 -16 -14    3 / 5
+previous day retest              -33 + 6 +23 -16 + 2 + 6 + 0 -29    5 / 3
+previous day retest (strict)     +25 + 6 +23 -16 + 2 + 5 +11 -32    6 / 2
+rising wedge                     -10 -10 -16 - 6 - 3 - 7 - 0 - 9    0 / 8
+rounding_bottom                  + 3 -21 - 6 - 2 -10 -10 + 0 - 3    2 / 6
+trend squeeze                    -14 - 7 - 3 -16 - 1 - 5 -15 -11    0 / 8
+trend_break                      - 9 + 0 + 8 - 5 + 5 + 7 + 3 - 8    5 / 3
+vwap_strict                      + 1 - 7 -11 - 3 -10 + 1 + 8 - 2    3 / 5

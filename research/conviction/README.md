@@ -18,3 +18,14 @@ Under each signal: Strong (positive in both years, 40+ calls) / Normal (average 
 
 ## If the owner says yes
 Separate pull requests: Calls with Signals ("New Rule Chart_") and Volume Profile ("Volume_Profile_"); option 1 and option 2 apart. Screenshot first. NIFTY BANK and SENSEX need their own numbers (saved days only). Paper calls and AAA_V1's signals are not studied yet.
+
+## The deeper look (7 Dec, the owner: "think more on this, do the deep reasearch on this"): `deep.js`, `deep-out.txt`
+Every Calls with Signals call with everything ticked (5,555 calls, NIFTY 50) and every Volume Profile call (by time), 2 years.
+1. SIX RULES LOST IN EVERY QUARTER (8 of 8, or 7 of 7): Day Break, Double Top (strict), Falling Wedge, Inverse Head and Shoulders, Rising Wedge, Trend Squeeze. Midday Box and Gap lost in 7 of 8. These are the surest "Weak" marks.
+2. The steadiest: Previous Day Retest (strict) positive in 6 quarters of 8; NEWHIGH-TREND (trend_break) and Previous Day Retest 5 of 8. No rule is positive in every quarter.
+3. Calls with Signals, a QUIET FIRST HOUR (its range under 0.4 of the 10-day average range): calls after it lost -8.7 and -9.1 a call in both years (about 900 calls). A filter candidate that held in both years.
+4. Calls with Signals on a day with NO GAP (open within 0.1 of the average range from yesterday's close): -1.4 and +3.9, the best day type; a gap against or with the call: -5 to -9.
+5. AGREEMENT ACROSS PAGES: a Calls with Signals call with a Volume Profile call on the same side in the 15 minutes before: -2.0 and +0.4 (alone -7.0 and -3.6). A Volume Profile call with a Calls with Signals call the same side: -1.2 and +14.7 (alone -5.0 and -5.3). Agreement helps in both years, most on the Volume Profile side.
+6. VOLUME PROFILE after a QUIET YESTERDAY (yesterday's range under 0.8 of the average): +9.4 and +9.3 a call in both years (about 200 calls a year); after a normal day -10.4 and -2.1. The strongest split found; but the 21 calls after 9 Nov lost -29 a call: watch it.
+7. Time of day: Calls with Signals after 11:30 lost more in year 1 and the forward days lost after 13:00, year 2 is flat: not steady enough to use.
+Warnings: the Volume Profile study counts the profile by time; the forward days (after 9 Nov) are few (190 and 39 calls); the three indices are not in the 2-year file (NIFTY 50 only).
