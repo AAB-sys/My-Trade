@@ -165,3 +165,10 @@ Not profits, tendencies. To be checked with real volume on the saved days (growi
   - So a fast reclaim does send the price back toward yesterday's POC more often (66% against 47%). But as a trade (idea 22) the stop under the run is hit first too often: all 32 versions failed.
 - Q (open): today's value area stepped up one whole area (today's VAL on yesterday's POC). How often, and does the next day open above today's VAL?
 - Q (open, from 3 Dec): two days with almost the same value area: what does the third day do? (Today, after 2 and 3 Dec, it broke out upward.)
+
+## 2026-12-07
+- S1 ANSWERED (ULTROAN's own question: today's POC sat on yesterday's POC (2 points apart) and the price broke out only in the last 45 minutes. When at 14:00 the day's POC is on yesterday's POC (within 0.05 of the average range), does the day still break out of its value area, and is the last hour wider?). Price only, 499 days of NIFTY 50, POCs and value areas by time.
+  - 29 such days. The day closed outside its 14:00 value area 72% of them, against 61% on the other 470 days. The range after 14:00 was not wider: 0.42 of a normal day's range against 0.44.
+  - So two days on one price do end outside the value area a little more often, but the move is not bigger. Too rare to trade (idea 23 had too few calls).
+- Q (open): the 12:15 break calls on all three indices were made on the candle of the day's low and lost (as on 3 Dec). The conviction study says calls at the day's extreme are the weakest. Count the Volume Profile break calls at the extreme on the 34 volume days.
+- Q (open): a quiet first hour as a filter on the watched strategies (from the conviction study).

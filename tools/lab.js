@@ -197,6 +197,14 @@ FAM.reclaim = { grid: { within: [1, 2], buf: [0.2, 0.8], tgt: ["ypoc", "none"], 
     if (longEnough && x.close < y.val && b[k - 1].close >= y.val) run = { k, dir: -1, ext: x.low };
     else if (longEnough && x.close > y.vah && b[k - 1].close <= y.vah) run = { k, dir: 1, ext: x.high };
     return null; }; } };
+// 23. (7 Dec, from question S1) THE SAME-PRICE DAY'S LATE BREAK: at a set time the day's POC (by time) stands within `near` of the
+// average range from yesterday's POC (two days of balance at one price); after that, the first 5-minute close beyond the day's value
+// area so far -> go with it (CE above the VAH, PE below the VAL); stop at the POC or just inside the edge; out 15:15.
+FAM.samepoc = { grid: { at: ["13:00", "14:00"], near: [0.05, 0.1], stop: ["poc", "edge"], trail: [0, 3], need: [1, 2] }, mk: (b, c, o) => { const y = yva[dayOf.get(b)]; if (!y || !c.adr) return null; const k0 = idx(b, o.at) - 1; if (k0 < 13) return null;
+  const va = vaAll(b); if (Math.abs(va[k0].poc - y.poc) > o.near * c.adr) return null; let n = 0;
+  return (k) => { if (k <= k0 || b[k].hm > "14:50") return null; const p = va[k], a = c.atr[k], x = b[k];
+    const up = x.close > p.vah, dn = x.close < p.val; if (!up && !dn) { n = 0; return null; } n++; if (n !== o.need) return null;
+    return up ? { side: "CE", stop: o.stop === "poc" ? p.poc : p.vah - 0.5 * a } : { side: "PE", stop: o.stop === "poc" ? p.poc : p.val + 0.5 * a }; }; } };
 const grid = (g) => Object.entries(g).reduce((acc, [k, vs]) => acc.flatMap(a => vs.map(v => ({ ...a, [k]: v }))), [{}]);
 // the two research years are fixed (16 Nov: a split by the middle moved with every new day and changed year 1); days after 9 Nov 2026 are forward days only
 const Y1 = dates.slice(11).filter(d => d <= "2025-11-10"), Y2 = dates.filter(d => d > "2025-11-10" && d <= "2026-11-09");
@@ -215,8 +223,8 @@ const show = (r) => console.log(`${r.fam.padEnd(6)} ${JSON.stringify(r.o).padEnd
 console.log("\nTop of year 1 per family (picked by year 1's points per call) and what year 2 did:");
 for (const fam of Object.keys(FAM)) good1.filter(r => r.fam === fam).sort((a, b) => b.y1.net / b.y1.n - a.y1.net / a.y1.n).slice(0, 3).forEach(show);
 fs.writeFileSync(__dirname + "/lab.json", JSON.stringify({ tried, good1: good1.length, held: held.length, rows: good1 }));
-{ const rows = res.filter(r => r.fam === "reclaim"); for (const r of rows) if (!r.y2) r.y2 = score(Y2, r.fam, r.o); const g1 = rows.filter(r => r.y1.net > 0 && r.y1.up >= r.y1.dn * 0.8 && r.y1.net - r.y1.best > 0), h = g1.filter(r => r.y2.net > 0 && r.y2.net - r.y2.best > 0);
-  console.log(`\nIDEA OF THE DAY reclaim: variants tried ${Object.keys(FAM.reclaim.grid).reduce((q, k) => q * FAM.reclaim.grid[k].length, 1)}, with 40+ calls in year 1: ${rows.length}, good in year 1: ${g1.length}, also good in year 2: ${h.length}`);
+{ const rows = res.filter(r => r.fam === "samepoc"); for (const r of rows) if (!r.y2) r.y2 = score(Y2, r.fam, r.o); const g1 = rows.filter(r => r.y1.net > 0 && r.y1.up >= r.y1.dn * 0.8 && r.y1.net - r.y1.best > 0), h = g1.filter(r => r.y2.net > 0 && r.y2.net - r.y2.best > 0);
+  console.log(`\nIDEA OF THE DAY samepoc: variants tried ${Object.keys(FAM.samepoc.grid).reduce((q, k) => q * FAM.samepoc.grid[k].length, 1)}, with 40+ calls in year 1: ${rows.length}, good in year 1: ${g1.length}, also good in year 2: ${h.length}`);
   rows.sort((x, y) => y.y1.net / y.y1.n - x.y1.net / x.y1.n).slice(0, 5).forEach(show); console.log("(the worst of them, by year 1:)"); rows.slice(-2).forEach(show);
   if (process.env.ALL) { console.log("ALL:"); rows.forEach(show); } }
 // THE WATCH LIST (ultron/watchlist.json): each strategy fixed as found, scored only on the days after its found-on date
