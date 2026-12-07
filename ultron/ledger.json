@@ -928,6 +928,134 @@
     }
    },
    "notes": "Up day after a one-candle drop at 10:00 taken back at once. Live site f588f3b (after #363 the candle timer, and #366/#367/#368 from the other session). No restart in the market. Shadows shadow5f, the 14 more patterns' own log and allrules.json not run (tools not rebuilt). No rule READY."
+  },
+  {
+   "date": "2026-12-07",
+   "paper": {
+    "NIFTY 50": {
+     "signals": 6
+    },
+    "NIFTY BANK": {
+     "signals": 17
+    },
+    "SENSEX": {
+     "signals": 6
+    }
+   },
+   "signals": {
+    "signals": {
+     "NIFTY 50": {
+      "calls": 4,
+      "won": 1,
+      "pts": -1.85,
+      "list": [
+       "11:00 bullish symmetrical triangle CE trail -5.7",
+       "11:35 Rising Channel breakdown PE trail 31.1",
+       "12:20 Head and Shoulders PE reclaim -17.7",
+       "12:35 falling wedge CE trail -9.55"
+      ]
+     },
+     "NIFTY BANK": {
+      "calls": 1,
+      "won": 0,
+      "pts": -95.05,
+      "list": [
+       "12:15 double top PE reclaim -95.05"
+      ]
+     },
+     "SENSEX": {
+      "calls": 1,
+      "won": 0,
+      "pts": -49.1,
+      "list": [
+       "12:35 falling wedge CE trail -49.1"
+      ]
+     }
+    },
+    "db": {
+     "table": 1,
+     "shadow": 0,
+     "shadowOnly": 0,
+     "shadowOnlyPoints": 0
+    }
+   },
+   "vp_nifty50": {
+    "break": [
+     [
+      "12:15",
+      "PE",
+      -43.67
+     ]
+    ],
+    "shape": [
+     [
+      "10:20",
+      "CE D-low",
+      -66.15
+     ],
+     [
+      "12:25",
+      "CE D-low",
+      98
+     ]
+    ],
+    "impulse": "not scored (no tool)"
+   },
+   "vp_other": {
+    "NIFTY BANK": {
+     "break": [
+      [
+       "12:10",
+       "PE",
+       -43.2
+      ],
+      [
+       "12:45",
+       "PE",
+       -51
+      ]
+     ],
+     "shape": [
+      [
+       "10:30",
+       "CE D-low",
+       -202.8
+      ],
+      [
+       "13:05",
+       "PE B",
+       -41.46
+      ],
+      [
+       "13:25",
+       "PE B",
+       -56.06
+      ]
+     ]
+    },
+    "SENSEX": {
+     "break": [
+      [
+       "12:15",
+       "PE",
+       -135.68
+      ]
+     ],
+     "shape": [
+      [
+       "10:20",
+       "CE D-low",
+       -191.03
+      ],
+      [
+       "12:35",
+       "CE Double-up",
+       216.81
+      ]
+     ]
+    }
+   },
+   "notes": "Balance day on one price, 12:15 dip taken back, breakout from 14:45. The server woke at 08:41 with the old token refused for seconds; it made its own token at 08:41:31. No restart in the market. Owner asked about signal conviction; study saved (research/conviction), parked by the owner. No rule READY."
   }
  ]
 }
