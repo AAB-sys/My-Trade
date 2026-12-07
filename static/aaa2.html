@@ -330,6 +330,11 @@
 
   // ================================================================ one chart of the layout (a "cell")
   let syncing = false, syncingZoom = false;
+  // the chart under the mouse (or the finger): the only one whose crosshair Sync in layout copies to the others (8 December, the owner: "when i
+  // open multiple sccreens on this page , and if i put the cusrsor on child pages , it flickers, it doest stay where i have pointed"). A chart
+  // whose crosshair was set by the sync reports it again each time its candles change (every live price, every refresh); copied back, that
+  // moved the crosshair of the chart under the mouse away from the mouse, to the other chart's candle and close, at every price
+  let pointerCell = null;
   function Cell(k, init) {
     const c = { k, name: init.name, tf: TFK[init.tf] ? init.tf : "5m", range: init.range || null, preset: init.preset || null, ctype: CHART_TYPES.includes(init.ctype) ? init.ctype : "Candlestick",
       log: !!init.log, volume: init.volume !== false, volumeRow: init.volumeRow !== false, raw: [], bars: [], vol: new Map(), summary: null, alive: true, shownKey: "", seq: 0, hover: null, presetShort: null };
@@ -462,14 +467,19 @@
     new ResizeObserver(() => { if (c.alive) { c.placeScale(); drawZoomPreview(c); } }).observe(wrap);
     chart.subscribeCrosshairMove((p) => {
       c.hover = p && p.time != null ? p.time - IST : null; c.drawLegend(); drawZoomPreview(c);
-      if (syncing || !page.sync.crosshair || cells.length < 2) return;  // Sync in layout: the mouse crosshair on every chart
+      if (pointerCell === c) syncCross(c.hover);  // Sync in layout: from the chart under the mouse only
+    });
+    el.addEventListener("pointerenter", () => { pointerCell = c; });
+    el.addEventListener("pointerleave", () => { if (pointerCell !== c) return; pointerCell = null; syncCross(null); });  // the mouse gone: the others' crosshairs too
+    function syncCross(hover) {  // the mouse crosshair on every other chart, at its candle of that time
+      if (syncing || !page.sync.crosshair || cells.length < 2) return;
       syncing = true;
       for (const o of cells) { if (o === c || !o.bars.length) continue; try {
-        if (c.hover == null) { o.chart.clearCrosshairPosition(); o.hover = null; o.drawLegend(); if (o.ind) o.ind.setHover(null); }
-        else { let a = 0, z = o.bars.length - 1; if (o.bars[0].time > c.hover) { o.chart.clearCrosshairPosition(); continue; } while (a < z) { const m = (a + z + 1) >> 1; if (o.bars[m].time <= c.hover) a = m; else z = m - 1; } o.chart.setCrosshairPosition(o.bars[a].close, o.bars[a].time + IST, o.anchor); o.hover = o.bars[a].time; o.drawLegend(); if (o.ind) o.ind.setHover(o.hover); }  // its legend shows that candle too
+        if (hover == null) { o.chart.clearCrosshairPosition(); o.hover = null; o.drawLegend(); if (o.ind) o.ind.setHover(null); }
+        else { let a = 0, z = o.bars.length - 1; if (o.bars[0].time > hover) { o.chart.clearCrosshairPosition(); continue; } while (a < z) { const m = (a + z + 1) >> 1; if (o.bars[m].time <= hover) a = m; else z = m - 1; } o.chart.setCrosshairPosition(o.bars[a].close, o.bars[a].time + IST, o.anchor); o.hover = o.bars[a].time; o.drawLegend(); if (o.ind) o.ind.setHover(o.hover); }  // its legend shows that candle too
       } catch (e) {} }
       syncing = false;
-    });
+    }
     chart.timeScale().subscribeVisibleTimeRangeChange((r) => {  // Sync in layout: zoom in/out together
       if (syncingZoom || !page.sync.zoom || cells.length < 2 || !r) return;
       syncingZoom = true; for (const o of cells) if (o !== c && o.bars.length) try { o.chart.timeScale().setVisibleRange(r); } catch (e) {} syncingZoom = false;
