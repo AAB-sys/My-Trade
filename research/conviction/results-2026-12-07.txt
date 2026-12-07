@@ -1,0 +1,65 @@
+ALL CALLS           Y1 n  638 won 28% net  -4235 avg   -6.6 | Y2 n  660 won 28% net  -4735 avg   -7.2 | after 9 Nov n   43 won 30% net   -292 avg   -6.8
+half=am             Y1 n  274 won 26% net  -2370 avg   -8.6 | Y2 n  276 won 25% net  -2592 avg   -9.4 | fwd n   14 won 50% net     89 avg    6.3
+half=pm             Y1 n  364 won 29% net  -1866 avg   -5.1 | Y2 n  384 won 31% net  -2143 avg   -5.6 | fwd n   29 won 21% net   -381 avg  -13.1
+withDay=against     Y1 n  262 won 28% net  -2146 avg   -8.2 | Y2 n  286 won 30% net  -1463 avg   -5.1 | fwd n   24 won 29% net   -242 avg  -10.1
+withDay=with        Y1 n  376 won 28% net  -2090 avg   -5.6 | Y2 n  374 won 27% net  -3273 avg   -8.8 | fwd n   19 won 32% net    -50 avg   -2.6
+vaSide=behindPOC    Y1 n  144 won 29% net   -744 avg   -5.2 | Y2 n  169 won 26% net  -1191 avg   -7.0 | fwd n   16 won 19% net   -233 avg  -14.6
+vaSide=beyondPOC    Y1 n  494 won 28% net  -3492 avg   -7.1 | Y2 n  491 won 29% net  -3544 avg   -7.2 | fwd n   27 won 37% net    -59 avg   -2.2
+place=lower         Y1 n  188 won 29% net   -601 avg   -3.2 | Y2 n  165 won 33% net   -916 avg   -5.6 | fwd n   13 won 38% net   -124 avg   -9.5
+place=upper         Y1 n  177 won 30% net  -1449 avg   -8.2 | Y2 n  187 won 28% net  -1487 avg   -8.0 | fwd n   13 won  8% net   -246 avg  -18.9
+place=above         Y1 n  136 won 27% net   -549 avg   -4.0 | Y2 n  141 won 26% net   -780 avg   -5.5 | fwd n    8 won 38% net     38 avg    4.8
+place=below         Y1 n  137 won 26% net  -1637 avg  -11.9 | Y2 n  167 won 25% net  -1551 avg   -9.3 | fwd n    9 won 44% net     39 avg    4.4
+yWith=outsideAgainstY1 n  193 won 32% net  -1206 avg   -6.3 | Y2 n  238 won 28% net  -1428 avg   -6.0 | fwd n   21 won 33% net   -155 avg   -7.4
+yWith=outsideWith   Y1 n  265 won 25% net  -1899 avg   -7.2 | Y2 n  273 won 26% net  -2384 avg   -8.7 | fwd n   14 won 36% net     36 avg    2.6
+yWith=inside        Y1 n  180 won 28% net  -1130 avg   -6.3 | Y2 n  149 won 34% net   -923 avg   -6.2 | fwd n    8 won 13% net   -173 avg  -21.6
+nearExt=notAtExtremeY1 n  474 won 29% net  -2869 avg   -6.1 | Y2 n  495 won 31% net  -2640 avg   -5.3 | fwd n   36 won 28% net   -361 avg  -10.0
+nearExt=atExtreme   Y1 n  164 won 24% net  -1367 avg   -8.3 | Y2 n  165 won 20% net  -2095 avg  -12.7 | fwd n    7 won 43% net     69 avg    9.8
+pocDist=near        Y1 n  450 won 27% net  -2760 avg   -6.1 | Y2 n  456 won 29% net  -3005 avg   -6.6 | fwd n   25 won 32% net   -125 avg   -5.0
+pocDist=far         Y1 n  188 won 30% net  -1476 avg   -7.8 | Y2 n  204 won 27% net  -1730 avg   -8.5 | fwd n   18 won 28% net   -167 avg   -9.3
+
+BY RULE
+double bottom                Y1 n  102 won 25% net   -651 avg   -6.4 | Y2 n  109 won 33% net   -289 avg   -2.7 | fwd n    4 won 25% net     59 avg   14.6
+hammer                       Y1 n   81 won 36% net   -580 avg   -7.2 | Y2 n   93 won 35% net   -686 avg   -7.4 | fwd n    5 won 60% net     64 avg   12.8
+rising wedge                 Y1 n   76 won 30% net   -504 avg   -6.6 | Y2 n   74 won 32% net   -281 avg   -3.8 | fwd n    6 won 33% net     28 avg    4.6
+inverse_head_shoulders       Y1 n   60 won 27% net   -416 avg   -6.9 | Y2 n   62 won 29% net   -436 avg   -7.0 | fwd n    4 won 25% net    -88 avg  -22.1
+falling wedge                Y1 n   48 won 25% net   -472 avg   -9.8 | Y2 n   65 won 26% net   -385 avg   -5.9 | fwd n    5 won 40% net    -45 avg   -9.0
+gap                          Y1 n   49 won 22% net   -355 avg   -7.2 | Y2 n   52 won 17% net   -526 avg  -10.1 | fwd n    2 won  0% net    -77 avg  -38.5
+double top                   Y1 n   33 won 18% net   -473 avg  -14.3 | Y2 n   44 won 23% net   -665 avg  -15.1 | fwd n    7 won 29% net    -95 avg  -13.6
+falling_channel              Y1 n   36 won 19% net   -367 avg  -10.2 | Y2 n   34 won 29% net   -150 avg   -4.4 | fwd n    3 won  0% net    -93 avg  -31.1
+flag                         Y1 n   38 won 29% net    -93 avg   -2.4 | Y2 n   30 won 20% net   -310 avg  -10.3 | fwd n    1 won  0% net    -29 avg  -29.0
+rounding_bottom              Y1 n   20 won 45% net    163 avg    8.1 | Y2 n   21 won 29% net   -142 avg   -6.7 | fwd n    2 won 50% net    -16 avg   -8.0
+orb                          Y1 n   22 won 18% net   -285 avg  -12.9 | Y2 n   15 won 13% net   -333 avg  -22.2 | fwd n    0 won  -% net      0 avg      -
+bullish symmetrical triangle Y1 n   18 won 28% net   -108 avg   -6.0 | Y2 n   16 won 13% net   -206 avg  -12.9 | fwd n    2 won  0% net    -45 avg  -22.3
+bearish symmetrical triangle Y1 n   20 won 55% net     -1 avg   -0.1 | Y2 n   11 won 27% net   -113 avg  -10.3 | fwd n    0 won  -% net      0 avg      -
+cup_handle                   Y1 n   10 won 10% net   -217 avg  -21.7 | Y2 n   14 won 43% net     94 avg    6.7 | fwd n    0 won  -% net      0 avg      -
+ascending triangle           Y1 n   10 won 40% net    135 avg   13.5 | Y2 n    4 won  0% net    -71 avg  -17.8 | fwd n    1 won  0% net     -9 avg   -8.6
+pennant                      Y1 n    6 won 33% net    -66 avg  -11.1 | Y2 n    7 won 29% net   -194 avg  -27.7 | fwd n    0 won  -% net      0 avg      -
+descending triangle          Y1 n    4 won  0% net   -111 avg  -27.8 | Y2 n    3 won 33% net    -18 avg   -5.9 | fwd n    1 won 100% net     54 avg   54.0
+triple top                   Y1 n    2 won 50% net     68 avg   34.1 | Y2 n    3 won 33% net     32 avg   10.7 | fwd n    0 won  -% net      0 avg      -
+triple bottom                Y1 n    2 won  0% net    -42 avg  -20.8 | Y2 n    2 won  0% net    -35 avg  -17.6 | fwd n    0 won  -% net      0 avg      -
+bullish rectangle            Y1 n    1 won 100% net    141 avg  140.8 | Y2 n    1 won  0% net    -22 avg  -22.3 | fwd n    0 won  -% net      0 avg      -
+
+== BREAK CALLS   Y1 n  269 won 29% avg   -3.0 net   -801 | Y2 n  270 won 38% avg    5.1 net   1380 | fwd n   17 won 35% avg    5.9 net    100
+half=pm               Y1 n  269 won 29% avg   -3.0 net   -801 | Y2 n  270 won 38% avg    5.1 net   1380 | fwd n   17 won 35% avg    5.9 net    100
+withDay=with          Y1 n  206 won 30% avg   -1.1 net   -222 | Y2 n  206 won 37% avg    1.6 net    330 | fwd n   12 won 50% avg   33.4 net    401
+withDay=against       Y1 n   63 won 24% avg   -9.2 net   -579 | Y2 n   64 won 41% avg   16.4 net   1050 | fwd n    5 won  0% avg  -60.2 net   -301
+nearExt=atExtreme     Y1 n   86 won 34% avg   -2.9 net   -252 | Y2 n   66 won 33% avg   -1.6 net   -109 | fwd n    5 won 40% avg   13.7 net     68
+nearExt=notAtExtreme  Y1 n  183 won 26% avg   -3.0 net   -550 | Y2 n  204 won 39% avg    7.3 net   1489 | fwd n   12 won 33% avg    2.6 net     31
+shape=B               Y1 n   79 won 24% avg  -12.1 net   -959 | Y2 n   60 won 40% avg   21.3 net   1276 | fwd n    5 won 20% avg  -18.7 net    -93
+shape=D               Y1 n   76 won 30% avg    7.8 net    594 | Y2 n   89 won 37% avg   -2.9 net   -255 | fwd n    1 won 100% avg  127.0 net    127
+shape=P               Y1 n   85 won 31% avg   -2.3 net   -194 | Y2 n   83 won 40% avg    1.8 net    149 | fwd n    6 won 50% avg   42.0 net    252
+shape=Double          Y1 n   29 won 31% avg   -8.4 net   -243 | Y2 n   38 won 32% avg    5.5 net    210 | fwd n    5 won 20% avg  -37.2 net   -186
+
+== SHAPE CALLS   Y1 n  365 won 30% avg   -3.1 net  -1135 | Y2 n  343 won 29% avg   -1.3 net   -433 | fwd n   22 won 41% avg   26.2 net    575
+half=pm               Y1 n  129 won 30% avg  -10.3 net  -1325 | Y2 n  117 won 32% avg    2.5 net    298 | fwd n    8 won 50% avg   13.2 net    106
+half=am               Y1 n  236 won 31% avg    0.8 net    190 | Y2 n  226 won 27% avg   -3.2 net   -731 | fwd n   14 won 36% avg   33.6 net    470
+withDay=against       Y1 n  121 won 24% avg   -8.2 net   -996 | Y2 n  119 won 26% avg   -2.5 net   -302 | fwd n   11 won 27% avg   -9.0 net    -99
+withDay=with          Y1 n  244 won 34% avg   -0.6 net   -140 | Y2 n  224 won 30% avg   -0.6 net   -131 | fwd n   11 won 55% avg   61.3 net    675
+nearExt=notAtExtreme  Y1 n  337 won 29% avg   -3.4 net  -1140 | Y2 n  329 won 27% avg   -3.9 net  -1273 | fwd n   20 won 40% avg   26.8 net    536
+nearExt=atExtreme     Y1 n   28 won 43% avg    0.2 net      5 | Y2 n   14 won 64% avg   60.0 net    840 | fwd n    2 won 50% avg   20.0 net     40
+setup=Double-down     Y1 n   26 won 46% avg   24.2 net    630 | Y2 n   32 won 25% avg    3.2 net    103 | fwd n    3 won 33% avg  -36.3 net   -109
+setup=D-high          Y1 n   62 won 31% avg  -11.5 net   -711 | Y2 n   73 won 33% avg   -1.0 net    -72 | fwd n    1 won 100% avg  231.5 net    232
+setup=B               Y1 n  108 won 21% avg   -4.9 net   -530 | Y2 n   82 won 20% avg    3.7 net    303 | fwd n    7 won 29% avg   21.1 net    148
+setup=D-low           Y1 n   71 won 32% avg   -1.1 net    -78 | Y2 n   70 won 31% avg   -3.9 net   -273 | fwd n    5 won 20% avg    0.7 net      4
+setup=Double-up       Y1 n   31 won 32% avg    2.0 net     63 | Y2 n   19 won 32% avg    1.1 net     21 | fwd n    2 won 50% avg  -23.7 net    -47
+setup=P               Y1 n   67 won 36% avg   -7.6 net   -509 | Y2 n   67 won 33% avg   -7.7 net   -516 | fwd n    4 won 75% avg   87.1 net    349
