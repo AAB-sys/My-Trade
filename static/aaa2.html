@@ -432,6 +432,10 @@
       save(); c.setMain(); c.showNote(); };
     c.ind = window.AaaInd ? AaaInd.attach(Object.assign({}, host, { footprint: c.fp, extraRows: () => (c.volumeRow && c.intraday() ? [{ key: "volume", name: "Volume", visible: c.volume }] : []), onExtra: (key, a) => { if (key === "volume") volumeSet(a); }, storeKey: k === 0 ? "aaaV2Indicators" : "aaaV2Indicators:" + k, onBuilt: () => { if (!c.alive) return; c.placeScale(); if (c.tools) c.tools.syncPanes(); } })) : null;
     if (c.ind) Object.assign(host, { panes: () => c.ind.panesInfo(), magnetValues: (t, key) => c.ind.magnetValues(t, key), indicatorCount: () => c.ind.count(), removeIndicators: () => c.ind.removeAll(), organizeIndicators: () => c.ind.organizeHtml(),
+      // the drawing bar's "Remove drawings and indicators" (7 December, the owner: "its not abot drawing only , it about all the indicators or
+      // strategies also"): every indicator of this chart and its volume, as their own crosses would (the volume first, so the legend drawn by
+      // removeAll no longer has its row); the right-click menu's two entries are as they were
+      clearIndicators: () => { if (c.volumeRow || c.volume) volumeSet("rm"); c.ind.removeAll(); },
       onOrganizeClick: (e) => { const b = e.target.closest("[data-ind-del]"); if (!b) return false; c.ind.removeAt(Number(b.dataset.indDel)); return true; } });
     host.menuExtra = () => [{ m: "appear", label: "Appearance for all charts" }, { m: "volume", label: c.volume ? "Hide volume" : "Show volume" }].concat(ZOOM_PREVIEW && cells.length === 1 ? [{ m: "zoom", label: page.zoomPreview ? "Hide zoom preview" : "Show zoom preview" }] : []).concat([{ m: "template", label: "Save template", after: true }]);
     host.onMenu = (m) => { if (m === "appear") appearance(); else if (m === "volume") { volumeSet(c.volume ? "hide" : "show"); if (c.ind) c.ind.paintLegend(); } else if (m === "zoom") { page.zoomPreview = !page.zoomPreview; save(); fitZoomPreview(); } else if (m === "template") saveTemplate(); };
