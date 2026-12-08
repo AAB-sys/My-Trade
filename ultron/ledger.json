@@ -1056,6 +1056,114 @@
     }
    },
    "notes": "Balance day on one price, 12:15 dip taken back, breakout from 14:45. The server woke at 08:41 with the old token refused for seconds; it made its own token at 08:41:31. No restart in the market. Owner asked about signal conviction; study saved (research/conviction), parked by the owner. No rule READY."
+  },
+  {
+   "date": "2026-12-08",
+   "paper": {
+    "NIFTY 50": {
+     "signals": 11
+    },
+    "NIFTY BANK": {
+     "signals": 8
+    },
+    "SENSEX": {
+     "signals": 13
+    }
+   },
+   "signals": {
+    "signals": {
+     "NIFTY 50": {
+      "calls": 3,
+      "won": 1,
+      "pts": -20.65,
+      "list": [
+       "09:30 Gap day: break up CE trail 3.15",
+       "12:00 double top PE trail -5.9",
+       "12:45 falling wedge CE reclaim -17.9"
+      ]
+     },
+     "NIFTY BANK": {
+      "calls": 2,
+      "won": 2,
+      "pts": 130.8,
+      "list": [
+       "11:20 falling wedge CE retouch 27.05",
+       "11:50 double bottom PE trail 103.75"
+      ]
+     },
+     "SENSEX": {
+      "calls": 1,
+      "won": 0,
+      "pts": -50.32,
+      "list": [
+       "12:45 falling wedge CE reclaim -50.32"
+      ]
+     }
+    },
+    "db": {
+     "table": 0,
+     "shadow": 2,
+     "shadowOnly": 2,
+     "shadowOnlyPoints": -29.5
+    }
+   },
+   "vp_nifty50": {
+    "break": [
+     [
+      "13:15",
+      "PE",
+      46.75
+     ]
+    ],
+    "shape": [
+     [
+      "12:00",
+      "PE Double-down",
+      89.45
+     ]
+    ],
+    "impulse": "not scored (no tool)"
+   },
+   "vp_other": {
+    "NIFTY BANK": {
+     "break": [
+      [
+       "12:10",
+       "PE",
+       -8.95
+      ]
+     ],
+     "shape": [
+      [
+       "10:20",
+       "CE P",
+       -136.79
+      ],
+      [
+       "11:15",
+       "CE D-low",
+       -224.2
+      ]
+     ]
+    },
+    "SENSEX": {
+     "break": [
+      [
+       "13:15",
+       "PE",
+       154.4
+      ]
+     ],
+     "shape": [
+      [
+       "11:05",
+       "CE P",
+       -459.75
+      ]
+     ]
+    }
+   },
+   "notes": "Gap up above yesterday's value on all three, morning high, slide all afternoon to close near today's VAL. Server on ef6d71c, started 08:41, no restart in the market, memory peak 158 MB. No rule READY."
   }
  ]
 }
