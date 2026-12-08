@@ -172,3 +172,11 @@ Not profits, tendencies. To be checked with real volume on the saved days (growi
   - So two days on one price do end outside the value area a little more often, but the move is not bigger. Too rare to trade (idea 23 had too few calls).
 - Q (open): the 12:15 break calls on all three indices were made on the candle of the day's low and lost (as on 3 Dec). The conviction study says calls at the day's extreme are the weakest. Count the Volume Profile break calls at the extreme on the 34 volume days.
 - Q (open): a quiet first hour as a filter on the watched strategies (from the conviction study).
+
+## 2026-12-08
+- G2 ANSWERED (ULTROAN's own question, from the open question of 1 Dec and today: all three indices opened above yesterday's whole value area and never came back into it; the high came at 11:30 and the afternoon fell to today's VAL. On days that open beyond yesterday's value area and do not close back inside it before 12:00, does the extreme in the gap's direction come after noon, and where does the day close against its own value area?). Price only, 512 days of NIFTY 50, value areas by time.
+  - 193 such days (103 gap up, 90 gap down). The gap-side extreme came after noon on 56% of them: a coin.
+  - The close against the day's own final value area: beyond the gap-side edge 27%, between POC and the gap-side edge 26%, between POC and the other edge 25%, beyond the other edge 21%. No side wins.
+  - After noon the price touched the 12:00 POC again on 85% of these days: the noon POC is a magnet even on held-gap days. But as a trade from the POC cross (idea 24) it lost.
+- Q (open): today all CE calls of the watch list lost after a morning high at 11:30. Do the watched strategies lose more on gap-up days that held above yesterday's value? (count by day type on the forward days as they grow)
+- Q (open, from 7 Dec): the Volume Profile break calls at the day's extreme on the volume days.

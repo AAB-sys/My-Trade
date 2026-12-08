@@ -159,6 +159,74 @@ FAM.edgein = { grid: { at: ["11:00", "12:00"], stopAtr: [0.5, 1.5], tgt: ["poc",
   return (k) => { if (k <= k0 || b[k].hm > "14:30") return null; const p = va[k], a = c.atr[k], x = b[k];
     if (x.low <= p.val && x.close > p.val && x.close > x.open && b[k - 1].close > p.val) return { side: "CE", stop: x.low - o.stopAtr * a, target: o.tgt === "poc" && p.poc > x.close + 3 ? p.poc : null };
     if (x.high >= p.vah && x.close < p.vah && x.close < x.open && b[k - 1].close < p.vah) return { side: "PE", stop: x.high + o.stopAtr * a, target: o.tgt === "poc" && p.poc < x.close - 3 ? p.poc : null }; return null; }; } };
+// 20. (2 Dec, from question P1) THE SETTLED POC: after a set time, the day's POC (by time) has not moved by more than one row for `still`
+// candles (the day has chosen its price); the price stands `far` ATR or more away from it, inside the day's range; with `turn` 1 the candle
+// must also close back toward the POC beyond the candle before. Trade back to the POC: CE from below, PE from above; stop `stopAtr` ATR
+// beyond the candle; target the POC.
+FAM.settle = { grid: { from: ["12:30", "13:30"], still: [6, 12], far: [1, 2], turn: [0, 1], stopAtr: [1, 2] }, mk: (b, c, o) => { const va = vaAll(b);
+  return (k) => { if (k < 12 + o.still || b[k].hm < o.from || b[k].hm > "14:30") return null; const p = va[k], a = c.atr[k], x = b[k], row = (p.hi - p.lo) / 30;
+    for (let i = k - o.still; i < k; i++) if (!va[i] || Math.abs(va[i].poc - p.poc) > row * 1.01) return null;
+    const gap = x.close - p.poc; if (Math.abs(gap) < o.far * a || Math.abs(gap) < 2 * COST) return null;
+    if (gap < 0 && (!o.turn || (x.close > x.open && x.close > b[k - 1].high))) return { side: "CE", stop: Math.min(x.low, b[k - 1].low) - o.stopAtr * a, target: p.poc };
+    if (gap > 0 && (!o.turn || (x.close < x.open && x.close < b[k - 1].low))) return { side: "PE", stop: Math.max(x.high, b[k - 1].high) + o.stopAtr * a, target: p.poc }; return null; }; } };
+// 21. (3 Dec, from question F1) THE FAILED BREAK: after a set time, a 5-minute close beyond the edge of the day's value area so far (by time),
+// and within `wait` candles a close back inside it: the break failed -> trade toward the POC (CE after a failed break below the VAL, PE after one
+// above the VAH); stop `buf` ATR beyond the extreme made since the break; target the POC or none (out 15:15). With `ext` 1 the break candle must
+// also have made the day's new low (high).
+FAM.failbreak = { grid: { from: ["11:00", "12:00"], wait: [2, 4], buf: [0.3, 1], tgt: ["poc", "none"], ext: [0, 1] }, mk: (b, c, o) => { const va = vaAll(b); let br = null;
+  return (k) => { if (k < 13 || b[k].hm < o.from || b[k].hm > "14:30") { br = null; return null; } const p = va[k], a = c.atr[k], x = b[k];
+    if (br && k - br.k > o.wait) br = null;
+    if (br) { br.ext = br.dir < 0 ? Math.min(br.ext, x.low) : Math.max(br.ext, x.high);
+      if (br.dir < 0 ? x.close > p.val : x.close < p.vah) { const s = br.dir < 0 ? { side: "CE", stop: br.ext - o.buf * a, target: o.tgt === "poc" && p.poc > x.close + 3 ? p.poc : null } : { side: "PE", stop: br.ext + o.buf * a, target: o.tgt === "poc" && p.poc < x.close - 3 ? p.poc : null }; br = null; return s; }
+      return null; }
+    const q = va[k - 1]; if (!q) return null;
+    if (x.close < p.val && b[k - 1].close >= q.val) { let lo = Infinity; for (let i = 0; i < k; i++) lo = Math.min(lo, b[i].low); if (!o.ext || x.low < lo) br = { k, dir: -1, ext: x.low }; }
+    else if (x.close > p.vah && b[k - 1].close <= q.vah) { let hi = -Infinity; for (let i = 0; i < k; i++) hi = Math.max(hi, b[i].high); if (!o.ext || x.high > hi) br = { k, dir: 1, ext: x.high }; }
+    return null; }; } };
+// 22. (4 Dec, from question R2) THE FAST RECLAIM OF YESTERDAY'S EDGE: a 5-minute candle closes beyond yesterday's value-area edge (below the
+// VAL, or above the VAH) and within `within` candles a candle closes back on the inside of that edge: the move beyond was a stop run -> trade
+// back inside (CE after a reclaim of the VAL, PE after one of the VAH); stop `buf` ATR beyond the extreme of the run; target yesterday's POC
+// or none (out 15:15); only until `until`; with `big` 1 the run candle must be at least 1 ATR long.
+FAM.reclaim = { grid: { within: [1, 2], buf: [0.2, 0.8], tgt: ["ypoc", "none"], until: ["11:30", "14:00"], big: [0, 1] }, mk: (b, c, o) => { const y = yva[dayOf.get(b)]; if (!y) return null; let run = null, done = 0;
+  return (k) => { if (k < 1 || b[k].hm > o.until || done >= 2) return null; const x = b[k], a = c.atr[k];
+    if (run && k - run.k > o.within) run = null;
+    if (run) { run.ext = run.dir < 0 ? Math.min(run.ext, x.low) : Math.max(run.ext, x.high);
+      if (run.dir < 0 ? x.close > y.val : x.close < y.vah) { done++; const s = run.dir < 0 ? { side: "CE", stop: run.ext - o.buf * a, target: o.tgt === "ypoc" && y.poc > x.close + 3 ? y.poc : null } : { side: "PE", stop: run.ext + o.buf * a, target: o.tgt === "ypoc" && y.poc < x.close - 3 ? y.poc : null }; run = null; return s; }
+      return null; }
+    const longEnough = !o.big || x.high - x.low >= a;
+    if (longEnough && x.close < y.val && b[k - 1].close >= y.val) run = { k, dir: -1, ext: x.low };
+    else if (longEnough && x.close > y.vah && b[k - 1].close <= y.vah) run = { k, dir: 1, ext: x.high };
+    return null; }; } };
+// 23. (7 Dec, from question S1) THE SAME-PRICE DAY'S LATE BREAK: at a set time the day's POC (by time) stands within `near` of the
+// average range from yesterday's POC (two days of balance at one price); after that, the first 5-minute close beyond the day's value
+// area so far -> go with it (CE above the VAH, PE below the VAL); stop at the POC or just inside the edge; out 15:15.
+FAM.samepoc = { grid: { at: ["13:00", "14:00"], near: [0.05, 0.1], stop: ["poc", "edge"], trail: [0, 3], need: [1, 2] }, mk: (b, c, o) => { const y = yva[dayOf.get(b)]; if (!y || !c.adr) return null; const k0 = idx(b, o.at) - 1; if (k0 < 13) return null;
+  const va = vaAll(b); if (Math.abs(va[k0].poc - y.poc) > o.near * c.adr) return null; let n = 0;
+  return (k) => { if (k <= k0 || b[k].hm > "14:50") return null; const p = va[k], a = c.atr[k], x = b[k];
+    const up = x.close > p.vah, dn = x.close < p.val; if (!up && !dn) { n = 0; return null; } n++; if (n !== o.need) return null;
+    return up ? { side: "CE", stop: o.stop === "poc" ? p.poc : p.vah - 0.5 * a } : { side: "PE", stop: o.stop === "poc" ? p.poc : p.val + 0.5 * a }; }; } };
+// 24. (8 Dec, from question G2) THE HELD GAP'S AFTERNOON: the day opened beyond yesterday's whole value area (by time) and no
+// 5-minute close came back inside it before `at`. After `at`: "fade" = the first close back across today's POC toward yesterday
+// (PE after a gap up, CE after a gap down), stop `stop` ATR beyond that candle, target today's VAL/VAH (the far edge) or none;
+// "with" = the first close beyond the day's extreme so far in the gap's direction, stop `stop` ATR behind; trail optional.
+FAM.heldgap = { grid: { at: ["12:00", "13:00"], mode: ["fade", "with"], stop: [1, 2], target: ["none", "edge"], trail: [0, 3] }, mk: (b, c, o) => { const y = yva[dayOf.get(b)]; if (!y) return null; const k0 = idx(b, o.at) - 1; if (k0 < 13) return null;
+  const g = b[0].open > y.vah ? 1 : b[0].open < y.val ? -1 : 0; if (!g) return null; for (let i = 0; i < k0; i++) if (b[i].close <= y.vah && b[i].close >= y.val) return null;
+  if (o.mode === "with" && o.target === "edge") return null; const va = vaAll(b); let done = false;
+  return (k) => { if (done || k <= k0 || b[k].hm > "14:30") return null; const p = va[k], a = c.atr[k], x = b[k];
+    if (o.mode === "fade") { if (g > 0 && x.close < p.poc && b[k - 1].close >= va[k - 1].poc) { done = true; return { side: "PE", stop: x.close + o.stop * a, target: o.target === "edge" ? p.val : null }; }
+      if (g < 0 && x.close > p.poc && b[k - 1].close <= va[k - 1].poc) { done = true; return { side: "CE", stop: x.close - o.stop * a, target: o.target === "edge" ? p.vah : null }; } return null; }
+    const hi = Math.max(...b.slice(0, k).map(z => z.high)), lo = Math.min(...b.slice(0, k).map(z => z.low));
+    if (g > 0 && x.close > hi) { done = true; return { side: "CE", stop: x.close - o.stop * a }; } if (g < 0 && x.close < lo) { done = true; return { side: "PE", stop: x.close + o.stop * a }; } return null; }; } };
+// G2 (8 Dec): on days that opened beyond yesterday's whole value area and never closed back inside it before 12:00, where does the
+// day close against its own final value area, and does the extreme in the gap's direction come before or after noon?
+if (process.env.G2) { const r = { n: 0, extAfter: 0, close: {}, reachPoc: 0, side: { up: 0, dn: 0 } };
+  for (const d of dates) { const b = byDay[d], y = yva[d]; if (!y) continue; const k0 = idx(b, "12:00") - 1; if (k0 < 13) continue; const g = b[0].open > y.vah ? 1 : b[0].open < y.val ? -1 : 0; if (!g) continue;
+    if (b.slice(0, k0).some(x => x.close <= y.vah && x.close >= y.val)) continue; r.n++; r.side[g > 0 ? "up" : "dn"]++; const va = vaAll(b), f = va[b.length - 1] || vaOf(b, b.length);
+    const am = g > 0 ? Math.max(...b.slice(0, k0 + 1).map(x => x.high)) : Math.min(...b.slice(0, k0 + 1).map(x => x.low)), pm = g > 0 ? Math.max(...b.slice(k0 + 1).map(x => x.high)) : Math.min(...b.slice(k0 + 1).map(x => x.low));
+    if (g * (pm - am) > 0) r.extAfter++; const cl = b[b.length - 1].close * g, fv = g > 0 ? f : { vah: -f.val, poc: -f.poc, val: -f.vah };
+    const where = cl > fv.vah ? "beyond the far... gap-side edge" : cl > fv.poc ? "between POC and the gap-side edge" : cl >= fv.val ? "between POC and the other edge" : "beyond the other edge"; r.close[where] = (r.close[where] || 0) + 1;
+    const p12 = va[k0].poc; if (b.slice(k0 + 1).some(x => g > 0 ? x.low <= p12 : x.high >= p12)) r.reachPoc++; }
+  console.log("G2", JSON.stringify(r)); }
 const grid = (g) => Object.entries(g).reduce((acc, [k, vs]) => acc.flatMap(a => vs.map(v => ({ ...a, [k]: v }))), [{}]);
 // the two research years are fixed (16 Nov: a split by the middle moved with every new day and changed year 1); days after 9 Nov 2026 are forward days only
 const Y1 = dates.slice(11).filter(d => d <= "2025-11-10"), Y2 = dates.filter(d => d > "2025-11-10" && d <= "2026-11-09");
@@ -177,12 +245,14 @@ const show = (r) => console.log(`${r.fam.padEnd(6)} ${JSON.stringify(r.o).padEnd
 console.log("\nTop of year 1 per family (picked by year 1's points per call) and what year 2 did:");
 for (const fam of Object.keys(FAM)) good1.filter(r => r.fam === fam).sort((a, b) => b.y1.net / b.y1.n - a.y1.net / a.y1.n).slice(0, 3).forEach(show);
 fs.writeFileSync(__dirname + "/lab.json", JSON.stringify({ tried, good1: good1.length, held: held.length, rows: good1 }));
-{ const rows = res.filter(r => r.fam === "edgein"); for (const r of rows) if (!r.y2) r.y2 = score(Y2, r.fam, r.o); const g1 = rows.filter(r => r.y1.net > 0 && r.y1.up >= r.y1.dn * 0.8 && r.y1.net - r.y1.best > 0), h = g1.filter(r => r.y2.net > 0 && r.y2.net - r.y2.best > 0);
-  console.log(`\nIDEA OF THE DAY edgein: variants tried ${Object.keys(FAM.edgein.grid).reduce((q, k) => q * FAM.edgein.grid[k].length, 1)}, with 40+ calls in year 1: ${rows.length}, good in year 1: ${g1.length}, also good in year 2: ${h.length}`);
-  rows.sort((x, y) => y.y1.net / y.y1.n - x.y1.net / x.y1.n).slice(0, 5).forEach(show); console.log("(the worst of them, by year 1:)"); rows.slice(-2).forEach(show); }
+{ const rows = res.filter(r => r.fam === "heldgap"); for (const r of rows) if (!r.y2) r.y2 = score(Y2, r.fam, r.o); const g1 = rows.filter(r => r.y1.net > 0 && r.y1.up >= r.y1.dn * 0.8 && r.y1.net - r.y1.best > 0), h = g1.filter(r => r.y2.net > 0 && r.y2.net - r.y2.best > 0);
+  console.log(`\nIDEA OF THE DAY heldgap: variants tried ${Object.keys(FAM.heldgap.grid).reduce((q, k) => q * FAM.heldgap.grid[k].length, 1)}, with 40+ calls in year 1: ${rows.length}, good in year 1: ${g1.length}, also good in year 2: ${h.length}`);
+  rows.sort((x, y) => y.y1.net / y.y1.n - x.y1.net / x.y1.n).slice(0, 5).forEach(show); console.log("(the worst of them, by year 1:)"); rows.slice(-2).forEach(show);
+  if (process.env.ALL) { console.log("ALL:"); rows.forEach(show); } }
 // THE WATCH LIST (ultron/watchlist.json): each strategy fixed as found, scored only on the days after its found-on date
 { const W = __dirname + "/../ultron/watchlist.json"; if (fs.existsSync(W)) { const w = JSON.parse(fs.readFileSync(W)); console.log("\nWATCH LIST, new days only:");
   for (const x of w.list) { const ds = dates.filter(d => d > x.found), a = score(ds, x.fam, x.o); x.forward = { days: ds.length, to: ds[ds.length - 1] || null, ...a };
     x.ready = a.up + a.dn >= 10 && a.net > 0 && a.up > a.dn && a.net - a.best > 0; x.bad = a.up + a.dn >= 10 && (a.net < 0 || a.dn > a.up * 1.5);
     console.log(`${x.ready ? "READY" : x.bad ? "BAD  " : "     "} ${x.id.padEnd(14)} found ${x.found}: new days ${ds.length}, calls ${a.n}, won ${a.won}, net ${a.net}, days up/down ${a.up}/${a.dn}, CE ${a.ce} PE ${a.pe}`); }
+  { const td = dates[dates.length - 1]; console.log("TODAY " + td + ":"); for (const x of w.list) { const ts = td > x.found ? runDay(td, FAM[x.fam].mk, x.o) : []; console.log("   " + x.id + ": " + (ts.length ? ts.map(t => `Buy ${t.side} ${t.hm} in ${t.entry} ${Math.round((t.pts - COST) * 10) / 10}`).join("; ") : "no signal")); } }
   w.updated = new Date().toISOString(); fs.writeFileSync(W, JSON.stringify(w, null, 1)); } }
