@@ -1164,6 +1164,114 @@
     }
    },
    "notes": "Gap up above yesterday's value on all three, morning high, slide all afternoon to close near today's VAL. Server on ef6d71c, started 08:41, no restart in the market, memory peak 158 MB. No rule READY."
+  },
+  {
+   "date": "2026-12-09",
+   "paper": {
+    "NIFTY 50": {
+     "signals": 12
+    },
+    "NIFTY BANK": {
+     "signals": 11
+    },
+    "SENSEX": {
+     "signals": 10
+    }
+   },
+   "signals": {
+    "signals": {
+     "NIFTY 50": {
+      "calls": 4,
+      "won": 2,
+      "pts": 13.95,
+      "list": [
+       "09:35 Opening Range Breakout (up) CE trail -3.5",
+       "11:10 Falling Channel breakout CE trail 10.65",
+       "13:05 rising wedge PE trail 14.3",
+       "14:00 Hammer CE trail -7.5"
+      ]
+     },
+     "NIFTY BANK": {
+      "calls": 1,
+      "won": 1,
+      "pts": 164.3,
+      "list": [
+       "13:05 double top PE trail 164.3"
+      ]
+     },
+     "SENSEX": {
+      "calls": 1,
+      "won": 1,
+      "pts": 66.65,
+      "list": [
+       "13:00 rising wedge PE trail 66.65"
+      ]
+     }
+    },
+    "db": {
+     "table": 0,
+     "shadow": 0,
+     "shadowOnly": 0,
+     "shadowOnlyPoints": 0
+    }
+   },
+   "vp_nifty50": {
+    "break": [
+     [
+      "13:10",
+      "PE",
+      -7.8
+     ]
+    ],
+    "shape": [
+     [
+      "11:30",
+      "CE Double-up",
+      -47.3
+     ],
+     [
+      "14:25",
+      "CE D-low",
+      15.35
+     ]
+    ],
+    "impulse": "not scored (no tool)"
+   },
+   "vp_other": {
+    "NIFTY BANK": {
+     "break": [
+      [
+       "13:25",
+       "PE",
+       -99.1
+      ]
+     ],
+     "shape": [
+      [
+       "11:15",
+       "CE Double-up",
+       -198.86
+      ]
+     ]
+    },
+    "SENSEX": {
+     "break": [
+      [
+       "13:10",
+       "PE",
+       -69.84
+      ]
+     ],
+     "shape": [
+      [
+       "11:30",
+       "CE Double-up",
+       -142.12
+      ]
+     ]
+    }
+   },
+   "notes": "Range day inside yesterday's value, dip below it after 13:00 to today's VAL, back to the POC by the close. Server asleep at 08:40 and woken by the wake run; it made its own token at 08:41:03. No restart in the market, memory peak 175 MB. No rule READY."
   }
  ]
 }

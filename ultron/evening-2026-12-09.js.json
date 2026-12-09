@@ -1,0 +1,37 @@
+{
+ "signals": {
+  "NIFTY 50": {
+   "calls": 4,
+   "won": 2,
+   "pts": 13.95,
+   "list": [
+    "09:35 Opening Range Breakout (up) CE trail -3.5",
+    "11:10 Falling Channel breakout CE trail 10.65",
+    "13:05 rising wedge PE trail 14.3",
+    "14:00 Hammer CE trail -7.5"
+   ]
+  },
+  "NIFTY BANK": {
+   "calls": 1,
+   "won": 1,
+   "pts": 164.3,
+   "list": [
+    "13:05 double top PE trail 164.3"
+   ]
+  },
+  "SENSEX": {
+   "calls": 1,
+   "won": 1,
+   "pts": 66.65,
+   "list": [
+    "13:00 rising wedge PE trail 66.65"
+   ]
+  }
+ },
+ "db": {
+  "table": 0,
+  "shadow": 0,
+  "shadowOnly": 0,
+  "shadowOnlyPoints": 0
+ }
+}
