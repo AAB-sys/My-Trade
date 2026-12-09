@@ -16,3 +16,4 @@
 - 2026-12-04: up day after a one-candle drop to 25,457 at 10:00 that was taken back at once; NIFTY 50 above yesterday's VAH from 10:45 (299 minutes), high 25,803 at 11:05, then between yesterday's VAH and today's POC (25,738) under P; closed 25,699; value area stepped up a whole area; two Shape Buy CE (P) calls both won, no break call. Study N = 33.
 - 2026-12-07: balance day on one price (today's POC 25,740 on yesterday's 25,738), a 12:15 dip under the VAL taken back in two candles, then a breakout from 14:45 through both VAHs, closed 25,846 near the high; shape D most of the day; 2 of 11 page calls won. Study N = 34.
 - [2026-12-08](2026-12-08.md): gap up above yesterday's value all day; morning high above VAH, slid all afternoon to close near today's VAL on all three. N = 35.
+- [2026-12-09](2026-12-09.md): range day inside yesterday's value; dip below it after 13:00 to today's VAL, back to the POC by the close. Noon Double, afternoon down on all three. N = 37.
