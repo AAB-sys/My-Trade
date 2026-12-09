@@ -227,6 +227,21 @@ if (process.env.G2) { const r = { n: 0, extAfter: 0, close: {}, reachPoc: 0, sid
     const where = cl > fv.vah ? "beyond the far... gap-side edge" : cl > fv.poc ? "between POC and the gap-side edge" : cl >= fv.val ? "between POC and the other edge" : "beyond the other edge"; r.close[where] = (r.close[where] || 0) + 1;
     const p12 = va[k0].poc; if (b.slice(k0 + 1).some(x => g > 0 ? x.low <= p12 : x.high >= p12)) r.reachPoc++; }
   console.log("G2", JSON.stringify(r)); }
+// 25. (9 Dec, from the conviction study of 7 Dec and question Q1) THE QUIET FIRST HOUR FILTER on the watched strategies: each
+// watched strategy unchanged (its own settings), but calls only from 10:15 and only on days whose first hour (09:15-10:15) was NOT
+// quiet (range at least q of the 10-day average range): "skip". The control "only" keeps just the quiet days.
+const WSET = { don: { n: 12, trail: 5, max: 3, trend: 1, from: "09:45" }, dir: { at: "12:15", move: 0.3, stop: 0.25, gapWith: 1 }, donva: { n: 12, trail: 5, max: 3, trend: 1, from: "09:45", f: "stay" }, early: { at: "12:00", first: 6, need: "poc", stop: "far", trail: 0 }, pull: { rr: 0, look: 3, gap: 0, max: 2, from: "09:45" } };
+FAM.qfh = { grid: { base: ["don", "dir", "donva", "early", "pull"], q: [0.25, 0.35], mode: ["skip", "only"] }, mk: (b, c, o) => { if (!c.adr || b.length < 13 || !FAM[o.base]) return null;
+  const hi = Math.max(...b.slice(0, 12).map(x => x.high)), lo = Math.min(...b.slice(0, 12).map(x => x.low)), quiet = hi - lo < o.q * c.adr;
+  if (o.mode === "skip" ? quiet : !quiet) return null; const bo = { ...WSET[o.base] }; const f = FAM[o.base].mk(b, c, bo); if (!f) return null;
+  return (k) => k < 11 ? null : f(k); } };
+// Q1 (9 Dec): a quiet first hour (range under 0.25 / 0.35 of the 10-day average range): how wide is the rest of the day, and does the
+// afternoon (12:00 to the close) move more or less than on other days?
+if (process.env.Q1) { for (const q of [0.25, 0.35]) { const r = { quiet: { n: 0, rest: 0, pm: 0 }, other: { n: 0, rest: 0, pm: 0 } };
+  for (const d of dates) { const b = byDay[d], c = ctx[d]; if (!c.adr || b.length < 70) continue; const hi = Math.max(...b.slice(0, 12).map(x => x.high)), lo = Math.min(...b.slice(0, 12).map(x => x.low));
+    const g = r[hi - lo < q * c.adr ? "quiet" : "other"]; g.n++; const rh = Math.max(...b.slice(12).map(x => x.high)), rl = Math.min(...b.slice(12).map(x => x.low)); g.rest += (rh - rl) / c.adr;
+    const k12 = idx(b, "12:00"); g.pm += Math.abs(b[b.length - 1].close - b[k12].open) / c.adr; }
+  for (const k of ["quiet", "other"]) { const g = r[k]; console.log(`Q1 q ${q} ${k}: days ${g.n}, rest-of-day range ${(g.rest / g.n).toFixed(2)} of avg, afternoon move ${(g.pm / g.n).toFixed(2)} of avg`); } } }
 const grid = (g) => Object.entries(g).reduce((acc, [k, vs]) => acc.flatMap(a => vs.map(v => ({ ...a, [k]: v }))), [{}]);
 // the two research years are fixed (16 Nov: a split by the middle moved with every new day and changed year 1); days after 9 Nov 2026 are forward days only
 const Y1 = dates.slice(11).filter(d => d <= "2025-11-10"), Y2 = dates.filter(d => d > "2025-11-10" && d <= "2026-11-09");
@@ -245,8 +260,8 @@ const show = (r) => console.log(`${r.fam.padEnd(6)} ${JSON.stringify(r.o).padEnd
 console.log("\nTop of year 1 per family (picked by year 1's points per call) and what year 2 did:");
 for (const fam of Object.keys(FAM)) good1.filter(r => r.fam === fam).sort((a, b) => b.y1.net / b.y1.n - a.y1.net / a.y1.n).slice(0, 3).forEach(show);
 fs.writeFileSync(__dirname + "/lab.json", JSON.stringify({ tried, good1: good1.length, held: held.length, rows: good1 }));
-{ const rows = res.filter(r => r.fam === "heldgap"); for (const r of rows) if (!r.y2) r.y2 = score(Y2, r.fam, r.o); const g1 = rows.filter(r => r.y1.net > 0 && r.y1.up >= r.y1.dn * 0.8 && r.y1.net - r.y1.best > 0), h = g1.filter(r => r.y2.net > 0 && r.y2.net - r.y2.best > 0);
-  console.log(`\nIDEA OF THE DAY heldgap: variants tried ${Object.keys(FAM.heldgap.grid).reduce((q, k) => q * FAM.heldgap.grid[k].length, 1)}, with 40+ calls in year 1: ${rows.length}, good in year 1: ${g1.length}, also good in year 2: ${h.length}`);
+{ const rows = res.filter(r => r.fam === "qfh"); for (const r of rows) if (!r.y2) r.y2 = score(Y2, r.fam, r.o); const g1 = rows.filter(r => r.y1.net > 0 && r.y1.up >= r.y1.dn * 0.8 && r.y1.net - r.y1.best > 0), h = g1.filter(r => r.y2.net > 0 && r.y2.net - r.y2.best > 0);
+  console.log(`\nIDEA OF THE DAY qfh: variants tried ${Object.keys(FAM.qfh.grid).reduce((q, k) => q * FAM.qfh.grid[k].length, 1)}, with 40+ calls in year 1: ${rows.length}, good in year 1: ${g1.length}, also good in year 2: ${h.length}`);
   rows.sort((x, y) => y.y1.net / y.y1.n - x.y1.net / x.y1.n).slice(0, 5).forEach(show); console.log("(the worst of them, by year 1:)"); rows.slice(-2).forEach(show);
   if (process.env.ALL) { console.log("ALL:"); rows.forEach(show); } }
 // THE WATCH LIST (ultron/watchlist.json): each strategy fixed as found, scored only on the days after its found-on date
@@ -256,3 +271,5 @@ fs.writeFileSync(__dirname + "/lab.json", JSON.stringify({ tried, good1: good1.l
     console.log(`${x.ready ? "READY" : x.bad ? "BAD  " : "     "} ${x.id.padEnd(14)} found ${x.found}: new days ${ds.length}, calls ${a.n}, won ${a.won}, net ${a.net}, days up/down ${a.up}/${a.dn}, CE ${a.ce} PE ${a.pe}`); }
   { const td = dates[dates.length - 1]; console.log("TODAY " + td + ":"); for (const x of w.list) { const ts = td > x.found ? runDay(td, FAM[x.fam].mk, x.o) : []; console.log("   " + x.id + ": " + (ts.length ? ts.map(t => `Buy ${t.side} ${t.hm} in ${t.entry} ${Math.round((t.pts - COST) * 10) / 10}`).join("; ") : "no signal")); } }
   w.updated = new Date().toISOString(); fs.writeFileSync(W, JSON.stringify(w, null, 1)); } }
+if (process.env.HALVES) { const h = Math.floor(Y2.length / 2); for (const o of JSON.parse(process.env.HALVES)) { const fam = o.fam; delete o.fam;
+  const a = score(Y1, fam, o), b1 = score(Y2.slice(0, h), fam, o), b2 = score(Y2.slice(h), fam, o); console.log("HALVES", fam, JSON.stringify(o), "Y1 best", a.best, "net-best", a.net - a.best, "| Y2a", b1.net, "Y2b", b2.net); } }

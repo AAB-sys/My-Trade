@@ -180,3 +180,11 @@ Not profits, tendencies. To be checked with real volume on the saved days (growi
   - After noon the price touched the 12:00 POC again on 85% of these days: the noon POC is a magnet even on held-gap days. But as a trade from the POC cross (idea 24) it lost.
 - Q (open): today all CE calls of the watch list lost after a morning high at 11:30. Do the watched strategies lose more on gap-up days that held above yesterday's value? (count by day type on the forward days as they grow)
 - Q (open, from 7 Dec): the Volume Profile break calls at the day's extreme on the volume days.
+
+## 2026-12-09
+- Q1 ANSWERED (ULTROAN's own question, from the conviction study of 7 Dec: calls after a quiet first hour lost in both years. After a quiet first hour, is the rest of the day narrower, and does the afternoon move less?). Price only, 503 days of NIFTY 50.
+  - First hour under 0.35 of the 10-day average range: 48 days. The rest of the day's range was 0.56 of a normal day (other days 0.83), and the afternoon (12:00 to the close) moved 0.20 (other days 0.35).
+  - Under 0.25: only 3 days, too few.
+  - So a quiet first hour usually means a quiet day: less room for a trade to pay its 8 points. As a filter (idea 25) it helps the pullback strategy most, but not enough to pass the bar.
+- Q (open): today the noon shape was Double on all three indices and the afternoon went down on all three; the volume days' "Double then up" lean fell to 57%. On the 2-year file, does a noon Double with the price between POC and VAH lean down?
+- Q (open, from 8 Dec): do the watched strategies lose more on gap days that held beyond yesterday's value?
