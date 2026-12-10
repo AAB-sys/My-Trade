@@ -17,3 +17,4 @@
 - 2026-12-07: balance day on one price (today's POC 25,740 on yesterday's 25,738), a 12:15 dip under the VAL taken back in two candles, then a breakout from 14:45 through both VAHs, closed 25,846 near the high; shape D most of the day; 2 of 11 page calls won. Study N = 34.
 - [2026-12-08](2026-12-08.md): gap up above yesterday's value all day; morning high above VAH, slid all afternoon to close near today's VAL on all three. N = 35.
 - [2026-12-09](2026-12-09.md): range day inside yesterday's value; dip below it after 13:00 to today's VAL, back to the POC by the close. Noon Double, afternoon down on all three. N = 37.
+- [2026-12-10](2026-12-10.md): down day; balanced on yesterday's VAL till 12:15, then fell all afternoon and closed near the low below today's VAL. Break PE calls won on all three. N = 38.
