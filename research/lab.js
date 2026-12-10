@@ -242,6 +242,23 @@ if (process.env.Q1) { for (const q of [0.25, 0.35]) { const r = { quiet: { n: 0,
     const g = r[hi - lo < q * c.adr ? "quiet" : "other"]; g.n++; const rh = Math.max(...b.slice(12).map(x => x.high)), rl = Math.min(...b.slice(12).map(x => x.low)); g.rest += (rh - rl) / c.adr;
     const k12 = idx(b, "12:00"); g.pm += Math.abs(b[b.length - 1].close - b[k12].open) / c.adr; }
   for (const k of ["quiet", "other"]) { const g = r[k]; console.log(`Q1 q ${q} ${k}: days ${g.n}, rest-of-day range ${(g.rest / g.n).toFixed(2)} of avg, afternoon move ${(g.pm / g.n).toFixed(2)} of avg`); } } }
+// 26. (10 Dec, from question M1) THE LATE-MORNING BOX BREAK: the range from `from` to 12:00 (the late-morning balance; today NIFTY 50
+// sat on yesterday's VAL from 10:30 to 12:15, then fell all afternoon); only when that box is narrow (under `narrow` of the 10-day
+// average range); after 12:00 and before 14:00 the first 5-minute close beyond the box -> go with it; stop at the box's middle or far
+// side; trail optional; "pe" = take only the downside breaks.
+FAM.midbreak = { grid: { from: ["10:00", "10:30"], narrow: [0.3, 0.5], stop: ["mid", "far"], trail: [0, 3], side: ["both", "pe"] }, mk: (b, c, o) => { if (!c.adr) return null; const k1 = idx(b, o.from), k2 = idx(b, "12:00"); if (k1 < 0 || k2 <= k1) return null;
+  const w = b.slice(k1, k2), hi = Math.max(...w.map(x => x.high)), lo = Math.min(...w.map(x => x.low)); if (hi - lo > o.narrow * c.adr) return null; let done = false;
+  return (k) => { if (done || k < k2 || b[k].hm > "14:00") return null; const x = b[k];
+    if (x.close < lo) { done = true; return { side: "PE", stop: o.stop === "mid" ? (hi + lo) / 2 : hi }; }
+    if (x.close > hi && o.side === "both") { done = true; return { side: "CE", stop: o.stop === "mid" ? (hi + lo) / 2 : lo }; } if (x.close > hi) done = true; return null; }; } };
+// M1 (10 Dec): when the late-morning box (10:30-12:00) is narrow, is it broken after noon, which side, and does the break go one more
+// box-height by the close?
+if (process.env.M1) { for (const q of [0.3, 0.5]) { const r = { days: 0, broke: 0, up: 0, dn: 0, far: 0, back: 0 };
+  for (const d of dates) { const b = byDay[d], c = ctx[d]; if (!c.adr) continue; const k1 = idx(b, "10:30"), k2 = idx(b, "12:00"); if (k1 < 0 || k2 <= k1) continue;
+    const w = b.slice(k1, k2), hi = Math.max(...w.map(x => x.high)), lo = Math.min(...w.map(x => x.low)), h = hi - lo; if (h > q * c.adr) continue; r.days++;
+    const kb = b.findIndex((x, i) => i >= k2 && x.hm <= "14:00" && (x.close > hi || x.close < lo)); if (kb < 0) continue; r.broke++; const g = b[kb].close > hi ? 1 : -1; r[g > 0 ? "up" : "dn"]++;
+    const cl = b[b.length - 1].close; if (g * (cl - (g > 0 ? hi : lo)) >= h) r.far++; if (cl <= hi && cl >= lo) r.back++; }
+  console.log(`M1 box under ${q}: days ${r.days}, broken after noon ${r.broke} (up ${r.up}, down ${r.dn}), closed one box further ${r.far}, closed back inside ${r.back}`); } }
 const grid = (g) => Object.entries(g).reduce((acc, [k, vs]) => acc.flatMap(a => vs.map(v => ({ ...a, [k]: v }))), [{}]);
 // the two research years are fixed (16 Nov: a split by the middle moved with every new day and changed year 1); days after 9 Nov 2026 are forward days only
 const Y1 = dates.slice(11).filter(d => d <= "2025-11-10"), Y2 = dates.filter(d => d > "2025-11-10" && d <= "2026-11-09");
@@ -260,8 +277,8 @@ const show = (r) => console.log(`${r.fam.padEnd(6)} ${JSON.stringify(r.o).padEnd
 console.log("\nTop of year 1 per family (picked by year 1's points per call) and what year 2 did:");
 for (const fam of Object.keys(FAM)) good1.filter(r => r.fam === fam).sort((a, b) => b.y1.net / b.y1.n - a.y1.net / a.y1.n).slice(0, 3).forEach(show);
 fs.writeFileSync(__dirname + "/lab.json", JSON.stringify({ tried, good1: good1.length, held: held.length, rows: good1 }));
-{ const rows = res.filter(r => r.fam === "qfh"); for (const r of rows) if (!r.y2) r.y2 = score(Y2, r.fam, r.o); const g1 = rows.filter(r => r.y1.net > 0 && r.y1.up >= r.y1.dn * 0.8 && r.y1.net - r.y1.best > 0), h = g1.filter(r => r.y2.net > 0 && r.y2.net - r.y2.best > 0);
-  console.log(`\nIDEA OF THE DAY qfh: variants tried ${Object.keys(FAM.qfh.grid).reduce((q, k) => q * FAM.qfh.grid[k].length, 1)}, with 40+ calls in year 1: ${rows.length}, good in year 1: ${g1.length}, also good in year 2: ${h.length}`);
+{ const rows = res.filter(r => r.fam === "midbreak"); for (const r of rows) if (!r.y2) r.y2 = score(Y2, r.fam, r.o); const g1 = rows.filter(r => r.y1.net > 0 && r.y1.up >= r.y1.dn * 0.8 && r.y1.net - r.y1.best > 0), h = g1.filter(r => r.y2.net > 0 && r.y2.net - r.y2.best > 0);
+  console.log(`\nIDEA OF THE DAY midbreak: variants tried ${Object.keys(FAM.midbreak.grid).reduce((q, k) => q * FAM.midbreak.grid[k].length, 1)}, with 40+ calls in year 1: ${rows.length}, good in year 1: ${g1.length}, also good in year 2: ${h.length}`);
   rows.sort((x, y) => y.y1.net / y.y1.n - x.y1.net / x.y1.n).slice(0, 5).forEach(show); console.log("(the worst of them, by year 1:)"); rows.slice(-2).forEach(show);
   if (process.env.ALL) { console.log("ALL:"); rows.forEach(show); } }
 // THE WATCH LIST (ultron/watchlist.json): each strategy fixed as found, scored only on the days after its found-on date

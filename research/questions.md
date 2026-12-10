@@ -188,3 +188,11 @@ Not profits, tendencies. To be checked with real volume on the saved days (growi
   - So a quiet first hour usually means a quiet day: less room for a trade to pay its 8 points. As a filter (idea 25) it helps the pullback strategy most, but not enough to pass the bar.
 - Q (open): today the noon shape was Double on all three indices and the afternoon went down on all three; the volume days' "Double then up" lean fell to 57%. On the 2-year file, does a noon Double with the price between POC and VAH lean down?
 - Q (open, from 8 Dec): do the watched strategies lose more on gap days that held beyond yesterday's value?
+
+## 2026-12-10
+- M1 ANSWERED (ULTROAN's own question: today NIFTY 50 sat in a narrow box on yesterday's VAL from 10:30 to 12:15, then broke down and fell all afternoon. When the late-morning box (10:30 to 12:00) is narrow, is it broken after noon, which way, and does the move go on?). Price only, 514 days of NIFTY 50.
+  - Box under 0.3 of the average range: 177 days. Broken between 12:00 and 14:00 on 155 (88%): up 83, down 72. The close was one more box-height beyond on 44 (28% of breaks); back inside the box on 36 (23%).
+  - Box under 0.5: 384 days, broken on 337 (up 174, down 163); one box further 79 (23%), back inside 94 (28%).
+  - So a narrow midday box almost always breaks after noon, but the side is a coin and only about one break in four runs far. As a trade (idea 26) it failed in year 1; only the downside breaks did well in year 2.
+- Q (open, from 9 Dec): noon Double with the price between POC and VAH: a down lean on the 2-year file? (three days running it went down: 8, 9, 10 Dec)
+- Q (open, from 8 Dec): do the watched strategies lose more on gap days that held beyond yesterday's value?
