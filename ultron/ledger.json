@@ -1272,6 +1272,111 @@
     }
    },
    "notes": "Range day inside yesterday's value, dip below it after 13:00 to today's VAL, back to the POC by the close. Server asleep at 08:40 and woken by the wake run; it made its own token at 08:41:03. No restart in the market, memory peak 175 MB. No rule READY."
+  },
+  {
+   "date": "2026-12-10",
+   "paper": {
+    "NIFTY 50": {
+     "signals": 12
+    },
+    "NIFTY BANK": {
+     "signals": 13
+    },
+    "SENSEX": {
+     "signals": 10
+    }
+   },
+   "signals": {
+    "signals": {
+     "NIFTY 50": {
+      "calls": 2,
+      "won": 0,
+      "pts": -30.7,
+      "list": [
+       "12:45 double top PE reclaim -6.45",
+       "14:25 Hammer CE retouch -24.25"
+      ]
+     },
+     "NIFTY BANK": {
+      "calls": 2,
+      "won": 1,
+      "pts": -73.3,
+      "list": [
+       "11:15 double bottom CE reclaim -118.5",
+       "13:10 double bottom PE trail 45.2"
+      ]
+     },
+     "SENSEX": {
+      "calls": 0,
+      "won": 0,
+      "pts": 0,
+      "list": []
+     }
+    },
+    "db": {
+     "table": 1,
+     "shadow": 2,
+     "shadowOnly": 1,
+     "shadowOnlyPoints": -9.85
+    }
+   },
+   "vp_nifty50": {
+    "break": [
+     [
+      "12:25",
+      "PE",
+      118.2
+     ]
+    ],
+    "shape": [
+     [
+      "10:35",
+      "CE D-low",
+      -49
+     ]
+    ],
+    "impulse": "not scored (no tool)"
+   },
+   "vp_other": {
+    "NIFTY BANK": {
+     "break": [
+      [
+       "13:05",
+       "PE",
+       266.8
+      ]
+     ],
+     "shape": [
+      [
+       "10:55",
+       "CE Double-up",
+       -113.32
+      ]
+     ]
+    },
+    "SENSEX": {
+     "break": [
+      [
+       "12:25",
+       "PE",
+       -30.07
+      ],
+      [
+       "12:45",
+       "PE",
+       306.49
+      ]
+     ],
+     "shape": [
+      [
+       "10:20",
+       "CE D-low",
+       -159.41
+      ]
+     ]
+    }
+   },
+   "notes": "Down day: balanced on yesterday's VAL till 12:15, then fell all afternoon, close near the low. Server up since 06:24 (keep-awake), own token 06:24, no restart in the market, memory peak 175 MB. No rule READY."
   }
  ]
 }
