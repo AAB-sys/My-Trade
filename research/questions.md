@@ -196,3 +196,11 @@ Not profits, tendencies. To be checked with real volume on the saved days (growi
   - So a narrow midday box almost always breaks after noon, but the side is a coin and only about one break in four runs far. As a trade (idea 26) it failed in year 1; only the downside breaks did well in year 2.
 - Q (open, from 9 Dec): noon Double with the price between POC and VAH: a down lean on the 2-year file? (three days running it went down: 8, 9, 10 Dec)
 - Q (open, from 8 Dec): do the watched strategies lose more on gap days that held beyond yesterday's value?
+
+## 2026-12-11
+- K1 ANSWERED (ULTROAN's own question: on 10 and 11 Dec one big candle just after 12:00 broke out of the morning's value area and the move ran to the close, down then up. When a big candle closes beyond the noon value area between 12:00 and 14:00, does the day close beyond that edge?). Price only, 515 days of NIFTY 50, value area by time at 12:00.
+  - Body at least 1 ATR: 340 days. The day closed beyond that edge on 241 (71%), back inside on 71 (21%), beyond the other edge on 28 (8%). On average the close was 9 points further than the big candle's close.
+  - Body at least 1.5 ATR: 142 days. Closed beyond 111 (78%), back inside 20 (14%); on average 14 points further.
+  - So a big candle out of the noon value area usually marks the afternoon's side. But the average gain after it is small (9 to 14 points, about one cost and a half), and as a trade (idea 27) it failed.
+- Q (open, from 9 Dec): noon Double with the price between POC and VAH: a down lean on the 2-year file?
+- Q (open): the watch list's morning PE calls lost today and its afternoon CE calls won; yesterday the morning PE calls won. Does the side of the first call of the day say anything about the second?

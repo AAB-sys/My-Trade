@@ -259,6 +259,21 @@ if (process.env.M1) { for (const q of [0.3, 0.5]) { const r = { days: 0, broke: 
     const kb = b.findIndex((x, i) => i >= k2 && x.hm <= "14:00" && (x.close > hi || x.close < lo)); if (kb < 0) continue; r.broke++; const g = b[kb].close > hi ? 1 : -1; r[g > 0 ? "up" : "dn"]++;
     const cl = b[b.length - 1].close; if (g * (cl - (g > 0 ? hi : lo)) >= h) r.far++; if (cl <= hi && cl >= lo) r.back++; }
   console.log(`M1 box under ${q}: days ${r.days}, broken after noon ${r.broke} (up ${r.up}, down ${r.dn}), closed one box further ${r.far}, closed back inside ${r.back}`); } }
+// 27. (11 Dec, from question K1) THE BIG CANDLE OUT OF THE NOON VALUE AREA: the day's value area at 12:00 (by time, fixed then); between
+// 12:00 and 14:00 a 5-minute candle whose body is at least `body` ATR closes beyond it (today 12:15 up, yesterday 12:25 down) -> go
+// with it; stop at the noon POC or at the candle's far end; trail optional; both sides or PE only.
+FAM.noonbig = { grid: { body: [1, 1.5, 2], stop: ["poc", "candle"], trail: [0, 3], side: ["both", "pe"] }, mk: (b, c, o) => { const k0 = idx(b, "12:00") - 1; if (k0 < 13) return null;
+  const va = vaAll(b)[k0]; let done = false;
+  return (k) => { if (done || k <= k0 || b[k].hm > "14:00") return null; const x = b[k], a = c.atr[k], bd = Math.abs(x.close - x.open); if (bd < o.body * a) return null;
+    if (x.close < va.val && x.close < x.open) { done = true; return { side: "PE", stop: o.stop === "poc" ? va.poc : x.high }; }
+    if (x.close > va.vah && x.close > x.open && o.side === "both") { done = true; return { side: "CE", stop: o.stop === "poc" ? va.poc : x.low }; } return null; }; } };
+// K1 (11 Dec): a big candle (body >= 1 / 1.5 ATR) closing beyond the noon value area between 12:00 and 14:00: does the day close
+// beyond that edge, and how far from the candle's close?
+if (process.env.K1) { for (const q of [1, 1.5]) { const r = { n: 0, beyond: 0, inside: 0, other: 0, pts: 0 };
+  for (const d of dates) { const b = byDay[d], c = ctx[d]; const k0 = idx(b, "12:00") - 1; if (k0 < 13) continue; const va = vaAll(b)[k0];
+    const kb = b.findIndex((x, i) => i > k0 && x.hm <= "14:00" && Math.abs(x.close - x.open) >= q * c.atr[i] && ((x.close > va.vah && x.close > x.open) || (x.close < va.val && x.close < x.open))); if (kb < 0) continue;
+    r.n++; const g = b[kb].close > va.vah ? 1 : -1, cl = b[b.length - 1].close; if (g > 0 ? cl > va.vah : cl < va.val) r.beyond++; else if (cl <= va.vah && cl >= va.val) r.inside++; else r.other++; r.pts += g * (cl - b[kb].close); }
+  console.log(`K1 body >= ${q} ATR: days ${r.n}, closed beyond the edge ${r.beyond}, back inside ${r.inside}, beyond the other edge ${r.other}, average close vs the candle ${(r.pts / r.n).toFixed(1)} points`); } }
 const grid = (g) => Object.entries(g).reduce((acc, [k, vs]) => acc.flatMap(a => vs.map(v => ({ ...a, [k]: v }))), [{}]);
 // the two research years are fixed (16 Nov: a split by the middle moved with every new day and changed year 1); days after 9 Nov 2026 are forward days only
 const Y1 = dates.slice(11).filter(d => d <= "2025-11-10"), Y2 = dates.filter(d => d > "2025-11-10" && d <= "2026-11-09");
@@ -277,8 +292,8 @@ const show = (r) => console.log(`${r.fam.padEnd(6)} ${JSON.stringify(r.o).padEnd
 console.log("\nTop of year 1 per family (picked by year 1's points per call) and what year 2 did:");
 for (const fam of Object.keys(FAM)) good1.filter(r => r.fam === fam).sort((a, b) => b.y1.net / b.y1.n - a.y1.net / a.y1.n).slice(0, 3).forEach(show);
 fs.writeFileSync(__dirname + "/lab.json", JSON.stringify({ tried, good1: good1.length, held: held.length, rows: good1 }));
-{ const rows = res.filter(r => r.fam === "midbreak"); for (const r of rows) if (!r.y2) r.y2 = score(Y2, r.fam, r.o); const g1 = rows.filter(r => r.y1.net > 0 && r.y1.up >= r.y1.dn * 0.8 && r.y1.net - r.y1.best > 0), h = g1.filter(r => r.y2.net > 0 && r.y2.net - r.y2.best > 0);
-  console.log(`\nIDEA OF THE DAY midbreak: variants tried ${Object.keys(FAM.midbreak.grid).reduce((q, k) => q * FAM.midbreak.grid[k].length, 1)}, with 40+ calls in year 1: ${rows.length}, good in year 1: ${g1.length}, also good in year 2: ${h.length}`);
+{ const rows = res.filter(r => r.fam === "noonbig"); for (const r of rows) if (!r.y2) r.y2 = score(Y2, r.fam, r.o); const g1 = rows.filter(r => r.y1.net > 0 && r.y1.up >= r.y1.dn * 0.8 && r.y1.net - r.y1.best > 0), h = g1.filter(r => r.y2.net > 0 && r.y2.net - r.y2.best > 0);
+  console.log(`\nIDEA OF THE DAY noonbig: variants tried ${Object.keys(FAM.noonbig.grid).reduce((q, k) => q * FAM.noonbig.grid[k].length, 1)}, with 40+ calls in year 1: ${rows.length}, good in year 1: ${g1.length}, also good in year 2: ${h.length}`);
   rows.sort((x, y) => y.y1.net / y.y1.n - x.y1.net / x.y1.n).slice(0, 5).forEach(show); console.log("(the worst of them, by year 1:)"); rows.slice(-2).forEach(show);
   if (process.env.ALL) { console.log("ALL:"); rows.forEach(show); } }
 // THE WATCH LIST (ultron/watchlist.json): each strategy fixed as found, scored only on the days after its found-on date
