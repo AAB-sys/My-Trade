@@ -1,0 +1,37 @@
+
+== NIFTY 50: open 25590.35 (below yesterday's value) low 25549.9 high 25953.9 close 25941.95 (POC-VAH)
+   today VAL/POC/VAH 25684.57 / 25928.65 / 25953.9 shape Double; yesterday 25729.72 / 25761.37 / 25894.31; minutes vs yesterday's value {"above":93,"inside":112,"below":170}
+   noon: {"shape":"D","where":"POC-VAH","close":25690.75,"vah":25737.4,"poc":25664.96,"val":25643.65}
+   09:40-10:00 Double  5 candles POC 25717.9->25716.1 {"VAL-POC":1,"POC-VAH":4}
+   10:05-10:55 P       11 candles POC 25716.1->25716.1 {"POC-VAH":1,"VAL-POC":10}
+   11:00-12:10 D       15 candles POC 25682.01->25664.96 {"POC-VAH":8,"VAL-POC":7}
+   12:15-12:20 P       2 candles POC 25664.96->25702.56 {"above VAH":2}
+   12:25-13:05 D       9 candles POC 25668.68->25699.26 {"above VAH":9}
+   13:10-15:25 Double  28 candles POC 25699.26->25928.65 {"above VAH":13,"POC-VAH":15}
+   edges: wicks 1 (came back 1), closes beyond 4 (went on 2)
+   BREAK CE 12:15 in 12:20 25745.95 time 15:15 164.2
+
+== NIFTY BANK: open 63536.35 (below yesterday's value) low 63439.95 high 64639.85 close 64599.55 (above VAH)
+   today VAL/POC/VAH 63639.93 / 64464.86 / 64589.85 shape Double; yesterday 63998.19 / 64341.39 / 64355.12; minutes vs yesterday's value {"above":90,"inside":82,"below":203}
+   noon: {"shape":"D","where":"VAL-POC","close":63599.7,"vah":63698.9,"poc":63644.95,"val":63504.69}
+   09:40-10:30 D       11 candles POC 63666.53->63580.21 {"POC-VAH":5,"VAL-POC":6}
+   10:35-11:45 B       15 candles POC 63580.21->63580.21 {"POC-VAH":6,"VAL-POC":7,"below VAL":2}
+   11:50-12:35 D       10 candles POC 63580.21->63581.15 {"POC-VAH":2,"VAL-POC":3,"above VAH":5}
+   12:40-14:50 B       27 candles POC 63639.7->63647.4 {"above VAH":27}
+   14:55-15:25 Double  7 candles POC 63647.4->64464.86 {"above VAH":7}
+   edges: wicks 2 (came back 2), closes beyond 3 (went on 2)
+   BREAK CE 12:15 in 12:20 63780.95 time 15:15 700.1
+   SHAPE CE D-low 10:30 in 10:35 63560.5 time 15:15 920.55
+
+== SENSEX: open 83547.4 (below yesterday's value) low 83317.45 high 84708.39 close 84652.26 (above VAH)
+   today VAL/POC/VAH 83665.19 / 84621.46 / 84650.43 shape Double; yesterday 83919.21 / 84361.97 / 84636.06; minutes vs yesterday's value {"above":27,"inside":175,"below":173}
+   noon: {"shape":"P","where":"POC-VAH","close":83744.06,"vah":83941.85,"poc":83602.5,"val":83588.93}
+   09:40-09:45 Double  2 candles POC 83855.83->83838.77 {"VAL-POC":1,"POC-VAH":1}
+   09:50-11:25 P       20 candles POC 83859.65->83602.5 {"POC-VAH":7,"VAL-POC":13}
+   11:30-11:35 Double  2 candles POC 83602.5->83602.5 {"POC-VAH":2}
+   11:40-12:30 P       11 candles POC 83602.5->83853.1 {"POC-VAH":7,"above VAH":4}
+   12:35-12:50 D       4 candles POC 83859.57->83864.36 {"above VAH":4}
+   12:55-15:25 Double  31 candles POC 83868.44->84621.46 {"above VAH":7,"POC-VAH":24}
+   edges: wicks 7 (came back 3), closes beyond 7 (went on 0)
+   BREAK CE 12:15 in 12:20 83925.49 time 15:15 633.33
+   SHAPE CE Double-up 11:40 in 11:45 83765.09 time 15:15 793.73
