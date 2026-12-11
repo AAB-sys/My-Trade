@@ -1377,6 +1377,104 @@
     }
    },
    "notes": "Down day: balanced on yesterday's VAL till 12:15, then fell all afternoon, close near the low. Server up since 06:24 (keep-awake), own token 06:24, no restart in the market, memory peak 175 MB. No rule READY."
+  },
+  {
+   "date": "2026-12-11",
+   "paper": {
+    "NIFTY 50": {
+     "signals": 11
+    },
+    "NIFTY BANK": {
+     "signals": 23
+    },
+    "SENSEX": {
+     "signals": 13
+    }
+   },
+   "signals": {
+    "signals": {
+     "NIFTY 50": {
+      "calls": 3,
+      "won": 1,
+      "pts": 89.55,
+      "list": [
+       "11:40 double bottom CE reclaim -7.75",
+       "12:20 Rounding Bottom CE trail 111.25",
+       "14:05 rising wedge CE trail -13.95"
+      ]
+     },
+     "NIFTY BANK": {
+      "calls": 3,
+      "won": 2,
+      "pts": 534.5,
+      "list": [
+       "11:20 double bottom PE reclaim -73.6",
+       "11:40 falling wedge CE trail 607.9",
+       "14:05 rising wedge CE trail 0.2"
+      ]
+     },
+     "SENSEX": {
+      "calls": 1,
+      "won": 1,
+      "pts": 659.86,
+      "list": [
+       "11:40 falling wedge CE trail 659.86"
+      ]
+     }
+    },
+    "db": {
+     "table": 1,
+     "shadow": 1,
+     "shadowOnly": 0,
+     "shadowOnlyPoints": 0
+    }
+   },
+   "vp_nifty50": {
+    "break": [
+     [
+      "12:15",
+      "CE",
+      164.2
+     ]
+    ],
+    "shape": [],
+    "impulse": "not scored (no tool)"
+   },
+   "vp_other": {
+    "NIFTY BANK": {
+     "break": [
+      [
+       "12:15",
+       "CE",
+       700.1
+      ]
+     ],
+     "shape": [
+      [
+       "10:30",
+       "CE D-low",
+       920.55
+      ]
+     ]
+    },
+    "SENSEX": {
+     "break": [
+      [
+       "12:15",
+       "CE",
+       633.33
+      ]
+     ],
+     "shape": [
+      [
+       "11:40",
+       "CE Double-up",
+       793.73
+      ]
+     ]
+    }
+   },
+   "notes": "Gap down, morning balance below yesterday's value, break up at 12:15 through yesterday's whole value, close near the high. Server up 08:41, own token, no restart, memory peak 160 MB. No rule READY."
   }
  ]
 }
