@@ -1,0 +1,394 @@
+{
+ "date": "2026-12-14",
+ "previousDay": "2026-12-11",
+ "indices": {
+  "NIFTY 50": {
+   "day": {
+    "open": 25989.15,
+    "high": 26046.4,
+    "low": 25798.1,
+    "close": 25885.85
+   },
+   "final": {
+    "shape": "B",
+    "poc": 25855,
+    "vah": 25942.94,
+    "val": 25829.14
+   },
+   "prev": {
+    "vah": 25953.9,
+    "poc": 25928.65,
+    "val": 25684.57
+   },
+   "openVsPrev": "above yesterday's value",
+   "closeVsToday": "POC-VAH",
+   "minutesVsPrevValue": {
+    "above": 6,
+    "inside": 369,
+    "below": 0
+   },
+   "noon": {
+    "shape": "B",
+    "where": "below VAL",
+    "close": 25856.55,
+    "vah": 25951.1,
+    "poc": 25899.48,
+    "val": 25863.74
+   },
+   "periods": [
+    {
+     "shape": "B",
+     "from": "09:40",
+     "to": "11:25",
+     "candles": 22,
+     "where": {
+      "VAL-POC": 19,
+      "POC-VAH": 2,
+      "below VAL": 1
+     },
+     "poc0": 25929.08,
+     "poc1": 25932.83
+    },
+    {
+     "shape": "D",
+     "from": "11:30",
+     "to": "11:50",
+     "candles": 5,
+     "where": {
+      "VAL-POC": 4,
+      "POC-VAH": 1
+     },
+     "poc0": 25927.31,
+     "poc1": 25896.58
+    },
+    {
+     "shape": "B",
+     "from": "11:55",
+     "to": "11:55",
+     "candles": 1,
+     "where": {
+      "below VAL": 1
+     },
+     "poc0": 25899.48,
+     "poc1": 25899.48
+    },
+    {
+     "shape": "D",
+     "from": "12:00",
+     "to": "12:00",
+     "candles": 1,
+     "where": {
+      "below VAL": 1
+     },
+     "poc0": 25895.75,
+     "poc1": 25895.75
+    },
+    {
+     "shape": "Double",
+     "from": "12:05",
+     "to": "12:05",
+     "candles": 1,
+     "where": {
+      "below VAL": 1
+     },
+     "poc0": 25928.74,
+     "poc1": 25928.74
+    },
+    {
+     "shape": "D",
+     "from": "12:10",
+     "to": "12:15",
+     "candles": 2,
+     "where": {
+      "below VAL": 2
+     },
+     "poc0": 25898.26,
+     "poc1": 25896.39
+    },
+    {
+     "shape": "Double",
+     "from": "12:20",
+     "to": "13:50",
+     "candles": 19,
+     "where": {
+      "below VAL": 2,
+      "VAL-POC": 17
+     },
+     "poc0": 25896.39,
+     "poc1": 25896.39
+    },
+    {
+     "shape": "D",
+     "from": "13:55",
+     "to": "15:10",
+     "candles": 16,
+     "where": {
+      "VAL-POC": 5,
+      "POC-VAH": 11
+     },
+     "poc0": 25896.39,
+     "poc1": 25855
+    },
+    {
+     "shape": "B",
+     "from": "15:15",
+     "to": "15:25",
+     "candles": 3,
+     "where": {
+      "POC-VAH": 3
+     },
+     "poc0": 25855,
+     "poc1": 25855
+    }
+   ],
+   "edges": {
+    "wick": 4,
+    "wickBack": 4,
+    "close": 2,
+    "closeOn": 1
+   },
+   "breakCalls": [
+    {
+     "side": "PE",
+     "setup": null,
+     "signal": "12:10",
+     "entryAt": "12:15",
+     "entry": 25806.4,
+     "stop": 25929.69,
+     "how": "time",
+     "exitAt": "15:15",
+     "exit": 25853.5,
+     "points": -47.1
+    }
+   ],
+   "shapeCalls": [
+    {
+     "side": "PE",
+     "setup": "B",
+     "signal": "10:35",
+     "entryAt": "10:40",
+     "entry": 25910.4,
+     "stop": 25945.38,
+     "how": "time",
+     "exitAt": "15:15",
+     "exit": 25853.5,
+     "points": 56.9
+    }
+   ]
+  },
+  "NIFTY BANK": {
+   "day": {
+    "open": 64640.45,
+    "high": 64682.6,
+    "low": 63899.45,
+    "close": 64241.6
+   },
+   "final": {
+    "shape": "Double",
+    "poc": 64144.18,
+    "vah": 64356.29,
+    "val": 63932.08
+   },
+   "prev": {
+    "vah": 64589.85,
+    "poc": 64464.86,
+    "val": 63639.93
+   },
+   "openVsPrev": "above yesterday's value",
+   "closeVsToday": "POC-VAH",
+   "minutesVsPrevValue": {
+    "above": 0,
+    "inside": 375,
+    "below": 0
+   },
+   "noon": {
+    "shape": "Double",
+    "where": "below VAL",
+    "close": 64069.15,
+    "vah": 64471.6,
+    "poc": 64352.91,
+    "val": 64128.73
+   },
+   "periods": [
+    {
+     "shape": "B",
+     "from": "09:40",
+     "to": "10:35",
+     "candles": 12,
+     "where": {
+      "POC-VAH": 1,
+      "VAL-POC": 7,
+      "below VAL": 4
+     },
+     "poc0": 64384.71,
+     "poc1": 64346.31
+    },
+    {
+     "shape": "D",
+     "from": "10:40",
+     "to": "11:20",
+     "candles": 9,
+     "where": {
+      "below VAL": 9
+     },
+     "poc0": 64342.7,
+     "poc1": 64338.23
+    },
+    {
+     "shape": "Double",
+     "from": "11:25",
+     "to": "15:25",
+     "candles": 49,
+     "where": {
+      "below VAL": 9,
+      "VAL-POC": 25,
+      "POC-VAH": 15
+     },
+     "poc0": 64338.23,
+     "poc1": 64144.18
+    }
+   ],
+   "edges": {
+    "wick": 6,
+    "wickBack": 4,
+    "close": 2,
+    "closeOn": 2
+   },
+   "breakCalls": [
+    {
+     "side": "PE",
+     "setup": null,
+     "signal": "12:10",
+     "entryAt": "12:15",
+     "entry": 63942.7,
+     "stop": 64339.55,
+     "how": "time",
+     "exitAt": "15:15",
+     "exit": 64186.75,
+     "points": -244.05
+    }
+   ],
+   "shapeCalls": [
+    {
+     "side": "CE",
+     "setup": "Double-up",
+     "signal": "12:35",
+     "entryAt": "12:40",
+     "entry": 64181.25,
+     "stop": 63990.82,
+     "how": "time",
+     "exitAt": "15:15",
+     "exit": 64186.75,
+     "points": 5.5
+    }
+   ]
+  },
+  "SENSEX": {
+   "day": {
+    "open": 84916.24,
+    "high": 84980.45,
+    "low": 84098.32,
+    "close": 84427.54
+   },
+   "final": {
+    "shape": "B",
+    "poc": 84373.99,
+    "vah": 84612.9,
+    "val": 84282.1
+   },
+   "prev": {
+    "vah": 84650.43,
+    "poc": 84621.46,
+    "val": 83665.19
+   },
+   "openVsPrev": "above yesterday's value",
+   "closeVsToday": "POC-VAH",
+   "minutesVsPrevValue": {
+    "above": 6,
+    "inside": 369,
+    "below": 0
+   },
+   "noon": {
+    "shape": "B",
+    "where": "below VAL",
+    "close": 84302.64,
+    "vah": 84585.06,
+    "poc": 84457.97,
+    "val": 84330.88
+   },
+   "periods": [
+    {
+     "shape": "B",
+     "from": "09:40",
+     "to": "12:00",
+     "candles": 29,
+     "where": {
+      "POC-VAH": 12,
+      "VAL-POC": 10,
+      "below VAL": 7
+     },
+     "poc0": 84471.91,
+     "poc1": 84469.67
+    },
+    {
+     "shape": "D",
+     "from": "12:05",
+     "to": "15:20",
+     "candles": 40,
+     "where": {
+      "below VAL": 7,
+      "VAL-POC": 32,
+      "POC-VAH": 1
+     },
+     "poc0": 84458.77,
+     "poc1": 84373.99
+    },
+    {
+     "shape": "B",
+     "from": "15:25",
+     "to": "15:25",
+     "candles": 1,
+     "where": {
+      "POC-VAH": 1
+     },
+     "poc0": 84373.99,
+     "poc1": 84373.99
+    }
+   ],
+   "edges": {
+    "wick": 5,
+    "wickBack": 5,
+    "close": 7,
+    "closeOn": 4
+   },
+   "breakCalls": [
+    {
+     "side": "PE",
+     "setup": null,
+     "signal": "12:10",
+     "entryAt": "12:15",
+     "entry": 84133.57,
+     "stop": 84455.4,
+     "how": "time",
+     "exitAt": "15:15",
+     "exit": 84333.44,
+     "points": -199.87
+    }
+   ],
+   "shapeCalls": [
+    {
+     "side": "CE",
+     "setup": "D-low",
+     "signal": "12:35",
+     "entryAt": "12:40",
+     "entry": 84417.39,
+     "stop": 84098.32,
+     "how": "time",
+     "exitAt": "15:15",
+     "exit": 84333.44,
+     "points": -83.95
+    }
+   ]
+  }
+ }
+}
