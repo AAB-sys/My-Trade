@@ -274,6 +274,22 @@ if (process.env.K1) { for (const q of [1, 1.5]) { const r = { n: 0, beyond: 0, i
     const kb = b.findIndex((x, i) => i > k0 && x.hm <= "14:00" && Math.abs(x.close - x.open) >= q * c.atr[i] && ((x.close > va.vah && x.close > x.open) || (x.close < va.val && x.close < x.open))); if (kb < 0) continue;
     r.n++; const g = b[kb].close > va.vah ? 1 : -1, cl = b[b.length - 1].close; if (g > 0 ? cl > va.vah : cl < va.val) r.beyond++; else if (cl <= va.vah && cl >= va.val) r.inside++; else r.other++; r.pts += g * (cl - b[kb].close); }
   console.log(`K1 body >= ${q} ATR: days ${r.n}, closed beyond the edge ${r.beyond}, back inside ${r.inside}, beyond the other edge ${r.other}, average close vs the candle ${(r.pts / r.n).toFixed(1)} points`); } }
+// 28. (14 Dec, from question X1) THE MORNING EXTREME HOLDS ON AN INSIDE DAY: the day opened inside yesterday's value area (by time);
+// the morning's high and low are fixed at `at`; after that, the price comes within `near` ATR of the morning high (or low) and the
+// candle closes back away from it -> fade (PE at the high, CE at the low); stop `stop` ATR beyond the morning extreme; target the
+// day's POC so far or none; until 14:30.
+FAM.amext = { grid: { at: ["11:30", "12:30"], near: [0.2, 0.5], stop: [0.3, 1], target: ["poc", "none"], inside: [1, 0] }, mk: (b, c, o) => { const y = yva[dayOf.get(b)]; if (!y) return null; const k0 = idx(b, o.at); if (k0 < 13) return null;
+  if (o.inside && !(b[0].open <= y.vah && b[0].open >= y.val)) return null; const hi = Math.max(...b.slice(0, k0).map(x => x.high)), lo = Math.min(...b.slice(0, k0).map(x => x.low)); const va = vaAll(b); let n = 0;
+  return (k) => { if (n >= 2 || k < k0 || b[k].hm > "14:30") return null; const x = b[k], a = c.atr[k]; if (x.high > hi + o.stop * a || x.low < lo - o.stop * a) { n = 9; return null; }
+    if (x.high >= hi - o.near * a && x.close < x.open && x.close < hi - o.near * a) { n++; return { side: "PE", stop: hi + o.stop * a, target: o.target === "poc" && va[k].poc < x.close ? va[k].poc : null }; }
+    if (x.low <= lo + o.near * a && x.close > x.open && x.close > lo + o.near * a) { n++; return { side: "CE", stop: lo - o.stop * a, target: o.target === "poc" && va[k].poc > x.close ? va[k].poc : null }; } return null; }; } };
+// X1 (14 Dec): days that open inside yesterday's value area: does the afternoon (after 12:30) break the morning's high or low, and how
+// often does the day close back inside the morning range?
+if (process.env.X1) { for (const ins of [1, 0]) { const r = { n: 0, hi: 0, lo: 0, both: 0, none: 0, closeIn: 0 };
+  for (const d of dates) { const b = byDay[d], y = yva[d]; if (!y) continue; const k0 = idx(b, "12:30"); if (k0 < 13) continue; const inside = b[0].open <= y.vah && b[0].open >= y.val; if (inside !== !!ins) continue;
+    r.n++; const hi = Math.max(...b.slice(0, k0).map(x => x.high)), lo = Math.min(...b.slice(0, k0).map(x => x.low)), ph = Math.max(...b.slice(k0).map(x => x.high)), pl = Math.min(...b.slice(k0).map(x => x.low));
+    const H = ph > hi, Lw = pl < lo; if (H && Lw) r.both++; else if (H) r.hi++; else if (Lw) r.lo++; else r.none++; const cl = b[b.length - 1].close; if (cl <= hi && cl >= lo) r.closeIn++; }
+  console.log(`X1 open ${ins ? "inside" : "outside"} yesterday's value: days ${r.n}; afternoon broke the morning high only ${r.hi}, low only ${r.lo}, both ${r.both}, neither ${r.none}; closed inside the morning range ${r.closeIn}`); } }
 const grid = (g) => Object.entries(g).reduce((acc, [k, vs]) => acc.flatMap(a => vs.map(v => ({ ...a, [k]: v }))), [{}]);
 // the two research years are fixed (16 Nov: a split by the middle moved with every new day and changed year 1); days after 9 Nov 2026 are forward days only
 const Y1 = dates.slice(11).filter(d => d <= "2025-11-10"), Y2 = dates.filter(d => d > "2025-11-10" && d <= "2026-11-09");
@@ -292,8 +308,8 @@ const show = (r) => console.log(`${r.fam.padEnd(6)} ${JSON.stringify(r.o).padEnd
 console.log("\nTop of year 1 per family (picked by year 1's points per call) and what year 2 did:");
 for (const fam of Object.keys(FAM)) good1.filter(r => r.fam === fam).sort((a, b) => b.y1.net / b.y1.n - a.y1.net / a.y1.n).slice(0, 3).forEach(show);
 fs.writeFileSync(__dirname + "/lab.json", JSON.stringify({ tried, good1: good1.length, held: held.length, rows: good1 }));
-{ const rows = res.filter(r => r.fam === "noonbig"); for (const r of rows) if (!r.y2) r.y2 = score(Y2, r.fam, r.o); const g1 = rows.filter(r => r.y1.net > 0 && r.y1.up >= r.y1.dn * 0.8 && r.y1.net - r.y1.best > 0), h = g1.filter(r => r.y2.net > 0 && r.y2.net - r.y2.best > 0);
-  console.log(`\nIDEA OF THE DAY noonbig: variants tried ${Object.keys(FAM.noonbig.grid).reduce((q, k) => q * FAM.noonbig.grid[k].length, 1)}, with 40+ calls in year 1: ${rows.length}, good in year 1: ${g1.length}, also good in year 2: ${h.length}`);
+{ const rows = res.filter(r => r.fam === "amext"); for (const r of rows) if (!r.y2) r.y2 = score(Y2, r.fam, r.o); const g1 = rows.filter(r => r.y1.net > 0 && r.y1.up >= r.y1.dn * 0.8 && r.y1.net - r.y1.best > 0), h = g1.filter(r => r.y2.net > 0 && r.y2.net - r.y2.best > 0);
+  console.log(`\nIDEA OF THE DAY amext: variants tried ${Object.keys(FAM.amext.grid).reduce((q, k) => q * FAM.amext.grid[k].length, 1)}, with 40+ calls in year 1: ${rows.length}, good in year 1: ${g1.length}, also good in year 2: ${h.length}`);
   rows.sort((x, y) => y.y1.net / y.y1.n - x.y1.net / x.y1.n).slice(0, 5).forEach(show); console.log("(the worst of them, by year 1:)"); rows.slice(-2).forEach(show);
   if (process.env.ALL) { console.log("ALL:"); rows.forEach(show); } }
 // THE WATCH LIST (ultron/watchlist.json): each strategy fixed as found, scored only on the days after its found-on date

@@ -204,3 +204,11 @@ Not profits, tendencies. To be checked with real volume on the saved days (growi
   - So a big candle out of the noon value area usually marks the afternoon's side. But the average gain after it is small (9 to 14 points, about one cost and a half), and as a trade (idea 27) it failed.
 - Q (open, from 9 Dec): noon Double with the price between POC and VAH: a down lean on the 2-year file?
 - Q (open): the watch list's morning PE calls lost today and its afternoon CE calls won; yesterday the morning PE calls won. Does the side of the first call of the day say anything about the second?
+
+## 2026-12-14
+- X1 ANSWERED (ULTROAN's own question: today the price stayed inside yesterday's value area all day; the open was the high and a drop at noon was taken back. On days that open inside yesterday's value area, does the afternoon (after 12:30) break the morning's high or low, and where does it close?). Price only, 516 days of NIFTY 50.
+  - Open inside yesterday's value: 174 days. The afternoon broke the morning's high only on 66, the low only on 72, both on 7, neither on 29 (17%). The day closed inside the morning's range on 96 (55%).
+  - Open outside yesterday's value: 341 days. Broke the high only 120, the low only 133, both 17, neither 71 (21%); closed inside the morning range 185 (54%).
+  - So on most days (about 80%) the afternoon pokes past the morning's high or low, but more than half the days still close back inside the morning range. Fading the morning extreme (idea 28) lost in every version: the poke runs further than a tight stop.
+- Q (open): today the Volume Profile break calls after noon again fired at the day's extreme and lost (as on 3 and 7 Dec). Count the break calls at the day's extreme on the 40 volume days (from 7 Dec).
+- Q (open, from 9 Dec): noon Double with the price between POC and VAH: a down lean on the 2-year file?
