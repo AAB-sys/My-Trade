@@ -20,3 +20,4 @@
 - [2026-12-10](2026-12-10.md): down day; balanced on yesterday's VAL till 12:15, then fell all afternoon and closed near the low below today's VAL. Break PE calls won on all three. N = 38.
 - [2026-12-11](2026-12-11.md): gap down below yesterday's value, morning balance, break up at 12:15 through yesterday's whole value area, close near the high. Break CE calls won big on all three. N = 39.
 - [2026-12-14](2026-12-14.md): range day inside yesterday's value; a 12:00 drop below the value area was taken back by 12:30; close between POC and VAH. Break PE calls at the low lost on all three. N = 40.
+- [2026-12-15](2026-12-15.md): second range day inside yesterday's value; fast drop to yesterday's VAL by 09:55, slow rise to 13:15, close between POC and VAH. Breaks came back; the page's calls lost. N = 41.
