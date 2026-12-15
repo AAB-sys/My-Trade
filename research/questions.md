@@ -212,3 +212,11 @@ Not profits, tendencies. To be checked with real volume on the saved days (growi
   - So on most days (about 80%) the afternoon pokes past the morning's high or low, but more than half the days still close back inside the morning range. Fading the morning extreme (idea 28) lost in every version: the poke runs further than a tight stop.
 - Q (open): today the Volume Profile break calls after noon again fired at the day's extreme and lost (as on 3 and 7 Dec). Count the break calls at the day's extreme on the 40 volume days (from 7 Dec).
 - Q (open, from 9 Dec): noon Double with the price between POC and VAH: a down lean on the 2-year file?
+
+## 2026-12-15
+- R3 ANSWERED (ULTROAN's own question: 14 and 15 Dec were both balance days inside the day before's value area. After a balance day, is the next day wider, and does it break yesterday's high or low?). Price only, 507 days of NIFTY 50.
+  - Yesterday at least 60% inside the day before's value: 82 days. Today's range was 1.04 of a normal day (other days 1.01); today broke yesterday's high or low on 94% (other days 88%); both sides on 9.
+  - At least 80% inside: 47 days. Range 1.10 of normal; broke yesterday's high or low on 98%.
+  - So after a balance day the next day almost always leaves yesterday's range and is a little wider: a hint for 16 Dec. Too few days to trade it yet (idea 29).
+- Q (open, from 14 Dec): the Volume Profile break calls at the day's extreme on the volume days.
+- Q (open): on two balance days in a row the page's break calls after noon lost on both. Do the break calls lose more on balance days?
