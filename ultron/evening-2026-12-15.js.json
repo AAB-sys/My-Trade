@@ -1,0 +1,41 @@
+{
+ "signals": {
+  "NIFTY 50": {
+   "calls": 6,
+   "won": 3,
+   "pts": 63.9,
+   "list": [
+    "09:25 Shooting Star PE trail 95.85",
+    "10:50 double bottom CE reclaim -39.85",
+    "11:25 double bottom CE retouch 9.2",
+    "12:15 Bull Flag CE trail 37.9",
+    "14:10 Head and Shoulders PE trail -9.6",
+    "14:20 Hammer CE reclaim -29.6"
+   ]
+  },
+  "NIFTY BANK": {
+   "calls": 2,
+   "won": 0,
+   "pts": -50.3,
+   "list": [
+    "12:30 double bottom CE trail -33.4",
+    "13:45 rising wedge PE reclaim -16.9"
+   ]
+  },
+  "SENSEX": {
+   "calls": 2,
+   "won": 1,
+   "pts": -78.82,
+   "list": [
+    "10:50 double bottom CE reclaim -137.09",
+    "12:25 rising wedge CE trail 58.27"
+   ]
+  }
+ },
+ "db": {
+  "table": 3,
+  "shadow": 3,
+  "shadowOnly": 0,
+  "shadowOnlyPoints": 0
+ }
+}

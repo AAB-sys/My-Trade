@@ -1575,6 +1575,101 @@
     }
    },
    "notes": "Range day inside yesterday's value; 12:00 drop taken back by 12:30. Server up 07:24, own token, no restart, memory peak 165 MB. 14 more patterns' 30-day review done (ultron/mp30-review-2026-12-14.md): none reached 10 calls. No rule READY."
+  },
+  {
+   "date": "2026-12-15",
+   "paper": {
+    "NIFTY 50": {
+     "signals": 10
+    },
+    "NIFTY BANK": {
+     "signals": 14
+    },
+    "SENSEX": {
+     "signals": 14
+    }
+   },
+   "signals": {
+    "signals": {
+     "NIFTY 50": {
+      "calls": 6,
+      "won": 3,
+      "pts": 63.9,
+      "list": [
+       "09:25 Shooting Star PE trail 95.85",
+       "10:50 double bottom CE reclaim -39.85",
+       "11:25 double bottom CE retouch 9.2",
+       "12:15 Bull Flag CE trail 37.9",
+       "14:10 Head and Shoulders PE trail -9.6",
+       "14:20 Hammer CE reclaim -29.6"
+      ]
+     },
+     "NIFTY BANK": {
+      "calls": 2,
+      "won": 0,
+      "pts": -50.3,
+      "list": [
+       "12:30 double bottom CE trail -33.4",
+       "13:45 rising wedge PE reclaim -16.9"
+      ]
+     },
+     "SENSEX": {
+      "calls": 2,
+      "won": 1,
+      "pts": -78.82,
+      "list": [
+       "10:50 double bottom CE reclaim -137.09",
+       "12:25 rising wedge CE trail 58.27"
+      ]
+     }
+    },
+    "db": {
+     "table": 3,
+     "shadow": 3,
+     "shadowOnly": 0,
+     "shadowOnlyPoints": 0
+    }
+   },
+   "vp_nifty50": {
+    "break": [
+     [
+      "12:30",
+      "CE",
+      -53.55
+     ]
+    ],
+    "shape": [
+     [
+      "12:30",
+      "CE Double-up",
+      -53.55
+     ]
+    ],
+    "impulse": "not scored (no tool)"
+   },
+   "vp_other": {
+    "NIFTY BANK": {
+     "break": [
+      [
+       "12:10",
+       "PE",
+       -125.25
+      ]
+     ],
+     "shape": []
+    },
+    "SENSEX": {
+     "break": [],
+     "shape": [
+      [
+       "12:30",
+       "CE Double-up",
+       -237.54
+      ]
+     ]
+    }
+   },
+   "notes": "Second range day inside yesterday's value; breaks came back. Server up 08:41, own token, no restart, memory peak 151 MB. No rule READY."
   }
  ]
 }
