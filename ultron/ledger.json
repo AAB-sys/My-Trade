@@ -1670,6 +1670,120 @@
     }
    },
    "notes": "Second range day inside yesterday's value; breaks came back. Server up 08:41, own token, no restart, memory peak 151 MB. No rule READY."
+  },
+  {
+   "date": "2026-12-16",
+   "paper": {
+    "NIFTY 50": {
+     "signals": 12
+    },
+    "NIFTY BANK": {
+     "signals": 18
+    },
+    "SENSEX": {
+     "signals": 15
+    }
+   },
+   "signals": {
+    "signals": {
+     "NIFTY 50": {
+      "calls": 3,
+      "won": 1,
+      "pts": 68.75,
+      "list": [
+       "09:35 Gap day: break down PE trail -2.3",
+       "11:45 Head and Shoulders PE trail 71.7",
+       "13:55 bearish symmetrical triangle PE trail -0.65"
+      ]
+     },
+     "NIFTY BANK": {
+      "calls": 2,
+      "won": 1,
+      "pts": 57.4,
+      "list": [
+       "12:05 double top PE trail 168",
+       "14:00 rising wedge PE trail -110.6"
+      ]
+     },
+     "SENSEX": {
+      "calls": 2,
+      "won": 1,
+      "pts": 149.53,
+      "list": [
+       "12:05 double bottom PE trail 174.05",
+       "14:00 bearish symmetrical triangle PE trail -24.52"
+      ]
+     }
+    },
+    "db": {
+     "table": 1,
+     "shadow": 4,
+     "shadowOnly": 3,
+     "shadowOnlyPoints": 23.4
+    }
+   },
+   "vp_nifty50": {
+    "break": [
+     [
+      "12:10",
+      "PE",
+      56.6
+     ]
+    ],
+    "shape": [
+     [
+      "11:35",
+      "CE D-low",
+      -62.8
+     ],
+     [
+      "12:20",
+      "CE D-low",
+      -6.7
+     ],
+     [
+      "13:00",
+      "CE D-low",
+      -53.3
+     ]
+    ],
+    "impulse": "not scored (no tool)"
+   },
+   "vp_other": {
+    "NIFTY BANK": {
+     "break": [
+      [
+       "12:10",
+       "PE",
+       -25.1
+      ]
+     ],
+     "shape": [
+      [
+       "12:35",
+       "CE D-low",
+       107.55
+      ]
+     ]
+    },
+    "SENSEX": {
+     "break": [
+      [
+       "12:10",
+       "PE",
+       184.79
+      ]
+     ],
+     "shape": [
+      [
+       "11:50",
+       "CE D-low",
+       -235.83
+      ]
+     ]
+    }
+   },
+   "notes": "Gap down below yesterday's whole value, stayed below all day, slid to close at the low. Written late on 17 Dec (ULTROAN's session was down on 16 Dec). No rule READY."
   }
  ]
 }

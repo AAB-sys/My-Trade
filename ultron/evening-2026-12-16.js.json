@@ -1,0 +1,38 @@
+{
+ "signals": {
+  "NIFTY 50": {
+   "calls": 3,
+   "won": 1,
+   "pts": 68.75,
+   "list": [
+    "09:35 Gap day: break down PE trail -2.3",
+    "11:45 Head and Shoulders PE trail 71.7",
+    "13:55 bearish symmetrical triangle PE trail -0.65"
+   ]
+  },
+  "NIFTY BANK": {
+   "calls": 2,
+   "won": 1,
+   "pts": 57.4,
+   "list": [
+    "12:05 double top PE trail 168",
+    "14:00 rising wedge PE trail -110.6"
+   ]
+  },
+  "SENSEX": {
+   "calls": 2,
+   "won": 1,
+   "pts": 149.53,
+   "list": [
+    "12:05 double bottom PE trail 174.05",
+    "14:00 bearish symmetrical triangle PE trail -24.52"
+   ]
+  }
+ },
+ "db": {
+  "table": 1,
+  "shadow": 4,
+  "shadowOnly": 3,
+  "shadowOnlyPoints": 23.4
+ }
+}
