@@ -220,3 +220,8 @@ Not profits, tendencies. To be checked with real volume on the saved days (growi
   - So after a balance day the next day almost always leaves yesterday's range and is a little wider: a hint for 16 Dec. Too few days to trade it yet (idea 29).
 - Q (open, from 14 Dec): the Volume Profile break calls at the day's extreme on the volume days.
 - Q (open): on two balance days in a row the page's break calls after noon lost on both. Do the break calls lose more on balance days?
+
+## 17 Dec
+- O1 (answered): a day that opens outside yesterday's value area (by time): does it come back inside, and does it close there? Two years of NIFTY 50 (519 days): opened below on 162 days, opened above on 182. A 5-minute close back inside came on 53% of both; the day closed inside only 15%; the afternoon moved toward yesterday's value only 48%. Plain: an open outside yesterday's value usually STAYS outside at the close (85%), even when it pokes back in. Today it closed exactly on yesterday's VAL.
+- O2 (open): when the low of the day is made before 10:00, how often is it still the low at the close? (Idea 30's trade did not pay, but the low itself may hold.)
+- O3 (open): the noon "outside the value area" afternoon: on the volume days it came back 59%, two years say it went on 53%. Is the difference the gap days? Split by open inside / outside yesterday's value.

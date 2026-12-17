@@ -304,6 +304,20 @@ if (process.env.R3) { for (const q of [0.6, 0.8]) { const r = { bal: { n: 0, rng
   for (const d of dates) { const f = insideFrac[d], c = ctx[d], b = byDay[d]; if (f == null || !c.adr || c.pdh == null) continue; const g = r[f >= q ? "bal" : "other"]; g.n++;
     const hi = Math.max(...b.map(x => x.high)), lo = Math.min(...b.map(x => x.low)); g.rng += (hi - lo) / c.adr; const H = hi > c.pdh, L = lo < c.pdl; if (H || L) g.brk++; if (H && L) g.both++; }
   for (const k of ["bal", "other"]) { const g = r[k]; console.log(`R3 inside >= ${q} ${k}: days ${g.n}, range ${(g.rng / g.n).toFixed(2)} of avg, broke yesterday's high or low ${g.brk} (${Math.round(100 * g.brk / g.n)}%), both ${g.both}`); } } }
+// 30. (17 Dec, from question O1) THE EARLY EXTREME TAKEN BACK: the day's low (high) was made before 10:00 at least `drop` of the 10-day
+// average range below (above) the open; from `from` to 13:30 the first close back above (below) the day's open -> go with it (CE / PE);
+// stop at the day's extreme or 1 ATR behind; trail optional; both sides or PE only.
+FAM.reclaim = { grid: { drop: [0.25, 0.4], from: ["10:15", "10:45"], stop: ["ext", 1], trail: [0, 3], side: ["both", "pe"] }, mk: (b, c, o) => { if (!c.adr) return null; const op = b[0].open; let done = false;
+  return (k) => { if (done || k < 1 || b[k].hm < o.from || b[k].hm > "13:30") return null; const x = b[k], a = c.atr[k], s = b.slice(0, k + 1);
+    let lo = Infinity, lk = "", hi = -Infinity, hk = ""; for (const y of s) { if (y.low < lo) { lo = y.low; lk = y.hm; } if (y.high > hi) { hi = y.high; hk = y.hm; } }
+    if (o.side === "both" && lk < "10:00" && op - lo >= o.drop * c.adr && x.close > op && b[k - 1].close <= op) { done = true; return { side: "CE", stop: o.stop === "ext" ? lo : x.close - a }; }
+    if (hk < "10:00" && hi - op >= o.drop * c.adr && x.close < op && b[k - 1].close >= op) { done = true; return { side: "PE", stop: o.stop === "ext" ? hi : x.close + a }; } return null; }; } };
+// O1 (17 Dec): a day that opens below (above) yesterday's value area: how often does it get back inside it, and does it close there?
+if (process.env.O1) { const r = { below: { n: 0, touch: 0, closeIn: 0, pm: 0 }, above: { n: 0, touch: 0, closeIn: 0, pm: 0 } };
+  for (const d of dates) { const y = yva[d], b = byDay[d]; if (!y || !b || b.length < 60) continue; const op = b[0].open, cl = b[b.length - 1].close; const k = op < y.val ? "below" : op > y.vah ? "above" : null; if (!k) continue; const g = r[k]; g.n++;
+    if (k === "below" ? b.some(x => x.close >= y.val) : b.some(x => x.close <= y.vah)) g.touch++; if (cl >= y.val && cl <= y.vah) g.closeIn++;
+    const noon = b.find(x => x.hm >= "12:00"); if (noon && (k === "below" ? cl > noon.close : cl < noon.close)) g.pm++; }
+  for (const k of ["below", "above"]) { const g = r[k]; console.log(`O1 open ${k} yesterday's value: days ${g.n}; a close back inside ${g.touch} (${Math.round(100 * g.touch / g.n)}%); closed inside ${g.closeIn} (${Math.round(100 * g.closeIn / g.n)}%); afternoon toward yesterday's value ${g.pm} (${Math.round(100 * g.pm / g.n)}%)`); } }
 const grid = (g) => Object.entries(g).reduce((acc, [k, vs]) => acc.flatMap(a => vs.map(v => ({ ...a, [k]: v }))), [{}]);
 // the two research years are fixed (16 Nov: a split by the middle moved with every new day and changed year 1); days after 9 Nov 2026 are forward days only
 const Y1 = dates.slice(11).filter(d => d <= "2025-11-10"), Y2 = dates.filter(d => d > "2025-11-10" && d <= "2026-11-09");
@@ -322,8 +336,8 @@ const show = (r) => console.log(`${r.fam.padEnd(6)} ${JSON.stringify(r.o).padEnd
 console.log("\nTop of year 1 per family (picked by year 1's points per call) and what year 2 did:");
 for (const fam of Object.keys(FAM)) good1.filter(r => r.fam === fam).sort((a, b) => b.y1.net / b.y1.n - a.y1.net / a.y1.n).slice(0, 3).forEach(show);
 fs.writeFileSync(__dirname + "/lab.json", JSON.stringify({ tried, good1: good1.length, held: held.length, rows: good1 }));
-{ const rows = res.filter(r => r.fam === "afterbal"); for (const r of rows) if (!r.y2) r.y2 = score(Y2, r.fam, r.o); const g1 = rows.filter(r => r.y1.net > 0 && r.y1.up >= r.y1.dn * 0.8 && r.y1.net - r.y1.best > 0), h = g1.filter(r => r.y2.net > 0 && r.y2.net - r.y2.best > 0);
-  console.log(`\nIDEA OF THE DAY afterbal: variants tried ${Object.keys(FAM.afterbal.grid).reduce((q, k) => q * FAM.afterbal.grid[k].length, 1)}, with 40+ calls in year 1: ${rows.length}, good in year 1: ${g1.length}, also good in year 2: ${h.length}`);
+{ const rows = res.filter(r => r.fam === "reclaim"); for (const r of rows) if (!r.y2) r.y2 = score(Y2, r.fam, r.o); const g1 = rows.filter(r => r.y1.net > 0 && r.y1.up >= r.y1.dn * 0.8 && r.y1.net - r.y1.best > 0), h = g1.filter(r => r.y2.net > 0 && r.y2.net - r.y2.best > 0);
+  console.log(`\nIDEA OF THE DAY reclaim: variants tried ${Object.keys(FAM.reclaim.grid).reduce((q, k) => q * FAM.reclaim.grid[k].length, 1)}, with 40+ calls in year 1: ${rows.length}, good in year 1: ${g1.length}, also good in year 2: ${h.length}`);
   rows.sort((x, y) => y.y1.net / y.y1.n - x.y1.net / x.y1.n).slice(0, 5).forEach(show); console.log("(the worst of them, by year 1:)"); rows.slice(-2).forEach(show);
   if (process.env.ALL) { console.log("ALL:"); rows.forEach(show); } }
 // THE WATCH LIST (ultron/watchlist.json): each strategy fixed as found, scored only on the days after its found-on date
