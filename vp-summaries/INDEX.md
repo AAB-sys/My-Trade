@@ -22,3 +22,4 @@
 - [2026-12-14](2026-12-14.md): range day inside yesterday's value; a 12:00 drop below the value area was taken back by 12:30; close between POC and VAH. Break PE calls at the low lost on all three. N = 40.
 - [2026-12-15](2026-12-15.md): second range day inside yesterday's value; fast drop to yesterday's VAL by 09:55, slow rise to 13:15, close between POC and VAH. Breaks came back; the page's calls lost. N = 41.
 - [2026-12-16](2026-12-16.md): gap down below yesterday's whole value, slid all day, close at the low. Break PE won on NIFTY 50 and SENSEX. N = 42. (written 17 Dec)
+- [2026-12-17](2026-12-17.md): low at 09:55, climbed in steps all day, closed back at yesterday's VAL. 12:10 break CE won on all three. N = 43.
