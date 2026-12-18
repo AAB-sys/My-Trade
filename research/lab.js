@@ -318,6 +318,25 @@ if (process.env.O1) { const r = { below: { n: 0, touch: 0, closeIn: 0, pm: 0 }, 
     if (k === "below" ? b.some(x => x.close >= y.val) : b.some(x => x.close <= y.vah)) g.touch++; if (cl >= y.val && cl <= y.vah) g.closeIn++;
     const noon = b.find(x => x.hm >= "12:00"); if (noon && (k === "below" ? cl > noon.close : cl < noon.close)) g.pm++; }
   for (const k of ["below", "above"]) { const g = r[k]; console.log(`O1 open ${k} yesterday's value: days ${g.n}; a close back inside ${g.touch} (${Math.round(100 * g.touch / g.n)}%); closed inside ${g.closeIn} (${Math.round(100 * g.closeIn / g.n)}%); afternoon toward yesterday's value ${g.pm} (${Math.round(100 * g.pm / g.n)}%)`); } }
+// 31. (18 Dec, from question O3 and today's P afternoon) THE LOPSIDED AFTERNOON: from `from` to 14:45, when the day's value area so far
+// is lopsided (POC in the top `skew` of the value area = P, bottom = b), the first close back across the POC toward the busy side's edge
+// (from below for P -> CE toward the VAH; from above for b -> PE toward the VAL); stop at the VAL / VAH side `stop` ATR; target the edge or none.
+FAM.lopsided = { grid: { from: ["12:30", "13:30"], skew: [0.25, 0.35], stop: [0.5, 1], tgt: ["edge", "none"], trail: [0, 3], side: ["both", "pe"] }, mk: (b, c, o) => { const va = vaAll(b); let done = false;
+  return (k) => { if (done || k < 13 || b[k].hm < o.from || b[k].hm > "14:45") return null; const p = va[k], x = b[k], a = c.atr[k], w = p.vah - p.val; if (!(w > 0)) return null;
+    if (o.side === "both" && p.vah - p.poc <= o.skew * w && x.close > p.poc && b[k - 1].close <= p.poc) { done = true; return { side: "CE", stop: x.close - o.stop * a, target: o.tgt === "edge" && p.vah > x.close + 3 ? p.vah : null }; }
+    if (p.poc - p.val <= o.skew * w && x.close < p.poc && b[k - 1].close >= p.poc) { done = true; return { side: "PE", stop: x.close + o.stop * a, target: o.tgt === "edge" && p.val < x.close - 3 ? p.val : null }; } return null; }; } };
+// O2 (18 Dec): when the day's low (high) is made before 10:00, how often is it still the day's low (high) at the close?
+if (process.env.O2) { const r = { lo: { n: 0, held: 0 }, hi: { n: 0, held: 0 } };
+  for (const d of dates) { const b = byDay[d]; if (!b || b.length < 60) continue; const k10 = b.findIndex(x => x.hm >= "10:00"); if (k10 < 1) continue;
+    const eLo = Math.min(...b.slice(0, k10).map(x => x.low)), eHi = Math.max(...b.slice(0, k10).map(x => x.high)), lo = Math.min(...b.map(x => x.low)), hi = Math.max(...b.map(x => x.high));
+    const loK = b.findIndex(x => x.low === lo), hiK = b.findIndex(x => x.high === hi);
+    // "made before 10:00" = the low seen by 10:00 was at least 30 minutes old by 10:00 is not required; count days where the low at 10:00 is then tested
+    r.lo.n++; if (loK < k10) r.lo.held++; r.hi.n++; if (hiK < k10) r.hi.held++; }
+  console.log(`O2 days ${r.lo.n}: the day's low was made before 10:00 on ${r.lo.held} (${Math.round(100 * r.lo.held / r.lo.n)}%); the high before 10:00 on ${r.hi.held} (${Math.round(100 * r.hi.held / r.hi.n)}%)`);
+  let n = 0, held = 0, nh = 0, heldh = 0; for (const d of dates) { const b = byDay[d]; if (!b || b.length < 60) continue; const k11 = b.findIndex(x => x.hm >= "11:00"); const k10 = b.findIndex(x => x.hm >= "10:00"); if (k11 < 1) continue;
+    const s = b.slice(0, k11), lo = Math.min(...s.map(x => x.low)), lk = s.findIndex(x => x.low === lo), hi = Math.max(...s.map(x => x.high)), hk = s.findIndex(x => x.high === hi);
+    if (lk < k10) { n++; if (Math.min(...b.slice(k11).map(x => x.low)) >= lo) held++; } if (hk < k10) { nh++; if (Math.max(...b.slice(k11).map(x => x.high)) <= hi) heldh++; } }
+  console.log(`O2 low made before 10:00 and not broken by 11:00: ${n} days, still the low at the close ${held} (${Math.round(100 * held / n)}%); same for the high: ${nh} days, held ${heldh} (${Math.round(100 * heldh / nh)}%)`); }
 const grid = (g) => Object.entries(g).reduce((acc, [k, vs]) => acc.flatMap(a => vs.map(v => ({ ...a, [k]: v }))), [{}]);
 // the two research years are fixed (16 Nov: a split by the middle moved with every new day and changed year 1); days after 9 Nov 2026 are forward days only
 const Y1 = dates.slice(11).filter(d => d <= "2025-11-10"), Y2 = dates.filter(d => d > "2025-11-10" && d <= "2026-11-09");
@@ -336,8 +355,8 @@ const show = (r) => console.log(`${r.fam.padEnd(6)} ${JSON.stringify(r.o).padEnd
 console.log("\nTop of year 1 per family (picked by year 1's points per call) and what year 2 did:");
 for (const fam of Object.keys(FAM)) good1.filter(r => r.fam === fam).sort((a, b) => b.y1.net / b.y1.n - a.y1.net / a.y1.n).slice(0, 3).forEach(show);
 fs.writeFileSync(__dirname + "/lab.json", JSON.stringify({ tried, good1: good1.length, held: held.length, rows: good1 }));
-{ const rows = res.filter(r => r.fam === "reclaim"); for (const r of rows) if (!r.y2) r.y2 = score(Y2, r.fam, r.o); const g1 = rows.filter(r => r.y1.net > 0 && r.y1.up >= r.y1.dn * 0.8 && r.y1.net - r.y1.best > 0), h = g1.filter(r => r.y2.net > 0 && r.y2.net - r.y2.best > 0);
-  console.log(`\nIDEA OF THE DAY reclaim: variants tried ${Object.keys(FAM.reclaim.grid).reduce((q, k) => q * FAM.reclaim.grid[k].length, 1)}, with 40+ calls in year 1: ${rows.length}, good in year 1: ${g1.length}, also good in year 2: ${h.length}`);
+{ const rows = res.filter(r => r.fam === "lopsided"); for (const r of rows) if (!r.y2) r.y2 = score(Y2, r.fam, r.o); const g1 = rows.filter(r => r.y1.net > 0 && r.y1.up >= r.y1.dn * 0.8 && r.y1.net - r.y1.best > 0), h = g1.filter(r => r.y2.net > 0 && r.y2.net - r.y2.best > 0);
+  console.log(`\nIDEA OF THE DAY lopsided: variants tried ${Object.keys(FAM.lopsided.grid).reduce((q, k) => q * FAM.lopsided.grid[k].length, 1)}, with 40+ calls in year 1: ${rows.length}, good in year 1: ${g1.length}, also good in year 2: ${h.length}`);
   rows.sort((x, y) => y.y1.net / y.y1.n - x.y1.net / x.y1.n).slice(0, 5).forEach(show); console.log("(the worst of them, by year 1:)"); rows.slice(-2).forEach(show);
   if (process.env.ALL) { console.log("ALL:"); rows.forEach(show); } }
 // THE WATCH LIST (ultron/watchlist.json): each strategy fixed as found, scored only on the days after its found-on date

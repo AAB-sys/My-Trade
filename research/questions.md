@@ -225,3 +225,8 @@ Not profits, tendencies. To be checked with real volume on the saved days (growi
 - O1 (answered): a day that opens outside yesterday's value area (by time): does it come back inside, and does it close there? Two years of NIFTY 50 (519 days): opened below on 162 days, opened above on 182. A 5-minute close back inside came on 53% of both; the day closed inside only 15%; the afternoon moved toward yesterday's value only 48%. Plain: an open outside yesterday's value usually STAYS outside at the close (85%), even when it pokes back in. Today it closed exactly on yesterday's VAL.
 - O2 (open): when the low of the day is made before 10:00, how often is it still the low at the close? (Idea 30's trade did not pay, but the low itself may hold.)
 - O3 (open): the noon "outside the value area" afternoon: on the volume days it came back 59%, two years say it went on 53%. Is the difference the gap days? Split by open inside / outside yesterday's value.
+
+## 18 Dec
+- O2 (answered): when the low made before 10:00 is still not broken at 11:00, is it the day's low at the close? Two years of NIFTY 50 (520 days): 325 such days, it held 200 times (62%). The high the same way: 314 days, held 64%. Overall the day's low is made before 10:00 on 38% of days, the high on 38%.
+- O4 (open): after a noon Double shape, the afternoon went up 61% on the 57 volume days but down 54% on two years. Is it the up-trend of the last weeks? Split the volume days by the 10-day direction.
+- O5 (open): a P shape formed after 13:30: does the close come at or above the VAH more often than not?
