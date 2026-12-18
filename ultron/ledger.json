@@ -1879,6 +1879,91 @@
     }
    },
    "notes": "Low at 09:55, climbed in steps all day, closed back at yesterday's VAL. No rule READY."
+  },
+  {
+   "date": "2026-12-18",
+   "paper": {
+    "NIFTY 50": {
+     "signals": 17
+    },
+    "NIFTY BANK": {
+     "signals": 16
+    },
+    "SENSEX": {
+     "signals": 8
+    }
+   },
+   "signals": {
+    "signals": {
+     "NIFTY 50": {
+      "calls": 2,
+      "won": 0,
+      "pts": -22.6,
+      "list": [
+       "12:40 rising wedge PE trail -6.45",
+       "13:25 double top PE reclaim -16.15"
+      ]
+     },
+     "NIFTY BANK": {
+      "calls": 2,
+      "won": 2,
+      "pts": 30.55,
+      "list": [
+       "13:45 double bottom CE trail 14.85",
+       "14:35 rising wedge PE trail 15.7"
+      ]
+     },
+     "SENSEX": {
+      "calls": 2,
+      "won": 0,
+      "pts": -68.62,
+      "list": [
+       "13:25 double top PE reclaim -56.22",
+       "14:25 triple top CE trail -12.4"
+      ]
+     }
+    },
+    "db": {
+     "table": 1,
+     "shadow": 2,
+     "shadowOnly": 1,
+     "shadowOnlyPoints": -1.45
+    }
+   },
+   "vp_nifty50": {
+    "break": [],
+    "shape": [
+     [
+      "13:55",
+      "CE P",
+      39.35
+     ]
+    ],
+    "impulse": "not scored (no tool)"
+   },
+   "vp_other": {
+    "NIFTY BANK": {
+     "break": [],
+     "shape": [
+      [
+       "14:05",
+       "CE P",
+       92.9
+      ]
+     ]
+    },
+    "SENSEX": {
+     "break": [],
+     "shape": [
+      [
+       "14:25",
+       "CE P",
+       53.61
+      ]
+     ]
+    }
+   },
+   "notes": "Drop at the open, climbed above yesterday's value by 10:30, P after 13:45, close at the VAH. No rule READY."
   }
  ]
 }
