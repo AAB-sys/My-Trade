@@ -734,6 +734,38 @@ branch from `main`.
   before. No rule reads it and it gives no call.
   `python3 lab/check_footprint.py` (44 checks: the packet against Dhan's library's layout, buy or sell, the placing, the minutes, the
   reconnect, the copy saved and read back, the half-hour stop, the day summaries, the minutes changed by each packet).
+- AAA_V3 (19 December, the owner: "we have stocks also on the AAA_V2 page right ?" (no: the three indices only), then "make a replica of AAA_V2
+  and give name as AAA_V3 and add stocks there. Each and every stock i want to be added and listed on the new page from every index"; asked which
+  stocks: "Every Dhan stock, no index"; asked what the Footprint does for a stock: "Stocks too, from opening"): a work family of its own, pull
+  requests titled "AAA_V3_". The capsule after AAA_V2 on every index page (`static/detail.html`: `tab-aaa3`, `showAaa3`, `fitAaa3`, `#aaa3-chart`,
+  resting through `aaa3Shown`, the touch pad's scroll through `aaa3Scroll`) opens `/aaa-v3?index=<name>` (`main.py` `aaa_v3_page`, in `PAGE_EXACT`),
+  the page `static/aaa3.html` with `static/aaa3draw.js`, `static/aaa3ind.js` and `static/aaa3fp.js`: COPIES of AAA_V2's four files, everything
+  as AAA_V2's, its settings, layouts, templates, indicators and drawings under its own keys (`aaaV3`, `aaaV3Layouts`, `aaaV3Templates`,
+  `aaaV3Indicators...`, `aaaV3Drawings:<name>`, ...). AAA_V2's files are NOT changed; a change to AAA_V2 does not reach AAA_V3 by itself.
+  What differs: the box at the top left of each chart (the index's name in AAA_V2) is a button that opens a search box (`pickName`): the three
+  indices, then EVERY NSE share on Dhan's instrument list (3,261 on 19 December: series EQ, SM, BE, ST, BZ and the rest; not bonds, debentures,
+  ETFs or the BSE's rows), the whole list scrolling, typing narrows it by symbol or name (the symbol itself, then symbols starting so, then a
+  word of the name starting so, then the rest that hold it); arrow keys, Enter, Escape. A stock is "NSE:<symbol>" in the server and the page,
+  shown without "NSE:". The first chart keeps a stock it showed (otherwise, as AAA_V2, it opens on the index page's index: Claude's choice, so a
+  stock is not lost each time the page opens). The notes say "the stock's own volume" for a stock.
+  The server: `dhan.py` reads the stocks from the instrument list it already reads (`_read_option_ids`: segment E, exchange type ES, on the NSE;
+  `stock_of`, `stock_list`; the tick in paise, so RELIANCE's 10.0000 is 10 paise), and every chart and quote request is made from
+  `instrument(name)`: an index exactly as before (IDX_I, INDEX; `lab/check_stocks.py` runs origin/main's dhan.py beside it and the requests and
+  answers are byte for byte the same), a stock NSE_EQ, EQUITY, with its volume (`_bars(volume=True)`, `fold` adds it). A stock's chart form is
+  remembered apart (`_stock_form`), its minute candles kept 30 s (an index 10). The routes, only AAA_V3 asks them: `GET /stocks` (every stock,
+  [symbol, name, series]), `/stocks/{symbol}/detail` (as an index's, `stock_detail_cache`), `/history` (`dhan.deep_history`), `/volume` (the
+  stock's own candle volume in the futures-volume answer's shape) and `/footprint`. Live: `/ws?live=NSE:<symbol>` is accepted for a known stock;
+  `stream_forever` adds the stocks the pages show to its ONE connection in Full mode (request 21, NSE_EQ), only after an index price came on it,
+  each packet's price folded and pushed as an index's tick; `tick_forever`'s poll carries them beside the option contracts in the same request
+  (the indices' part unchanged; with only stocks shown the three indices ride with them). `stocks.py`: the stocks on the feed, each stock's
+  FOOTPRINT from its own trades (the day's volume less the packet before's, a buy or a sell by `footprint.side_of`, at the stock's price, per
+  minute, 09:15 to 15:30) in rows of a step of its price (`row_unit`: about a ten-thousandth of the price, never finer than its tick; RELIANCE
+  0.20, MRF 20), recorded only while a page shows the stock, from that moment, TODAY only, in memory only (a restart loses it), at most 40
+  stocks; a stock no page has shown for 10 minutes is forgotten (`stocks_forever`: its live candles, its kept answers, `dhan.drop_cached`); two
+  connections ending within 30 s of adding stocks stop them for half an hour (as the futures). `aaa3fp.js` draws a stored row at row x step
+  (`U()`, from the answer's `row`; 1 for an index, so an index's footprint is AAA_V2's), the row sizes in rupees for a stock, shares not lots.
+  `/health` `feed.stocks`. No rule reads a stock and nothing gives a call. `python3 lab/check_stocks.py` (74 checks: the list, the requests old
+  against new, the packets, the footprint, forgetting, the routes, the live connection, the poll, the feed adding a stock after an index price).
 - The server's own Dhan token (19 November, the owner: "what about TOTP option on Dhan ?", "yes, build it"): with `DHAN_PIN` and
   `DHAN_TOTP_SECRET` set in the host's settings (never in the repo or a chat), `dhan.py` makes a 24-hour token itself
   (`renew_token`: POST `auth.dhan.co/app/generateAccessToken` with the client id, the PIN and the 6-digit code, `totp_code`): each

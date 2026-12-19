@@ -27,6 +27,17 @@ pictures are copied.** Where Chartink draws a tool more simply than its name sug
   - `static/aaa2draw.js`: the drawing tools.
   - `static/aaa2ind.js`: the indicators.
 
+## AAA_V3: the same page with every NSE stock
+
+- **Where:** the capsule after AAA_V2 on every index page. It opens `/aaa-v3?index=<name>` (`static/aaa3.html`).
+- **What it is:** a copy of the AAA_V2 page. It has the same tools, indicators, layouts and Footprint, with these differences:
+  - Each chart's name box opens a search box with the three indices and every NSE stock on Dhan's instrument list.
+  - A stock's candles carry its own volume.
+  - A stock's Footprint is its own trades. The server records them only while a page shows the stock, from that moment, today only.
+- **Files:** `static/aaa3.html`, `static/aaa3draw.js`, `static/aaa3ind.js` and `static/aaa3fp.js`, copies of AAA_V2's four files.
+- **Kept apart from AAA_V2:** its settings sit under its own keys in this browser. Its drawings for an index are separate from AAA_V2's.
+- **No rule:** it gives no call and decides nothing.
+
 ## Drawing tools (90, in the toolbar's order)
 
 **What all drawing tools share:**
