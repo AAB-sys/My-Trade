@@ -1828,6 +1828,33 @@
     split.addEventListener("keydown", (e) => { const step = e.key === "ArrowLeft" ? 24 : e.key === "ArrowRight" ? -24 : 0; if (!step) return; e.preventDefault(); hold(); putSide(sideW === 0 && step > 0 ? SIDE_MIN : sideW + step, true); letGo(); });
   }
 
+  // ---------------------------------------------------------------- AAA_V1 on a laptop: the touch pad (the owner, 19 December: "candles jump and zoom, i use laptop touchpad")
+  // The chart library zooms on a wheel event's up-or-down part and slides on its sideways part, both at once. A touch pad's two fingers send
+  // many small events with a little of both, so the candles jumped and zoomed and the page itself never moved. The owner's choice: two
+  // fingers up or down scroll the index page and the chart stays still; sideways slides the chart, with no zoom mixed in; a pinch (the
+  // browser sends it with ctrlKey) and a mouse's wheel zoom as before. Claude's choice, how a mouse's wheel is told from a touch pad: a
+  // wheel moves in whole notches (lines or pages, or wheelDeltaY a multiple of 120 with nothing sideways); a touch pad sends anything else.
+  // PAD_UPDOWN: "page" (the owner's choice) or "still" (the chart stays still and the page too).
+  if (EMBED && !FLOW && window.parent !== window) {
+    const PAD_UPDOWN = "page", PAD_GAP = 150, PAD_LOCK = 4, ours = new WeakSet();
+    let last = 0, pad = false, axis = "", sx = 0, sy = 0;
+    const wheelOf = (e) => e.deltaMode !== 0 || (e.deltaX === 0 && e.wheelDeltaY !== 0 && e.wheelDeltaY % 120 === 0);
+    $("chart").addEventListener("wheel", (e) => {
+      if (ours.has(e) || e.ctrlKey) return;                        // our own sideways event, or a pinch: the library's, as before
+      const now = performance.now();
+      if (now - last > PAD_GAP) { pad = false; axis = ""; sx = 0; sy = 0; }   // a new movement of the fingers
+      last = now;
+      if (!pad && wheelOf(e)) return;                              // a mouse's wheel: the library zooms, as before
+      pad = true; e.stopPropagation(); e.preventDefault();
+      if (!axis) { sx += e.deltaX; sy += e.deltaY; if (Math.abs(sx) + Math.abs(sy) < PAD_LOCK) return; axis = Math.abs(sx) > Math.abs(sy) ? "x" : "y"; }
+      if (axis === "x") {                                          // sideways: the library slides the chart, as it does now, without the zoom
+        if (!e.deltaX) return;
+        const side = new WheelEvent("wheel", { deltaX: e.deltaX, deltaY: 0, deltaMode: e.deltaMode, clientX: e.clientX, clientY: e.clientY, screenX: e.screenX, screenY: e.screenY, bubbles: true, cancelable: true, view: window });
+        ours.add(side); e.target.dispatchEvent(side);
+      } else if (PAD_UPDOWN === "page" && e.deltaY) parent.postMessage({ aaaScroll: e.deltaY }, location.origin);
+    }, { capture: true, passive: false });
+  }
+
   // ---------------------------------------------------------------- staying connected, as the other pages do
   async function beat() {
     try {
