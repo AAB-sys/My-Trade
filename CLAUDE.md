@@ -766,6 +766,16 @@ branch from `main`.
   above the index and Put OI strike at or below it (and the five biggest of each side) in memory for the day, and the day's
   save writes them as `indices[name]["oi_walls"]`. /health shows `feed.oi_walls`. A restart loses the looks made before it.
   No page and no rule reads them. Test: `python3 lab/check_oi_walls.py`.
+- The long history of NIFTY BANK and SENSEX for the research (19 December, the owner, asked "shall I make the server save the long NIFTY BANK and
+  SENSEX history?": "yes build both"): the research had NIFTY 50's 5-minute candles from January 2023 but NIFTY BANK's and SENSEX's only from the end
+  of August 2026. `main.long_history_forever`, outside market hours (a weekend, before 09:00 or from 15:45 IST), ten minutes after the start, then
+  every half hour at most 3 times a day until done: `long_history_once` asks Dhan for each one's 5-minute candles as far back as Dhan gives them
+  (`dhan.history`, 90-day pieces, the newest first, until a piece Dhan has nothing for or refuses; at most 41 pieces, about ten years) and puts one
+  file an index on the data branch, `history/long/NIFTYBANK_5min.csv` and `history/long/SENSEX_5min.csv` (the Download's six columns: Date, Time,
+  Open, High, Low, Close), with the daily save's token (`record.push_bytes`). A file already there (`long_history_listed`) is not asked for again: the
+  daily save keeps every session from then on. `/health` shows `feed.long_history` (ok, the file, the first and last day, the candles, the pieces,
+  why it stopped, or the problem). No page, no rule and no daily save reads it or is changed by it; only the research does.
+  `python3 lab/check_long_history.py` (21 checks, a stand-in for Dhan and GitHub).
 
 - ONE SET OF NUMBERS on the Volume Profile page (17 November, the owner: "Make all the values same as the chart and same on the
   panel so they never disagree ... Match every number and keep the logic same so new numbers will work according to the logic
