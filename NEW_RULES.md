@@ -875,3 +875,57 @@ its signal, or the 14:40 candle has closed); a call shows the same line solid wh
 table left the page on 2 December, so the sentence now says the signals appear on the chart and in the table under the strategy's own name.
 `lab/newrule-check.js` X1 to X11 (the settings, the line, both sides, no previous day, the wrong side of the open, the 0.25 ATR, the window, one
 call a day, its own exit, off until ticked, and on the 16 real saved days every call stands on yesterday's open and no other strategy's call changes).
+
+## Strategies: Untouched Busiest Price (19 December): all three indices
+
+The owner, 19 December, asked whether nothing new was to be built, told that idea 159 of the research was ready: "yes build both". A new tick
+under Settings > Strategies, off until ticked, run on its own, on NIFTY 50, NIFTY BANK and SENSEX. No other rule or strategy is changed by it.
+
+**What it is.** Each earlier session has a busiest price: the price it spent the most time at, counted from its own candles (24 equal rows from
+the session's low to its high, each candle spread over the rows it covers by its share of the candle's range; the middle of the busiest row).
+It is counted with TIME, not volume, as it was tested: it is not the Volume Profile page's POC, which weighs the futures volume, and the name says
+"busiest price" so the two are not taken for each other. A session's busiest price stays "untouched" until a later session's low to high takes it
+in (the idea comes from the owner's Volume Profile Signal document, where such a price is called a naked POC and used as a target). Today's lines
+are the untouched busiest prices of the 2nd, 3rd and 4th sessions before today; yesterday's own is not one. From the 09:30 to the 14:40 candle
+(entries 09:35 to 14:45): the first close 0.25 ATR above such a line, on a day that opened below it, gives Buy CE at the next candle's open; the
+first close 0.25 ATR below one, on a day that opened above it, gives Buy PE. Of several lines, the one nearest the open (a close past a farther
+line is past the nearer one first). Once a side a day, taken or not, so a day can give one Buy CE and one Buy PE. A close past the line before
+09:30 does not use it up (as tested). The sessions are those of the candles before today that the page holds (four); with fewer, fewer lines.
+`NewRule.UNTOUCHED`, `busiestPriceOf`, `untouchedLinesOf`, `untouchedStep` in `static/newrule.js`. The lines are counted from the candles of the
+time frame shown; the numbers below are on 5-minute candles.
+
+**Its own exit.** Previous Day Break's: the stop starts 2 ATR beyond the line and trails 3 ATR behind the best close, never back; out at the
+first close past it, or at the day's end.
+
+**Numbers** (run on its own through this engine, index points only; NIFTY 50's four years, NIFTY BANK's and SENSEX's saved days to 18 December;
+the built strategy gives the research's calls exactly, all 168 of them):
+
+| | Days | Calls | Won | Points | First half | Second half | Buy CE | Buy PE |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| NIFTY 50 | 958 | 146 | 78 | +3,893 | +1,558 | +2,335 | +1,190 | +2,703 |
+| NIFTY BANK | 78 | 9 | 6 | +1,026 | +644 | +383 | +253 | +774 |
+| SENSEX | 75 | 13 | 9 | +2,477 | +1,538 | +939 | +653 | +1,824 |
+
+The tests of the research (8 December, and in every re-check since): positive in both halves on all three indices; NIFTY 50 positive in every
+year (2023 +232, 2024 +1,451, 2025 +517, 2026 +1,658 on 8 December's count) and still +1,885 without its five best calls; better than the same
+exit entered at random candles by 0.83 / 0.56 / 1.87 ATR a call; its neighbours hold (33 of 36 settings, and 71 of a second grid of 108, the
+failures one NIFTY BANK half by a few points). With nine other prices of the older day as the line, the busiest price was the best. As a floor or
+a ceiling (the price coming to the line and turning back) it fails: these lines do not hold, a close through them carries on.
+
+**What to know before trusting it.** NIFTY BANK rests on 9 calls and SENSEX on 13; one day, 15 September 2026, gave +681 of NIFTY BANK's points
+and +1,007 of SENSEX's. NIFTY 50's four years carry the evidence. It cannot be tested with the futures volume (the long history has none), so it
+is built as tested, with time at each price.
+
+**On the page.** Ticked, the chart draws the line nearest above the open (while Buy CE can still come) and the line nearest below it (while Buy
+PE can), dashed, named "busiest price" with the day it came from (for example "busiest price 27 Nov"), until the strategy has given its signal on
+that side or the 14:40 candle has closed; a call shows its line solid while it is open, and the line leaves the chart when the call ends. The
+call's arrow stays. Its row in the table: the signal candle's time, Buy CE or Buy PE, "Rule:- Untouched Busiest Price" with "busiest price 27 Nov"
+and the figure under it. Checked in a browser on the saved candles, this branch against main: with the old ticks (all of them, and none) the
+chart's marks, its price lines and the table are the same at 5 saved moments on each of the three indices (2 December at 10:00 and 15:45, 19 November
+at 12:00, 16 December at 11:00, 18 December at 13:00); ticked, it only adds. An example, 2 December 2026, NIFTY 50: 27 November's busiest price was
+25,687.47; 30 November and 1 December never came back to it; 2 December opened above it at 25,800.70 and the 09:30 candle closed at 25,676.15:
+Buy PE in at 25,674.60, out on the trail at 25,610.65, +63.95. The same morning NIFTY BANK +203.05 and SENSEX +95.37.
+`lab/newrule-check.js` U1 to U12 (the settings, the busiest price, the lines and their ages, a line traded through, both sides, the nearest
+line, the 0.25 ATR, before 09:30, the window, once a side a day, its own exit, off until ticked, 2 December 2026 on all three indices from the
+saved candles in `lab/untouched-2026-12-02.json`, and on the 16 real saved days every call stands on such a line and no other strategy's call
+changes).
