@@ -1695,6 +1695,9 @@
   // AAA_V1 on a phone (26 November): the chart's page flows and says how tall it is; the frame takes that height, so nothing in it is cut and the index page scrolls over it
   window.addEventListener("message", (e) => { if (e.origin !== location.origin || !e.data || typeof e.data.aaaHeight !== "number") return;
     const f = document.querySelector("#aaa-chart iframe"); if (f && e.source === f.contentWindow && e.data.aaaHeight > 200) f.style.height = Math.min(e.data.aaaHeight, 6000) + "px"; });
+  // AAA_V1 on a laptop's touch pad (19 December): two fingers moved up or down over its chart scroll this page; the chart's page says by how much.
+  window.addEventListener("message", (e) => { if (e.origin !== location.origin || !e.data || typeof e.data.aaaScroll !== "number" || !isFinite(e.data.aaaScroll)) return;
+    const f = document.querySelector("#aaa-chart iframe"); if (f && e.source === f.contentWindow) window.scrollBy(0, Math.max(-400, Math.min(400, e.data.aaaScroll))); });
   // AAA_V2 (29 November): open -> this page's own chart and rows make room for AAA_V2's chart page of this index (static/aaa2.html);
   // another capsule -> it rests (no live connection, nothing asked) and is kept, as AAA_V1's is. It reads and writes nothing of this page.
   function showAaa2(on) {
