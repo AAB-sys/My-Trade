@@ -764,6 +764,12 @@ def _intraday(name: str, minutes: int, days_back: int) -> list:
 
 
 HISTORY_PIECE_DAYS = 90  # Dhan gives minute candles for at most about 90 days in one request
+# The time asked from on each piece's first day (19 December, the owner: "yes fix the candle download"). Dhan leaves out a candle
+# stamped exactly at fromDate: asked from "09:15:00", the first day of every piece came without its 09:15 candle (the 5-minute files
+# on the data branch lacked it on one day in each 90 days, 2023-07-28, 2024-01-24, 2026-09-21 among them; the 1-minute volume file
+# began 2026-09-30 at 09:16). Asked from one minute earlier, that candle is in, and nothing before 09:15 is (no index candle is
+# stamped between 09:08 and 09:15, and history() keeps only candles inside the session).
+PIECE_FROM = "09:14:00"
 
 
 def history(name: str, minutes: int, first: date, last: date) -> list:
@@ -771,7 +777,7 @@ def history(name: str, minutes: int, first: date, last: date) -> list:
     (the owner, 1 November: two years of NIFTY 50 candles for a replay of the Calls with Signals rules; "Download candles"
     on the Main Menu). Dhan answers at most about 90 days in one request, so the span is asked for in pieces, one request
     a piece, each taking its turn in the usual pacing; the date form is the one Dhan's own document shows for the minute
-    candles ("2024-09-11 09:15:00"), with the plain dates as the fallback, and the candle size as text first, then as a
+    candles ("2024-09-11 09:15:00", asked from PIECE_FROM so the first candle is in), with the plain dates as the fallback, and the candle size as text first, then as a
     number, as _chart does; the form that works is kept for the next piece. A piece Dhan has no candles for (older than
     it keeps) is simply empty. A refusal of any other kind stops the download with its reason."""
     if name not in QUOTE_IDS:
@@ -789,7 +795,7 @@ def history(name: str, minutes: int, first: date, last: date) -> list:
         for form, style in tries:
             body = {**base, "interval": str(minutes) if style == "text" else int(minutes)}
             if form == "span":
-                body["fromDate"], body["toDate"] = f"{start.isoformat()} 09:15:00", f"{end.isoformat()} 15:30:00"
+                body["fromDate"], body["toDate"] = f"{start.isoformat()} {PIECE_FROM}", f"{end.isoformat()} 15:30:00"
             else:
                 body["fromDate"], body["toDate"] = start.isoformat(), (end + timedelta(days=1)).isoformat()
             try:
@@ -1587,7 +1593,7 @@ def future_history(name: str, minutes: int, first: date, last: date) -> dict:
         for form, style in ([known] + [x for x in shapes if x != known] if known else shapes):
             body = {**base, "interval": str(minutes) if style == "text" else int(minutes)}
             if form == "span":
-                body["fromDate"], body["toDate"] = f"{start.isoformat()} 09:15:00", f"{end.isoformat()} 15:30:00"
+                body["fromDate"], body["toDate"] = f"{start.isoformat()} {PIECE_FROM}", f"{end.isoformat()} 15:30:00"
             else:
                 body["fromDate"], body["toDate"] = start.isoformat(), (end + timedelta(days=1)).isoformat()
             try:
