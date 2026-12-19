@@ -1044,6 +1044,107 @@ async def volume_history_forever() -> None:
         await asyncio.sleep(1800)
 
 
+# The long history of NIFTY BANK and SENSEX for the research (19 December, the owner, asked "shall I make the server save the long NIFTY
+# BANK and SENSEX history?": "yes build both"): the research had NIFTY 50's 5-minute candles from January 2023 (saved through Download
+# candles) but NIFTY BANK's and SENSEX's only from the end of August 2026. Outside market hours the server asks Dhan for each one's
+# 5-minute candles as far back as Dhan gives them (dhan.history, one piece of 90 days a request, the newest first, until Dhan has nothing
+# older: an empty piece or a refusal) and puts one file an index on the data branch, history/long/<INDEX>_5min.csv, the Download's six
+# columns. A file already there is not written again (the daily save keeps every session from then on); a pass that fails tries again
+# half an hour later, at most three times a day. No page, no rule and no daily save reads it or is changed by it.
+LONG_HISTORY_INDICES = ("NIFTY BANK", "SENSEX")
+LONG_HISTORY_DIR = "history/long"
+LONG_HISTORY_MAX_PIECES = 41   # about ten years of 90-day pieces: a stop of its own, should Dhan never answer empty
+LONG_HISTORY_TRIES = 3         # passes a day while a file is missing
+LONG_HISTORY: dict = {}        # name -> what the last pass found, for /health
+
+
+def long_history_file(name: str, today: date) -> dict:
+    """One index's 5-minute candles back to Dhan's first: {"lines", "candles", "first_day", "last_day", "pieces", "stopped"}, oldest
+    first. Raises dhan.DhanError on a token or network fault, or when Dhan gives no candle at all."""
+    pieces, end, stopped = [], today, f"the stop of {LONG_HISTORY_MAX_PIECES} pieces"
+    for _ in range(LONG_HISTORY_MAX_PIECES):
+        start = end - timedelta(days=dhan.HISTORY_PIECE_DAYS - 1)
+        try:
+            bars = dhan.history(name, 5, start, end)
+        except dhan.DhanError as exc:
+            if exc.kind != "other" or not pieces:
+                raise
+            stopped = f"Dhan refused {start.isoformat()} to {end.isoformat()}: {exc.message}"[:200]
+            break
+        if not bars:
+            stopped = f"Dhan has no candles from {start.isoformat()} to {end.isoformat()}"
+            break
+        lines = []
+        for b in bars:
+            t = datetime.fromtimestamp(b["time"], dhan.IST)
+            lines.append(f"{t:%Y-%m-%d},{t:%H:%M},{b['open']:.2f},{b['high']:.2f},{b['low']:.2f},{b['close']:.2f}")
+        pieces.append(lines)
+        end = start - timedelta(days=1)
+    rows = [line for lines in reversed(pieces) for line in lines]
+    if not rows:
+        raise dhan.DhanError("other", stopped)
+    return {"lines": ["Date,Time,Open,High,Low,Close"] + rows, "candles": len(rows), "first_day": rows[0][:10], "last_day": rows[-1][:10],
+            "pieces": len(pieces), "stopped": stopped}
+
+
+def long_history_listed() -> set:
+    """The names of the files already in history/long on the data branch (none when the folder is not there). Raises record.RecordError."""
+    try:
+        with record._github() as http:
+            got = http.get(f"/repos/{record.REPO}/contents/{LONG_HISTORY_DIR}", params={"ref": record.BRANCH})
+            if got.status_code == 404:
+                return set()
+            if got.status_code != 200:
+                raise record._why(got, "listing history/long on the data branch")
+            return {item.get("name", "") for item in got.json() if isinstance(item, dict)}
+    except httpx.HTTPError as exc:
+        raise record.RecordError(f"GitHub could not be reached ({type(exc).__name__})") from exc
+
+
+def long_history_once(today: date) -> bool:
+    """One pass: each index's file written to the data branch unless it is there already; what happened is kept in LONG_HISTORY.
+    Returns True when every file is on the data branch. Never raises."""
+    at = datetime.now(dhan.IST).isoformat(timespec="seconds")
+    try:
+        have = long_history_listed()
+    except Exception as exc:  # noqa: BLE001 - GitHub's answer is the finding; the next pass tries again
+        for name in LONG_HISTORY_INDICES:
+            LONG_HISTORY[name] = {**LONG_HISTORY.get(name, {}), "at": at, "ok": False, "problem": str(getattr(exc, "message", exc))[:200]}
+        return False
+    for name in LONG_HISTORY_INDICES:
+        rel = f"{LONG_HISTORY_DIR}/{name.replace(' ', '')}_5min.csv"
+        seen = {"at": at, "ok": False, "file": rel, "saved_earlier": False, "first_day": None, "last_day": None, "candles": 0, "pieces": 0, "stopped": None, "problem": None}
+        if rel.rsplit("/", 1)[1] in have:
+            seen.update(ok=True, saved_earlier=True)
+        else:
+            try:
+                got = long_history_file(name, today)
+                record.push_bytes(rel, ("\n".join(got["lines"]) + "\n").encode(), f"Long history {name} 5 min, {got['first_day']} to {got['last_day']}")
+                seen.update(ok=True, **{k: got[k] for k in ("first_day", "last_day", "candles", "pieces", "stopped")})
+            except Exception as exc:  # noqa: BLE001 - a refusal is the finding; the next pass tries again
+                seen["problem"] = str(getattr(exc, "message", exc))[:200]
+                log.warning("long history, %s: %s", name, seen["problem"])
+        LONG_HISTORY[name] = seen
+    return all(LONG_HISTORY[name]["ok"] for name in LONG_HISTORY_INDICES)
+
+
+async def long_history_forever() -> None:
+    """Outside market hours (as volume_history_forever: a weekend, before 09:00 or from 15:45 IST), ten minutes after the start, then every
+    half hour at most LONG_HISTORY_TRIES times a day, until both files are on the data branch."""
+    if not record.TOKEN:
+        return
+    await asyncio.sleep(600)
+    tries: dict = {}
+    while True:
+        now = datetime.now(dhan.IST)
+        quiet = now.weekday() >= 5 or now.hour < 9 or (now.hour, now.minute) >= (15, 45)
+        if quiet and tries.get(now.date(), 0) < LONG_HISTORY_TRIES:
+            tries = {now.date(): tries.get(now.date(), 0) + 1}
+            if await asyncio.to_thread(long_history_once, now.date()):
+                return
+        await asyncio.sleep(1800)
+
+
 async def give_memory_back_forever() -> None:
     """Once a minute the allocator's free memory goes back to the system (memwatch.give_back; 9 October: 265 MB held
     free against 36 MB in use, and the server grew towards Render's 512 MB), after a full run of the garbage collector
@@ -1088,6 +1189,7 @@ async def lifespan(app: FastAPI):
         tasks.append(asyncio.create_task(token_forever()))
         tasks.append(asyncio.create_task(volume_forever()))
         tasks.append(asyncio.create_task(volume_history_forever()))
+        tasks.append(asyncio.create_task(long_history_forever()))  # NIFTY BANK's and SENSEX's long history for the research (19 December)
         tasks.append(asyncio.create_task(oi_forever()))
         tasks.append(asyncio.create_task(calls_forever()))
         tasks.append(asyncio.create_task(live_forever()))
@@ -1205,7 +1307,7 @@ def feed_state() -> dict:
             "tick_rate": tick_rate_report(),  # how many ticks a minute each index gets from Dhan, and the longest wait between two (12 November)
             "watch": {"setting": WATCH_SETTING, **watch_state},
             "ids": dhan.id_problem(),  # null, or what Dhan's instrument list says differs from the index ids this code uses
-            "volume_profile": {"page_file": (STATIC / "volume.html").is_file() and (STATIC / "volprofile.js").is_file(), **dhan.volume_report()}, "volume_history": VOLUME_HISTORY, "oi_walls": dhan.oi_report(), "deep_history": dhan.deep_report(), "footprint": footprint.report(),  # the Volume Profile page's check (13 November)
+            "volume_profile": {"page_file": (STATIC / "volume.html").is_file() and (STATIC / "volprofile.js").is_file(), **dhan.volume_report()}, "volume_history": VOLUME_HISTORY, "long_history": LONG_HISTORY, "oi_walls": dhan.oi_report(), "deep_history": dhan.deep_report(), "footprint": footprint.report(),  # the Volume Profile page's check (13 November)
             "option_list": dhan.list_report()}  # what Dhan's instrument list gave (9 October, SENSEX): option ids per underlying, SENSEX's expiries and rows
 
 
