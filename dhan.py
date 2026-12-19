@@ -50,6 +50,12 @@ OPTION_SEGMENT = OPTION_SEGMENTS["NIFTY 50"]
 UNDERLYING = {"NIFTY 50": "NIFTY", "NIFTY BANK": "BANKNIFTY", "SENSEX": "SENSEX"}  # how Dhan's instrument list names the options' underlying
 OPTION_EXCHANGE = {"NIFTY": "NSE", "BANKNIFTY": "NSE", "SENSEX": "BSE"}  # and on which exchange those options are listed
 SCRIP_MASTER_URL = os.environ.get("DHAN_SCRIP_MASTER_URL", "https://images.dhan.co/api-data/api-scrip-master.csv")     # Dhan's security ids of the indices with options
+# AAA_V3's stocks (19 December, the owner: "make a replica of AAA_V2 and give name as AAA_V3 and add stocks there. Each and every stock";
+# asked where the list comes from: "Every Dhan stock, no index"): every equity share of the NSE on Dhan's instrument list (the rows of
+# segment E whose exchange type is ES: about 3,260 on 19 December, the EQ, SM, BE, ST and BZ series alike; not the ETFs, bonds, gold
+# bonds, REITs or InvITs). A stock is named "NSE:<trading symbol>" inside the server, so its name can never be an index's.
+STOCK_PREFIX = "NSE:"
+STOCK_SEGMENT = "NSE_EQ"                         # Dhan's segment of an NSE share (candles, quotes, the feed)
 IST = timezone(timedelta(hours=5, minutes=30))
 PREMIUM_STOP = float(os.environ.get("PREMIUM_STOP", "0.15"))  # the Loss Cutter's premium stop (24 October): LOG ONLY, a fall of 15% of the premium paid is noted on the record (stop15), nothing is sold
 SELL_SHARE = float(os.environ.get("SELL_SHARE", "0.65"))  # the owner's rule (6 October): sell once the premium has fallen by 35% of what was paid, i.e. is at or below this share of it
@@ -538,6 +544,17 @@ def cached(key: tuple, ttl: float, make):
             making.set()
 
 
+def drop_cached(names) -> int:
+    """Forget every kept answer of these names (AAA_V3's stocks no page has shown for a while: the indices' few answers are kept for good,
+    but a day of browsing stocks would otherwise fill the server's memory). Returns how many answers went."""
+    names = set(names)
+    with _cache_lock:
+        gone = [k for k in _cache if isinstance(k, tuple) and len(k) > 1 and k[1] in names]
+        for k in gone:
+            del _cache[k]
+    return len(gone)
+
+
 def _clock() -> datetime:
     """The clock in India (a function of its own so a test can set it)."""
     return datetime.now(IST)
@@ -577,24 +594,49 @@ def keep_for(seconds: float, now: datetime | None = None) -> float:
 
 # ---------------------------------------------------------------- index candles and quotes
 
-def _bars(body: dict) -> list:
-    """Dhan answers a chart request as columns: open[], high[], low[], close[], timestamp[] (epoch seconds)."""
+def is_stock(name: str) -> bool:
+    return isinstance(name, str) and name.startswith(STOCK_PREFIX)
+
+
+def instrument(name: str) -> tuple:
+    """(security id, segment, Dhan's instrument word) of an index, or of a stock ("NSE:RELIANCE", AAA_V3) once the instrument list
+    has been read. Every chart and quote request is made from it: for an index exactly what it always was (IDX_I, INDEX)."""
+    if name in QUOTE_IDS:
+        return QUOTE_IDS[name], SEGMENT, "INDEX"
+    if is_stock(name):
+        found = stock_of(name)
+        if found:
+            return found["id"], STOCK_SEGMENT, "EQUITY"
+    raise DhanError("other", f"no Dhan id for {name}")
+
+
+def _bars(body: dict, volume: bool = False) -> list:
+    """Dhan answers a chart request as columns: open[], high[], low[], close[], timestamp[] (epoch seconds); with volume (a stock's
+    candles, AAA_V3: a share has a volume of its own, an index has none) the volume[] column too."""
     cols = body.get("data") if isinstance(body.get("data"), dict) and "open" in body["data"] else body
     try:
         times, opens, highs, lows, closes = (cols[k] for k in ("timestamp", "open", "high", "low", "close"))
     except (KeyError, TypeError) as exc:
         raise DhanError("other", f"unexpected chart answer from Dhan: {str(body)[:160]}") from exc
+    vols = (cols.get("volume") or []) if volume and isinstance(cols, dict) else []
     bars = []
-    for t, o, h, l, c in zip(times, opens, highs, lows, closes):
+    for k, (t, o, h, l, c) in enumerate(zip(times, opens, highs, lows, closes)):
         if None in (t, o, h, l, c):
             continue
-        bars.append({"time": int(t), "open": round(float(o), 2), "high": round(float(h), 2), "low": round(float(l), 2), "close": round(float(c), 2)})
+        bar = {"time": int(t), "open": round(float(o), 2), "high": round(float(h), 2), "low": round(float(l), 2), "close": round(float(c), 2)}
+        if volume:
+            try:
+                bar["volume"] = int(float(vols[k]))
+            except (IndexError, TypeError, ValueError):
+                bar["volume"] = None
+        bars.append(bar)
     bars.sort(key=lambda b: b["time"])
     return bars
 
 
 _chart_form: dict = {}  # path -> (the date form, the candle size's form: "text" or "number") Dhan accepted last: asked for first from then on
 _chart_form_at: dict = {}  # path -> when Dhan accepted that form, and what it said before it, for /health (chart_form_report)
+_stock_form: dict = {}  # the same for the stocks' chart requests (AAA_V3), kept apart from the indices'
 
 
 def chart_form_report() -> dict:
@@ -623,7 +665,10 @@ def _chart(path: str, name: str, extra: dict, days_back: int) -> list:
     per request and asked for first next time."""
     first = today_ist() - timedelta(days=days_back)
     start = first.isoformat()
-    base = {"securityId": str(QUOTE_IDS[name]), "exchangeSegment": SEGMENT, "instrument": "INDEX", "oi": False, **extra}
+    sid, segment, kind = instrument(name)  # an index: as it always was; a stock (AAA_V3): NSE_EQ, EQUITY, with its volume
+    base = {"securityId": str(sid), "exchangeSegment": segment, "instrument": kind, "oi": False, **extra}
+    stock = is_stock(name)
+    seen = _stock_form if stock else _chart_form  # a stock's accepted form is remembered apart, so an index's requests are asked as before
     forms = {"tomorrow": (start, (today_ist() + timedelta(days=1)).isoformat()), "today": (start, today_ist().isoformat())}
     if path == "/charts/intraday":
         now = datetime.now(IST).strftime("%Y-%m-%d %H:%M:%S")
@@ -637,7 +682,7 @@ def _chart(path: str, name: str, extra: dict, days_back: int) -> list:
     tries = [(form, "text") for form in forms]
     if "interval" in extra:
         tries += [(form, "number") for form in ("tomorrow", "today", "span now") if form in forms]
-    known = _chart_form.get(path)
+    known = seen.get(path)
     order = [known] + [t for t in tries if t != known] if known in tries else tries
     last = None
     for form, style in order:
@@ -645,12 +690,15 @@ def _chart(path: str, name: str, extra: dict, days_back: int) -> list:
         if style == "number":
             body["interval"] = int(extra["interval"])
         try:
-            bars = _bars(call("POST", path, body))
+            bars = _bars(call("POST", path, body), volume=stock)
         except DhanError as exc:
             if exc.kind != "other":
                 raise
             last = exc
             continue
+        if stock:
+            seen[path] = (form, style)
+            return bars
         if _chart_form.get(path) != (form, style):
             _chart_form_at[path] = {"at": datetime.now(IST).strftime("%H:%M:%S"), "after": last.message if last else None}
             log.warning("Dhan %s: dates as %s (%s to %s)%s accepted%s", path, form, forms[form][0], forms[form][1],
@@ -692,6 +740,8 @@ def fold(bars: list, seconds: int) -> list:
         if out and out[-1]["time"] == start:
             last = out[-1]
             last["high"], last["low"], last["close"] = max(last["high"], b["high"]), min(last["low"], b["low"]), b["close"]
+            if b.get("volume") is not None:  # a stock's candles (AAA_V3); an index's have no volume
+                last["volume"] = (last.get("volume") or 0) + b["volume"]
         else:
             out.append({**b, "time": start})
     return out
@@ -711,7 +761,8 @@ def intraday(name: str, minutes: int, days_back: int = 8) -> list:
     if minutes == 30:
         return cached(("intraday", name, 30, days_back), 10, lambda: fold(intraday(name, 15, days_back), 1800))
     # kept longer while the market rests (keep_for), but not while Dhan refuses these candles and the live ticks' candles stand in for them
-    return cached(("intraday", name, minutes, days_back), lambda: 10 if name in _intraday_problem else keep_for(10), lambda: _intraday(name, minutes, days_back))
+    # a stock (AAA_V3) 30 s: the live ticks carry its candle forming now and the ones just closed, and Dhan's limits are shared with the indices
+    return cached(("intraday", name, minutes, days_back), lambda: 10 if name in _intraday_problem else keep_for(30 if is_stock(name) else 10), lambda: _intraday(name, minutes, days_back))
 
 
 # The longer views on minute candles (29 November, AAA_V2's range presets, the owner: "I have selected 1M data but it is not showing on 5M
@@ -780,9 +831,8 @@ def history(name: str, minutes: int, first: date, last: date) -> list:
     candles ("2024-09-11 09:15:00", asked from PIECE_FROM so the first candle is in), with the plain dates as the fallback, and the candle size as text first, then as a
     number, as _chart does; the form that works is kept for the next piece. A piece Dhan has no candles for (older than
     it keeps) is simply empty. A refusal of any other kind stops the download with its reason."""
-    if name not in QUOTE_IDS:
-        raise DhanError("other", f"no Dhan id for {name}")
-    base = {"securityId": str(QUOTE_IDS[name]), "exchangeSegment": SEGMENT, "instrument": "INDEX", "oi": False}
+    sid, segment, kind = instrument(name)  # raises for a name with no Dhan id
+    base = {"securityId": str(sid), "exchangeSegment": segment, "instrument": kind, "oi": False}
     forms = ["span", "plain"]
     styles = ["text", "number"]
     known = None
@@ -847,7 +897,8 @@ def _deep_entry() -> dict:
 
 def _daily_piece(name: str, first: date, last: date) -> list:
     """Day candles of an index from first to last, both included, each stamped at its day's 9:15 (as daily())."""
-    base = {"securityId": str(QUOTE_IDS[name]), "exchangeSegment": SEGMENT, "instrument": "INDEX", "expiryCode": 0, "oi": False}
+    sid, segment, kind = instrument(name)
+    base = {"securityId": str(sid), "exchangeSegment": segment, "instrument": kind, "expiryCode": 0, "oi": False}
     refusal = None
     for to in ((last + timedelta(days=1)).isoformat(), last.isoformat()):  # Dhan's toDate has been exclusive in some versions (_chart)
         try:
@@ -1120,10 +1171,12 @@ def daily_problem() -> str | None:
 
 def quote(name: str) -> dict:
     """{"last_price": ..., "ohlc": {...}} for an index, refreshed at most every 3 s."""
+    sid, segment, _ = instrument(name)  # an index on IDX_I as ever; a stock (AAA_V3) on NSE_EQ
+
     def make():
-        body = call("POST", "/marketfeed/ohlc", {SEGMENT: [QUOTE_IDS[name]]})
+        body = call("POST", "/marketfeed/ohlc", {segment: [sid]})
         try:
-            return body["data"][SEGMENT][str(QUOTE_IDS[name])]
+            return body["data"][segment][str(sid)]
         except (KeyError, TypeError) as exc:
             raise DhanError("other", f"unexpected quote answer from Dhan: {str(body)[:160]}") from exc
     return cached(("quote", name), keep_for(3), make)
@@ -1240,7 +1293,7 @@ def fetch_detail(name: str, range_key: str, interval_key: str, intervals: dict, 
     }
     return {
         "name": name,
-        "ticker": f"dhan:{QUOTE_IDS[name]}",
+        "ticker": f"dhan:{instrument(name)[0]}",
         "range": range_key,
         "interval": interval_key,
         "summary": summary,
@@ -1318,6 +1371,8 @@ def _read_option_ids() -> dict:
     wanted = set(UNDERLYING.values())
     index_rows = set(LIST_NAMES.values())
     seen_index = {}  # the list's own ids of the indices (checked against QUOTE_IDS: a wrong id would show another instrument's price)
+    shares = {}  # AAA_V3's stocks: {trading symbol: {"id", "name", "series", "tick"}}
+    share_cols = (None, None, None, None)
     today = today_ist().isoformat()
     try:
         with httpx.stream("GET", SCRIP_MASTER_URL, timeout=180, follow_redirects=True) as response:
@@ -1333,8 +1388,19 @@ def _read_option_ids() -> dict:
                                col("SYMBOL_NAME"), col("TRADING_SYMBOL"), col("EXCH_ID"), col("CUSTOM_SYMBOL"), col("LOT"))
                     if None in columns[:5]:
                         raise DhanError("other", f"Dhan's instrument list has an unexpected header: {', '.join(row)[:160]}")
+                    share_cols = (col("SEGMENT"), col("EXCH_INSTRUMENT"), col("SERIES"), col("TICK"))  # AAA_V3's stocks (19 December)
                     continue
                 sid, instrument, expiry, strike, side, symbol, trading, exchange, custom, lot_text = (row[i] if i is not None and i < len(row) else "" for i in columns)
+                if instrument.strip().upper() == "EQUITY":  # an NSE share (AAA_V3): segment E, exchange type ES; ETFs, bonds and the like are not stocks
+                    segment_text, kind, series, tick = (row[i].strip().upper() if i is not None and i < len(row) else "" for i in share_cols)
+                    label = trading.strip().upper()
+                    if exchange.strip().upper() == "NSE" and segment_text == "E" and kind == "ES" and label:
+                        try:
+                            shares[label] = {"id": int(float(sid)), "name": (custom.strip() or symbol.strip() or label)[:60], "series": series[:4],
+                                             "tick": round(float(tick) / 100, 4) if tick else 0.05}  # the list writes the tick in paise
+                        except ValueError:
+                            pass
+                    continue
                 if instrument.strip().upper() == "INDEX":
                     label = (symbol.strip() or trading.strip()).upper()
                     if label in index_rows and label not in seen_index:
@@ -1382,6 +1448,11 @@ def _read_option_ids() -> dict:
                     continue
     except httpx.HTTPError as exc:
         raise DhanError("network", f"Dhan's instrument list could not be fetched ({type(exc).__name__}: {str(exc)[:100]})") from exc
+    if shares:  # kept whatever the options give (a list without them is still a list of stocks)
+        with _option_ids_lock:
+            _stocks.clear()
+            _stocks.update(shares)
+            _stocks_meta.update(read_at=datetime.now(IST).isoformat(timespec="seconds"), count=len(shares), version=_stocks_meta.get("version", 0) + 1)
     if not found:
         raise DhanError("other", "Dhan's instrument list had no NIFTY or BANKNIFTY options in it")
     counts = {}
@@ -1402,6 +1473,40 @@ def _read_option_ids() -> dict:
     if problem := id_problem():
         log.warning("Dhan ids: %s", problem)
     return found
+
+
+_stocks: dict = {}  # AAA_V3: every NSE share on the instrument list, {trading symbol: {"id", "name", "series", "tick"}}, once read
+_stocks_meta: dict = {"read_at": None, "count": 0, "version": 0}
+
+
+def stock_of(name: str) -> dict | None:
+    """A stock ("NSE:RELIANCE", or the bare trading symbol) as the instrument list gives it, or None (unknown, or the list not read yet)."""
+    label = (name[len(STOCK_PREFIX):] if is_stock(name) else str(name or "")).strip().upper()
+    with _option_ids_lock:
+        found = _stocks.get(label)
+    return {"symbol": label, **found} if found else None
+
+
+def stock_list() -> tuple:
+    """(every stock as [trading symbol, name, series], sorted by symbol; the list's version). Starts the instrument list's read when it is
+    missing or old (option_ids); raises DhanError while it has never been read."""
+    try:
+        option_ids()
+    except DhanError:
+        pass  # the options may be missing while the stocks are there; an unread list says so below
+    with _option_ids_lock:
+        rows = sorted([sym, s["name"], s["series"]] for sym, s in _stocks.items())
+        version = _stocks_meta.get("version", 0)
+    if not rows:
+        with _option_ids_lock:
+            value = _option_ids["value"]
+        raise value if isinstance(value, DhanError) else DhanError("other", "Dhan's instrument list is still being read")
+    return rows, version
+
+
+def stocks_report() -> dict:
+    with _option_ids_lock:
+        return dict(_stocks_meta)
 
 
 _index_ids_seen: dict = {}  # the instrument list's ids of the index rows, by the list's name (NIFTY, BANKNIFTY, SENSEX), once read

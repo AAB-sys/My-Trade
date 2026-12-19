@@ -22,6 +22,7 @@ import websockets
 
 import dhan
 import footprint
+import stocks
 import memwatch
 import timing
 import vpsignal
@@ -151,6 +152,7 @@ detail_cache: dict = {}  # (index name, range) -> (fetched at, payload)
 live: dict = {}          # index name -> {"last", "time", "bars": {interval key: the candle forming now, built from ticks}}
 live_subs: dict = {}     # websocket -> the index name whose ticks it wants (an index page on Dhan)
 fp_subs: set = set()     # of those, the sockets that also want the footprint's minutes the moment they change (AAA_V2: ?fp=1)
+stock_detail_cache: dict = {}  # AAA_V3's stocks: (stock name, range, interval) -> (fetched at, payload, HH:MM:SS); a stock's entries go when it is forgotten
 
 # The rule for a login: it lives only while a My-Trade page is open on it, and only a
 # page handed over from another page of it may carry it on.
@@ -172,7 +174,7 @@ logins: dict[str, dict] = {}  # token -> {"tab", "pages": {page id: {"socket", "
 revoked: set[str] = set()  # tokens logged out on this server: never revived from the cookie
 ws_pages: dict[WebSocket, tuple[str, str]] = {}  # socket -> (token, page id)
 PAGE_PATHS = ("/", "/index/", "/docs", "/openapi.json")  # fetched by the browser itself, without the note
-PAGE_EXACT = ("/volume-profile", "/aaa-v2")  # no other page paths: the Study page went on 15 October (the owner: "remove this study tab and everything under it"); AAA_V2's chart page since 29 November
+PAGE_EXACT = ("/volume-profile", "/aaa-v2", "/aaa-v3")  # no other page paths: the Study page went on 15 October (the owner: "remove this study tab and everything under it"); AAA_V2's chart page since 29 November
 
 
 # ---------------------------------------------------------------- login
@@ -586,6 +588,44 @@ async def push_footprint(changed: set) -> None:
                 fp_subs.discard(ws)
 
 
+async def push_stock_footprint(changed: set) -> None:
+    """An AAA_V3 stock's footprint minutes that just changed, to every page showing that stock (as push_footprint, from stocks.py)."""
+    for name in {n for n, _ in changed}:
+        targets = [ws for ws in list(fp_subs) if live_subs.get(ws) == name]
+        if not targets:
+            continue
+        payload = {"fp": {"name": name, "row": stocks.unit_of(name), "minutes": stocks.minutes_of(name, sorted(m for n, m in changed if n == name))}}
+        for ws in targets:
+            try:
+                await ws.send_json(payload)
+            except Exception:
+                fp_subs.discard(ws)
+
+
+def watched_stocks() -> list:
+    """The stocks the AAA_V3 pages show now (their live connections)."""
+    return sorted({v for v in live_subs.values() if dhan.is_stock(v)})
+
+
+async def stocks_forever() -> None:
+    """Every 15 s: the stocks shown are noted, and a stock no page has shown for a while is forgotten (its live candles, its footprint,
+    its kept answers from Dhan), so a day of looking through stocks never fills the server's memory."""
+    while True:
+        await asyncio.sleep(15)
+        try:
+            stocks.shown(watched_stocks())
+            for name in stocks.forget():
+                if name in set(live_subs.values()):
+                    continue
+                live.pop(name, None)
+                tick_rate.pop(name, None)
+                dhan.drop_cached([name])
+                for k in [k for k in stock_detail_cache if k[0] == name]:
+                    stock_detail_cache.pop(k, None)
+        except Exception as exc:  # noqa: BLE001
+            log.warning("stocks: forgetting failed: %s", exc)
+
+
 async def push_premium(rec: dict) -> None:
     """One call's premium now (and its Sell mark) to every page watching that index."""
     for ws, wanted in list(live_subs.items()):
@@ -609,9 +649,18 @@ async def tick_forever() -> None:
             if not (DHAN_ON and names and in_tick_hours()) or time.time() - stream_at < 5:
                 await asyncio.sleep(1)
                 continue
+            # AAA_V3's stocks (19 December) ride the same request, beside the option contracts: no request more for them, and the
+            # indices' part of it is exactly what it was
+            stock_keys = stocks.wanted([n for n in names if dhan.is_stock(n)])
+            names = [n for n in names if n in dhan.QUOTE_IDS]
+            if stock_keys and not names:  # only stocks shown (the watcher off): the indices ride with them, so the request is never one of stocks alone
+                names = sorted(dhan.QUOTE_IDS)
+            if not names:
+                await asyncio.sleep(1)
+                continue
             options = dhan.open_options(names)
             try:
-                prices, premiums = await asyncio.to_thread(dhan.last_prices, names, list(options))
+                prices, premiums = await asyncio.to_thread(dhan.last_prices, names, list(options) + list(stock_keys))
             except Exception as exc:
                 reason = dhan_reason(exc)
                 dhan_status(False, reason)
@@ -629,6 +678,10 @@ async def tick_forever() -> None:
                 fold_tick(name, last, now, "poll")
                 await push_tick(name)
             for option, premium in premiums.items():  # keyed (segment, security id), as dhan.open_options
+                if option in stock_keys:  # an AAA_V3 stock's last price
+                    fold_tick(stock_keys[option], premium, now, "poll")
+                    await push_tick(stock_keys[option])
+                    continue
                 for rec_key in options[option]:
                     rec = dhan.note_premium(rec_key, premium)
                     if rec:
@@ -713,6 +766,8 @@ async def stream_forever() -> None:
                 # futures were added, stopped the footprint for half an hour although the futures had nothing to do with them)
                 fp_ready = False
                 footprint.connected(True)
+                stock_live, st_said = {}, False  # AAA_V3's stocks (19 December): those the pages show, in Full mode, on this same connection,
+                stocks.connected(True)           # added only once it has carried an index price (as the futures)
                 while feed_wanted() and in_tick_hours():  # else nobody needs it, or the market closed: hang up
                     now = time.time()
                     if now - checked >= 1:  # calls enter and end: subscribe to their contracts, drop the ended ones
@@ -735,6 +790,18 @@ async def stream_forever() -> None:
                             if not fp_said:
                                 fp_said = True
                                 log.warning("footprint: the futures could not be added to the feed: %s", exc)
+                        try:  # AAA_V3's stocks: never in the way of the prices
+                            st_want = stocks.wanted(watched_stocks()) if fp_ready else {}
+                            if set(st_want) != set(stock_live):
+                                for code, keys in ((stocks.FULL, [k for k in st_want if k not in stock_live]), (stocks.FULL + 1, [k for k in stock_live if k not in st_want])):
+                                    if keys:
+                                        await feed_subscribe(ws, code, dhan.STOCK_SEGMENT, [sid for _, sid in keys])
+                                stock_live = st_want
+                                stocks.subscribed(stock_live)
+                        except Exception as exc:  # noqa: BLE001
+                            if not st_said:
+                                st_said = True
+                                log.warning("stocks: could not be added to the feed: %s", exc)
                     try:
                         raw = await asyncio.wait_for(ws.recv(), timeout=1)
                     except asyncio.TimeoutError:
@@ -772,16 +839,31 @@ async def stream_forever() -> None:
                             await push_footprint(changed)
                         except Exception as exc:  # noqa: BLE001
                             log.warning("footprint: the minutes could not be sent: %s", exc)
+                    if stock_live:  # AAA_V3's stocks, after everything the indices need from this message
+                        try:
+                            st_prices, st_changed = stocks.feed(bytes(raw), now)
+                            for st_name, st_last in st_prices:
+                                fold_tick(st_name, st_last, now, "stream")
+                                await push_tick(st_name)
+                            if st_changed and fp_subs:
+                                await push_stock_footprint(st_changed)
+                        except Exception as exc:  # noqa: BLE001
+                            if not st_said:
+                                st_said = True
+                                log.warning("stocks: a packet could not be read: %s", exc)
             footprint.connected(False)
+            stocks.connected(False)
             store["dhan"]["stream"] = "Stream: off (nobody watching, or the market is closed)"
             continue
         except FeedClosed as exc:  # Dhan hung up on purpose, with a reason: no point hammering it
             footprint.connected(False)
+            stocks.connected(False)
             store["dhan"]["stream"] = f"Stream: off, {exc}. Prices once a second meanwhile."
             log.warning("Dhan feed closed: %s", exc)
             wait = 60
         except Exception as exc:
             footprint.connected(False)
+            stocks.connected(False)
             if "HTTP 429" in str(exc):  # Dhan: too many connections, or too many tries: knocking every 30 s does not help (3 November), so 1, 2, 4, then 5 minutes
                 cap, wait = 300, max(wait, 60)
             else:
@@ -1193,6 +1275,7 @@ async def lifespan(app: FastAPI):
         tasks.append(asyncio.create_task(oi_forever()))
         tasks.append(asyncio.create_task(calls_forever()))
         tasks.append(asyncio.create_task(live_forever()))
+        tasks.append(asyncio.create_task(stocks_forever()))  # AAA_V3's stocks (19 December)
     if SELF_URL:
         tasks.append(asyncio.create_task(keep_awake_forever()))
     else:
@@ -1308,6 +1391,7 @@ def feed_state() -> dict:
             "watch": {"setting": WATCH_SETTING, **watch_state},
             "ids": dhan.id_problem(),  # null, or what Dhan's instrument list says differs from the index ids this code uses
             "volume_profile": {"page_file": (STATIC / "volume.html").is_file() and (STATIC / "volprofile.js").is_file(), **dhan.volume_report()}, "volume_history": VOLUME_HISTORY, "long_history": LONG_HISTORY, "oi_walls": dhan.oi_report(), "deep_history": dhan.deep_report(), "footprint": footprint.report(),  # the Volume Profile page's check (13 November)
+            "stocks": stocks.report(),  # AAA_V3's stocks (19 December): the list read, the stocks on the feed, their footprint today
             "option_list": dhan.list_report()}  # what Dhan's instrument list gave (9 October, SENSEX): option ids per underlying, SENSEX's expiries and rows
 
 
@@ -1423,6 +1507,13 @@ def volume_profile_page(request: Request):
 def aaa_v2_page(request: Request):
     """AAA_V2 (the owner, 29 November): the chart page shown in the index page's AAA_V2 capsule, static/aaa2.html. No rule, no call."""
     return versioned_page(request, "aaa2.html")
+
+
+@app.get("/aaa-v3")
+def aaa_v3_page(request: Request):
+    """AAA_V3 (the owner, 19 December: "make a replica of AAA_V2 and give name as AAA_V3 and add stocks there"): AAA_V2's page with every
+    NSE stock beside the three indices, static/aaa3.html, shown in the index page's AAA_V3 capsule. No rule, no call."""
+    return versioned_page(request, "aaa3.html")
 
 
 VOLUME_MINUTES = {"1m": 1, "5m": 5, "15m": 15}  # the candle sizes of the Volume Profile page
@@ -1579,6 +1670,117 @@ async def index_detail(
     return payload
 
 
+# ---------------------------------------------------------------- AAA_V3's stocks (19 December)
+# The owner: "make a replica of AAA_V2 and give name as AAA_V3 and add stocks there. Each and every stock i want to be added and listed on
+# the new page from every index"; asked which: "Every Dhan stock, no index" (every NSE share on Dhan's instrument list, one list to search).
+# A stock is "NSE:<trading symbol>" inside the server (dhan.STOCK_PREFIX); these routes take the bare symbol. Only AAA_V3 asks them; the
+# indices' routes above are not changed. No rule reads a stock and no call is given.
+
+def known_stock(symbol: str) -> str:
+    """"RELIANCE" -> "NSE:RELIANCE" when Dhan's instrument list has it; 503 while the list is not read, 404 when it has no such stock."""
+    if not DHAN_ON:
+        raise HTTPException(status_code=503, detail="The stocks come from Dhan, which is not set up here.")
+    name = dhan.STOCK_PREFIX + symbol.strip().upper()
+    if dhan.stock_of(name):
+        return name
+    try:
+        dhan.stock_list()
+    except dhan.DhanError as exc:
+        raise HTTPException(status_code=503, detail=f"Dhan's list of stocks is not read yet: {exc.message}")
+    if not dhan.stock_of(name):
+        raise HTTPException(status_code=404, detail=f"Dhan's list has no NSE stock '{symbol}'.")
+    return name
+
+
+@app.get("/stocks")
+async def stock_list(response: Response):
+    """Every NSE stock on Dhan's instrument list: [[trading symbol, name, series], ...], sorted by symbol, and the list's version (the page
+    asks once when it opens)."""
+    if not DHAN_ON:
+        raise HTTPException(status_code=503, detail="The stocks come from Dhan, which is not set up here.")
+    try:
+        rows, version = await asyncio.to_thread(dhan.stock_list)
+    except dhan.DhanError as exc:
+        raise HTTPException(status_code=503, detail=f"Dhan's list of stocks is not read yet: {exc.message}")
+    response.headers["Cache-Control"] = "no-store"
+    return {"version": version, "count": len(rows), "stocks": rows}
+
+
+@app.get("/stocks/{symbol}/detail")
+async def stock_detail(symbol: str, range_key: str = Query("today", alias="range"), interval_key: str = Query("5m", alias="interval")):
+    """A stock's candles and figures in the shape of /indices/{name}/detail (dhan.fetch_detail), each candle with its volume."""
+    name = known_stock(symbol)
+    if range_key not in RANGES:
+        raise HTTPException(status_code=400, detail=f"range must be one of: {', '.join(RANGES)}")
+    if interval_key not in INTERVALS:
+        raise HTTPException(status_code=400, detail=f"interval must be one of: {', '.join(INTERVALS)}")
+    stocks.shown([name])
+    key = (name, range_key, interval_key)
+    cached = stock_detail_cache.get(key)
+    if cached and time.monotonic() - cached[0] < DHAN_POLL_SECONDS * 0.7:
+        payload = cached[1]
+    else:
+        try:
+            try:
+                payload = await asyncio.to_thread(dhan.fetch_detail, name, range_key, interval_key, INTERVALS, RANGES, live_price(name))
+            except dhan.DhanError as exc:
+                if exc.kind != "rate":
+                    raise
+                await asyncio.sleep(1.5)
+                payload = await asyncio.to_thread(dhan.fetch_detail, name, range_key, interval_key, INTERVALS, RANGES, live_price(name))
+            payload.update(source="dhan", simulated=False, poll_seconds=DHAN_POLL_SECONDS, stock=dhan.stock_of(name))
+            stock_detail_cache[key] = (time.monotonic(), payload, now_ist()[11:19])
+        except Exception as exc:
+            stale = stock_detail_cache.get(key)
+            if stale is None or getattr(exc, "kind", "other") in ("token", "subscription", "config"):
+                log.warning("Dhan detail failed for %s: %s", name, exc)
+                raise HTTPException(status_code=503, detail=dhan_reason(exc))
+            payload = stale[1]
+            log.warning("Dhan detail failed for %s (last answer kept): %s", name, exc)
+    return {**payload, "candles": with_live_candles(payload["candles"], name, interval_key), "now": now_ist()}
+
+
+@app.get("/stocks/{symbol}/history")
+async def stock_history(symbol: str, interval_key: str = Query("5m", alias="interval"), days: int = Query(0, ge=0, le=20000)):
+    """A stock's older candles (as /indices/{name}/history: dhan.deep_history, piece by piece, 202 while Dhan is asked)."""
+    name = known_stock(symbol)
+    if interval_key not in dhan.DEEP_SIZES:
+        raise HTTPException(status_code=400, detail=f"interval must be one of: {', '.join(dhan.DEEP_SIZES)}")
+    stocks.shown([name])
+    state, value = await asyncio.to_thread(dhan.deep_history, name, interval_key, days)
+    if state == "ready":
+        return Response(content=value, media_type="application/json", headers={"Content-Encoding": "gzip", "Cache-Control": "no-store", "Vary": "Accept-Encoding"})
+    if state == "pending":
+        return JSONResponse(value, status_code=202, headers={"Cache-Control": "no-store"})
+    raise HTTPException(status_code=503, detail=f"Dhan refused the longer history: {value}")
+
+
+@app.get("/stocks/{symbol}/volume")
+async def stock_volume(symbol: str, interval_key: str = Query("5m", alias="interval"), days: int = Query(8, ge=1, le=90)):
+    """A stock's own volume per candle, in the shape of /indices/{name}/volume ({"bars": [[time, volume], ...]}): a share has a volume of
+    its own, so no futures contract stands in (contract stays None). From the same minute candles the chart reads."""
+    name = known_stock(symbol)
+    if interval_key not in VOLUME_MINUTES:
+        raise HTTPException(status_code=400, detail=f"interval must be one of: {', '.join(VOLUME_MINUTES)}")
+    stocks.shown([name])
+    out = {"name": name, "interval": interval_key, "contract": None, "bars": [], "problem": None, "own": True}
+    minutes = VOLUME_MINUTES[interval_key]
+    try:
+        bars = await asyncio.to_thread(dhan.intraday, name, minutes, 8) if days <= 8 else await asyncio.to_thread(dhan.intraday_long, name, minutes, days)
+    except Exception as exc:
+        log.warning("stock volume failed for %s: %s", name, exc)
+        return {**out, "problem": dhan_reason(exc)}
+    return {**out, "bars": [[b["time"], b["volume"]] for b in bars if b.get("volume") is not None]}
+
+
+@app.get("/stocks/{symbol}/footprint")
+async def stock_footprint(symbol: str, since: int | None = Query(None, ge=0)):
+    """A stock's footprint today, from when an AAA_V3 page first showed it (stocks.py): its own trades at each price, per minute."""
+    name = known_stock(symbol)
+    stocks.shown([name])
+    return stocks.answer(name, since)
+
+
 # The (E) mark (19 November 2026, the owner: "for the expiry of any index, please mark as (E) in front of every index"): which of
 # the indices has its options expiring today, from Dhan's own list of each index's expiry dates (the list the Panel's expiry flag
 # reads; asked at most once in six hours an index). An index whose list held today once keeps the mark for the rest of that day,
@@ -1652,6 +1854,11 @@ async def stream(ws: WebSocket):
     wanted = ws.query_params.get("live", "").upper()
     if DHAN_ON and wanted in dhan.QUOTE_IDS:  # an index page on Dhan: it gets the live ticks of its index
         live_subs[ws] = wanted
+        if ws.query_params.get("fp") == "1":
+            fp_subs.add(ws)
+    elif DHAN_ON and dhan.is_stock(wanted) and dhan.stock_of(wanted):  # AAA_V3 showing a stock: its live price (and footprint) the same way
+        live_subs[ws] = wanted
+        stocks.shown([wanted])
         if ws.query_params.get("fp") == "1":
             fp_subs.add(ws)
     elif not wanted:  # the dashboard: its Dhan tiles get the live price once a second
