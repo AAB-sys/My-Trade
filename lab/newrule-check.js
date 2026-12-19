@@ -1314,3 +1314,100 @@ console.log("New Rule Chart: the double top rule and Rule 1 match the document's
   assert(calls > 0, "X11: the saved days gave no Previous Day Open call to check");
   console.log(`New Rule Chart: Strategies > Previous Day Open: 09:30 to 14:40, the first close 0.25 ATR past the previous day's open on a day that opened on the other side, its own stop 2 ATR and trail 3 ATR, one call a day, off until ticked, on its own; on ${days} saved index-days ${calls} calls, each on yesterday's open, and no other strategy's call changed (X1 to X11)`);
 }
+
+// ---- Strategies > Untouched Busiest Price (19 December, the owner, shown idea 159 of the research with its numbers: "yes build both"): each
+// previous session's busiest price (24 equal rows from its low to its high, each candle spread over the rows it covers, time in place of
+// volume; the busiest row's middle), kept while no later session's low to high takes it in; today's lines are those of the 2nd to the 4th
+// session before today. From the 09:30 to the 14:40 candle, the first close 0.25 ATR above such a line on a day that opened below it (Buy CE;
+// of several, the nearest the open), or below one on a day that opened above it (Buy PE); once a side a day; its own exit: the stop starts
+// 2 ATR beyond the line and trails 3 ATR behind the best close; off until ticked, run on its own
+{
+  const fs = require("fs"), UT = "untouched busiest price", X = N.UNTOUCHED;
+  const at = (date) => Date.parse(date + "T09:15:00+05:30") / 1000;
+  const mk = (rows, t0) => rows.map((r, i) => ({ time: t0 + i * 300, open: r[0], high: r[1], low: r[2], close: r[3] }));
+  const flat = (n, p, w = 2) => Array.from({ length: n }, () => [p, p + w, p - w, p]);
+  // a session from lo to hi (its first candle) that spends the other 74 candles exactly at p: its busiest price is p's row's middle
+  const sess = (lo, hi, p, date) => mk([[lo, hi, lo, hi]].concat(Array.from({ length: 74 }, () => [p, p, p, p])), at(date));
+  const prevOf = (s1 = [125, 149, 130.5]) => [sess(80, 104, 90.5, "2026-11-13"), sess(100, 124, 110.5, "2026-11-16"), sess(140, 164, 150.5, "2026-11-17"),
+    sess(160, 184, 170.5, "2026-11-18"), sess(s1[0], s1[1], s1[2], "2026-11-19")].flat();
+  const prev = prevOf(), t0 = at("2026-11-20");
+  const run = (rows, p = prev, atr = 10) => N.runDay({ bars: mk(rows, t0), prevBars: p, atrFixed: atr, rules: [UT], more: false }).trades;
+  assert(X.from === "09:30" && X.until === "14:40" && X.bufferAtr === 0.25 && X.stopAtr === 2 && X.trailAtr === 3 && X.minAge === 2 && X.maxAge === 4 && X.rows === 24,
+         "U1: the settings: 09:30 to 14:40, 0.25 ATR past the line, the 2nd to the 4th session before today, 24 rows, its own stop 2 ATR and trail 3 ATR");
+  const bp = N.busiestPriceOf(prev.slice(75, 150));
+  assert(bp.price === 110.5 && bp.low === 100 && bp.high === 124 && N.busiestPriceOf(mk([[5, 5, 5, 5]], t0)) === null, "U1: a session's busiest price is its busiest row's middle (110.5 of 100 to 124); a session with no range has none");
+  const lines = (p) => N.untouchedLinesOf(p).map(x => [x.price, x.age]);
+  assert(JSON.stringify(lines(prev)) === JSON.stringify([[110.5, 4], [150.5, 3], [170.5, 2]]),
+         "U1: today's lines are the busiest prices of the 2nd to the 4th session before today; not yesterday's (130.5), not the 5th's (90.5): " + JSON.stringify(lines(prev)));
+  assert(JSON.stringify(lines(prevOf([125, 152, 130.5]))) === JSON.stringify([[110.5, 4], [170.5, 2]]), "U2: a busiest price a later session traded through (yesterday's 125 to 152 takes in 150.5) is no line");
+  assert(lines([]).length === 0 && lines(null).length === 0 && lines(prev.slice(300)).length === 0, "U2: no previous session, or only yesterday's, no line");
+  // today opens at 140, between 130.5 (yesterday's, no line) and 150.5; above it 150.5 and 170.5, below it 110.5
+  const ce = [[140, 142, 139, 141], [141, 145, 140, 144], [144, 150, 143, 149], [149, 155, 148, 154], [154, 157, 153, 156]].concat(flat(60, 156));
+  const t3 = run(ce);
+  assert(t3.length === 1 && t3[0].rule === UT && t3[0].side === "CE" && t3[0].signalCandle === 3 && t3[0].L === 150.5 && t3[0].stopAt === 130.5 && t3[0].trailAtr === 3 && t3[0].entry === 154 && t3[0].lineAge === 3 && t3[0].lineDay === at("2026-11-17") && t3[0].kind === "above an older day's untouched busiest price",
+         "U3: the 09:30 close above the line nearest the open gives Buy CE at the next open, its own stop 2 ATR below the line: " + JSON.stringify(t3.map(t => [t.side, t.signalCandle, t.L, t.stopAt, t.entry, t.lineAge])));
+  const far = [[140, 142, 139, 141], [141, 145, 140, 144], [144, 150, 143, 149], [149, 176, 148, 175], [175, 177, 174, 176]].concat(flat(60, 176));
+  assert(run(far)[0].L === 150.5, "U3: a close past two lines (150.5 and 170.5) stands on the nearer one, 150.5");
+  const pe = [[140, 141, 138, 139], [139, 140, 120, 121], [121, 122, 115, 116], [116, 117, 106, 107], [107, 108, 104, 105]].concat(flat(60, 105));
+  const t4 = run(pe);
+  assert(t4.length === 1 && t4[0].side === "PE" && t4[0].L === 110.5 && t4[0].stopAt === 130.5 && t4[0].entry === 107 && t4[0].kind === "below an older day's untouched busiest price", "U4: the Buy PE side: a close below 110.5 by 2.5 on a day that opened above it: " + JSON.stringify(t4.map(t => [t.side, t.L, t.stopAt, t.entry])));
+  const near = [[140, 142, 139, 141], [141, 145, 140, 144], [144, 150, 143, 149], [149, 153.5, 148, 152.9], [152.9, 153.5, 151, 152], [152, 154, 151, 153.1], [153.1, 155, 152, 154]].concat(flat(58, 154));
+  const t5 = run(near);
+  assert(t5.length === 1 && t5[0].signalCandle === 5, "U5: a close at 152.9 is not 0.25 ATR (2.5) past 150.5; the call comes at the first close past 153: " + JSON.stringify(t5.map(t => t.signalCandle)));
+  const early = [[140, 142, 139, 141], [141, 155, 140, 154], [154, 156, 153, 155], [155, 157, 154, 156], [156, 158, 155, 157]].concat(flat(60, 157));
+  const t6 = run(early);
+  assert(t6.length === 1 && t6[0].signalCandle === 3 && t6[0].entry === 156, "U6: no call before 09:30; a close past the line at 09:20 gives none and does not use it up, the first close past it from 09:30 does: " + JSON.stringify(t6.map(t => [t.signalCandle, t.entry])));
+  const lateAt = (i) => flat(i, 141).concat([[141, 155, 140, 154]], flat(74 - i, 154));
+  const t7 = run(lateAt(65));
+  assert(t7.length === 1 && t7[0].signalCandle === 65 && N.istHM(t7[0].signalTime) === "14:40" && run(lateAt(66)).length === 0, "U7: the 14:40 candle is the last that can give the call; 14:45 gives none");
+  // stopped (a close below 130.5), then a close below 108 gives the Buy PE; a second close above 153 gives no second Buy CE
+  const both = ce.slice(0, 5).concat([[156, 157, 128, 129], [129, 130, 106, 107], [107, 108, 104, 105], [105, 160, 104, 159], [159, 160, 158, 159]], flat(55, 159));
+  const t8 = run(both);
+  assert(t8.length === 2 && t8[0].side === "CE" && t8[0].exit === 129 && t8[0].points === -25 && t8[1].side === "PE" && t8[1].signalCandle === 6 && t8[1].entry === 107,
+         "U8: sold at the first close beyond its 2 ATR stop (129 < 130.5); a Buy PE the same day below 110.5; once a side a day: no second Buy CE: " + JSON.stringify(t8.map(t => [t.side, t.signalCandle, t.exit, t.points])));
+  // its own exit: a close back below the line (149 < 150.5) does not sell it (no Rule 1); the 3 ATR trail does
+  const t9 = run(ce.slice(0, 5).concat([[156, 157, 148, 149], [149, 181, 148, 180], [180, 180, 146, 147]], flat(57, 147)));
+  assert(t9.length === 1 && t9[0].how === "trail" && t9[0].exit === 147 && t9[0].exitTime === t0 + 7 * 300, "U9: its own exit: held through a close back below the line (149 < 150.5), sold at the first close below the 3 ATR trail (150), 147: " + JSON.stringify(t9.map(t => [t.how, t.exit, t.exitTime])));
+  assert(run(ce, []).length === 0 && run(ce, null).length === 0 && run(ce, prev.slice(300)).length === 0, "U9: no older session, no call");
+  for (const ix of ["NIFTY 50", "NIFTY BANK", "SENSEX"]) {
+    assert(JSON.stringify(N.rulesFor(ix, new Set([UT]))) === JSON.stringify(N.rulesFor(ix, new Set())), `U10: ${ix}: the page's rules are the same with Untouched Busiest Price ticked`);
+    assert(JSON.stringify(N.strategiesFor(ix, new Set([UT]))) === JSON.stringify([UT]) && !N.strategiesFor(ix, new Set()).includes(UT), `U10: ${ix}: the strategy list holds Untouched Busiest Price only while ticked`);
+    const own = N.runStrategies({ bars: mk(ce, t0), prevBars: prev, atrFixed: 10, index: ix }, N.strategiesFor(ix, new Set(Object.keys(N.STRATEGIES))));
+    assert(own.filter(t => t.rule === UT).length === 1 && own.find(t => t.rule === UT).entry === 154, `U10: ${ix}: run on its own beside the other strategies, Untouched Busiest Price gives its call`);
+  }
+  const bars = (rows) => rows.map(([time, open, high, low, close]) => ({ time, open, high, low, close }));
+  // 2 December 2026, the saved candles (lab/untouched-2026-12-02.json): 27 November's busiest price on NIFTY 50, 25,687.47, untouched by 30
+  // November and 1 December; 2 December opened above it (25,800.70) and the 09:30 candle closed at 25,676.15: Buy PE in at 25,674.60, out at
+  // 25,610.65 on the trail, +63.95. The same morning NIFTY BANK and SENSEX: Buy PE, +203.05 and +95.37 (the research's calls, to the paisa)
+  const F = JSON.parse(fs.readFileSync(path.join(__dirname, "untouched-2026-12-02.json"))).days;
+  const want = { "NIFTY 50": ["PE", 3, 25687.47, 25674.6, 25610.65, 63.95, "2026-11-27"], "NIFTY BANK": ["PE", 3, 63869.71, 63694.3, 63491.25, 203.05, null], "SENSEX": ["PE", 6, 83590.07, 83559.07, 83463.7, 95.37, null] };
+  for (const [ix, w] of Object.entries(want)) {
+    const before = F.slice(0, 4).flatMap(x => bars(x.indices[ix])), dayBars = bars(F[4].indices[ix]);
+    const got = N.runStrategies({ bars: dayBars, index: ix, prevBars: before, atrSeed: N.atrSeries(before).slice(-1)[0], closedCount: dayBars.length, dayEnd: true }, [UT]);
+    assert(got.length === 1 && got[0].side === w[0] && got[0].signalCandle === w[1] && got[0].L === w[2] && got[0].entry === w[3] && got[0].exit === w[4] && got[0].points === w[5] && got[0].how === "trail"
+           && (!w[6] || got[0].lineDay === at(w[6])), `U11: ${ix} 2 December 2026: ` + JSON.stringify(got.map(t => [t.side, t.signalCandle, t.L, t.entry, t.exit, t.points, t.how, t.lineAge])));
+  }
+  // on the 16 real saved days of all three indices: every call stands on a line of the 2nd to the 4th session before, untouched since, on a day
+  // that opened on the other side of it, its signal candle from 09:30 to 14:40 closing 0.25 ATR past it, the stop 2 ATR beyond it; one call a
+  // side a day at most; no other strategy's call changes
+  const K = JSON.parse(fs.readFileSync(path.join(__dirname, "keep_days.json"))).days, others = Object.keys(N.STRATEGIES).filter(k => k !== UT);
+  let days = 0, calls = 0;
+  for (const ix of ["NIFTY 50", "NIFTY BANK", "SENSEX"]) K.forEach((d, i) => {
+    if (i < 4) return;
+    const dayBars = bars(d.indices[ix]), before = K.slice(i - 4, i).flatMap(x => bars(x.indices[ix])), seed = N.atrSeries(before).slice(-1)[0];
+    const opts = { bars: dayBars, index: ix, prevBars: before, atrSeed: seed, closedCount: dayBars.length, dayEnd: true };
+    const mine = N.runStrategies(opts, [UT]), open = dayBars[0].open, L4 = N.untouchedLinesOf(before);
+    days++;
+    assert(mine.length <= 2 && new Set(mine.map(t => t.side)).size === mine.length, `U12: ${ix} ${d.date}: two calls on one side in one day`);
+    mine.forEach(t => { const dd = t.side === "CE" ? 1 : -1, atr = Math.abs(t.L - t.stopAt) / 2, c = dayBars[t.signalCandle].close, hm = N.istHM(t.signalTime), line = L4.find(x => N.round2(x.price) === t.L); calls++;
+      assert(line && line.age >= 2 && line.age <= 4 && line.age === t.lineAge, `U12: ${ix} ${d.date}: the level ${t.L} is not an untouched busiest price of the 2nd to the 4th session before`);
+      for (let a = 1; a < line.age; a++) { const s = K[i - a].indices[ix]; assert(!(Math.min(...s.map(r => r[3])) <= line.price && line.price <= Math.max(...s.map(r => r[2]))), `U12: ${ix} ${d.date}: the line ${t.L} was traded through ${a} sessions before`); }
+      assert(dd > 0 ? open < line.price : open > line.price, `U12: ${ix} ${d.date}: the day did not open on the other side of the line`);
+      assert(hm >= "09:30" && hm <= "14:40", `U12: ${ix} ${d.date}: the signal candle ${hm} is outside 09:30 to 14:40`);
+      assert(dd * (c - line.price) > 0.25 * atr - 0.011, `U12: ${ix} ${d.date}: the signal candle's close ${c} is not 0.25 ATR past ${t.L}`);
+      assert(t.entry === dayBars[t.signalCandle + 1].open, `U12: ${ix} ${d.date}: the entry is not the next candle's open`); });
+    assert(JSON.stringify(N.runStrategies(opts, others.concat([UT])).filter(t => t.rule !== UT)) === JSON.stringify(N.runStrategies(opts, others)), `U12: ${ix} ${d.date}: another strategy's call changed when Untouched Busiest Price is ticked`);
+  });
+  assert(calls > 0, "U12: the saved days gave no Untouched Busiest Price call to check");
+  console.log(`New Rule Chart: Strategies > Untouched Busiest Price: an older day's busiest price (the 2nd to the 4th session before, untouched since) crossed from 09:30 to 14:40 by 0.25 ATR on a day that opened on the other side, its own stop 2 ATR and trail 3 ATR, once a side a day, off until ticked, on its own; 2 December 2026 on all three indices as the research gave it; on ${days} saved index-days ${calls} calls, each on such a line, and no other strategy's call changed (U1 to U12)`);
+}

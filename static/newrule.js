@@ -692,6 +692,59 @@
     return { side, rule: "previous day open", kind: side === "CE" ? "above the previous day's open" : "below the previous day's open", L, prevOpen: L,
              target: null, signalCandle: k, signalTime: b.time, stopAt: round2(L - d * w.stopAtr * atr), trailAtr: w.trailAtr };
   }
+  // Untouched Busiest Price (19 December, the owner, shown idea 159 of the research with its numbers: "yes build both"): the busiest price of
+  // an older session that no later session has traded through, as the line. Each session's busiest price is counted from its own candles,
+  // with TIME in place of volume: 24 equal rows from the session's low to its high, each candle spread over the rows it covers by its share
+  // of the candle's range; the middle of the busiest row (the first of equals). It is NOT the Volume Profile page's POC, which weighs the
+  // futures volume: the name says "busiest price" so the two are not taken for each other. A session's busiest price stays untouched until a
+  // later session's low to high takes it in. Today's lines are the untouched busiest prices of the 2nd, 3rd and 4th sessions before today
+  // (minAge to maxAge; yesterday's own is not one). From the 09:30 to the 14:40 candle, the first close bufferAtr ATR above such a line, on a
+  // day that opened below it, gives Buy CE at the next candle's open (of several, the line nearest the open); the first close bufferAtr ATR
+  // below one, on a day that opened above it, Buy PE; once a side a day, taken or not. A close past the line before 09:30 does not use it up.
+  // Its own exit, Previous Day Break's: the stop starts stopAtr ATR beyond the line and trails trailAtr ATR behind the best close, never back.
+  // The sessions are those of cfg.prevBars (the page holds the four before today); with fewer, fewer lines. Research idea 159 (8 December),
+  // held on all its tests; NEW_RULES.md has the numbers
+  const UNTOUCHED = { from: "09:30", until: "14:40", bufferAtr: 0.25, stopAtr: 2, trailAtr: 3, minAge: 2, maxAge: 4, rows: 24 };
+  function busiestPriceOf(day, rows = 24) {                                // { price, low, high } of one session's candles, or null when it has no range
+    let lo = Infinity, hi = -Infinity;
+    for (const b of day) { lo = Math.min(lo, b.low); hi = Math.max(hi, b.high); }
+    if (!(hi > lo)) return null;
+    const n = rows, step = (hi - lo) / n, R = new Array(n).fill(0), row = (x) => Math.max(0, Math.min(n - 1, Math.floor((x - lo) / step)));
+    for (const b of day) {
+      const span = b.high - b.low, a = row(b.low), z = row(b.high);
+      for (let i = a; i <= z; i++) { const sh = span > 0 ? (Math.min(b.high, lo + (i + 1) * step) - Math.max(b.low, lo + i * step)) / span : (i === a ? 1 : 0); if (sh > 0) R[i] += sh; }
+    }
+    let p = 0; for (let i = 1; i < n; i++) if (R[i] > R[p]) p = i;
+    return { price: lo + (p + 0.5) * step, low: lo, high: hi };
+  }
+  // today's lines: [{ price, age, time }] (age 1 = yesterday; time = the first candle of the session it came from), oldest session first
+  function untouchedLinesOf(prev, cfg = UNTOUCHED) {
+    const w = { ...UNTOUCHED, ...(cfg || {}) }; if (!prev || !prev.length) return [];
+    const days = []; for (const b of prev) { const d = istDay(b.time); if (!days.length || days[days.length - 1].d !== d) days.push({ d, bars: [] }); days[days.length - 1].bars.push(b); }
+    let lines = [];
+    for (const day of days) {
+      const v = busiestPriceOf(day.bars, w.rows); if (!v) continue;
+      lines = lines.filter(x => !(v.low <= x.price && x.price <= v.high) && x.age + 1 <= 20).map(x => ({ ...x, age: x.age + 1 }));  // traded through: gone; at most 20 sessions kept
+      lines.push({ price: v.price, age: 1, time: day.bars[0].time });
+    }
+    return lines.filter(x => x.age >= w.minAge && x.age <= w.maxAge);
+  }
+  function untouchedStep(st, bars, k, atr, cfg = DT, skipped = null) {
+    const w = { ...UNTOUCHED, ...(cfg.untouched || {}) }, t = istHM(bars[k].time);
+    if (atr == null || k < 1 || t < w.from || t > w.until) return null;
+    if (!st.utLines || st.utPrev !== cfg.prevBars) { st.utPrev = cfg.prevBars; st.utLines = untouchedLinesOf(cfg.prevBars, w); }  // counted once a run
+    const lines = st.utLines; if (!lines.length) return null;
+    const b = bars[k], c = b.close, buf = w.bufferAtr * atr, open = bars[0].open;
+    const ups = lines.filter(x => x.price > open && c > x.price + buf), dns = lines.filter(x => x.price < open && c < x.price - buf);
+    let line = null, side = null;
+    if (ups.length && !st.used.has("CE")) { side = "CE"; line = ups.reduce((a, x) => x.price < a.price ? x : a); }
+    else if (dns.length && !st.used.has("PE")) { side = "PE"; line = dns.reduce((a, x) => x.price > a.price ? x : a); }
+    if (!side) return null;
+    st.used.add(side);                                                     // once per side per day, taken or not
+    const L = round2(line.price), d = side === "CE" ? 1 : -1;
+    return { side, rule: "untouched busiest price", kind: side === "CE" ? "above an older day's untouched busiest price" : "below an older day's untouched busiest price", L,
+             lineAge: line.age, lineDay: line.time, target: null, signalCandle: k, signalTime: b.time, stopAt: round2(L - d * w.stopAtr * atr), trailAtr: w.trailAtr };
+  }
   // Opening Drive (strict) and Previous Day Retest (strict) (3 December, the owner, asked whether the wider stop should be new "(strict)"
   // copies beside the originals or a change of the originals: "A for proposal 1"): the SAME strategy, signal for signal, with its own stop
   // starting 2.5 ATR beyond the level in place of 2 (the trail 3 ATR as the original). The original's step function is called with only
@@ -712,6 +765,7 @@
                      "previous day break": (st, bars, k, atr, cfg, skipped) => prevDayBreakStep(st, bars, k, atr, cfg, skipped),
                      "previous day retest": (st, bars, k, atr, cfg, skipped) => prevDayRetestStep(st, bars, k, atr, cfg, skipped),
                      "previous day open": (st, bars, k, atr, cfg, skipped) => prevDayOpenStep(st, bars, k, atr, cfg, skipped),
+                     "untouched busiest price": (st, bars, k, atr, cfg, skipped) => untouchedStep(st, bars, k, atr, cfg, skipped),
                      "opening drive (strict)": (st, bars, k, atr, cfg, skipped) => openingDriveStrictStep(st, bars, k, atr, cfg, skipped),
                      "previous day retest (strict)": (st, bars, k, atr, cfg, skipped) => prevDayRetestStrictStep(st, bars, k, atr, cfg, skipped),
                      "falling wedge": (st, bars, k, atr, cfg, skipped) => wedgeStep(st, bars, k, "falling", atr, cfg, skipped),
@@ -831,7 +885,7 @@
   // keeps its own ticks). They run ON THEIR OWN, apart from the page's rules (the owner: "any new call fired by strategy if that strategy is
   // ticked then create new table give the name to the table as Call logs from startegy"): runDay with rules: strategiesFor(...) and
   // more: false, its own one call at a time; the page's table and its calls are the same whether a strategy is ticked or not
-  const STRATEGIES = { "day break": { indices: ["NIFTY 50", "NIFTY BANK", "SENSEX"] }, "midday box": { indices: ["NIFTY 50", "NIFTY BANK", "SENSEX"] }, "opening drive": { indices: ["NIFTY 50", "NIFTY BANK", "SENSEX"] }, "trend squeeze": { indices: ["NIFTY 50", "NIFTY BANK", "SENSEX"] }, "previous day break": { indices: ["NIFTY 50", "NIFTY BANK", "SENSEX"] }, "previous day retest": { indices: ["NIFTY 50", "NIFTY BANK", "SENSEX"] }, "opening drive (strict)": { indices: ["NIFTY 50", "NIFTY BANK", "SENSEX"], copyOf: "opening drive" }, "previous day retest (strict)": { indices: ["NIFTY 50", "NIFTY BANK", "SENSEX"], copyOf: "previous day retest" }, "previous day open": { indices: ["NIFTY 50", "NIFTY BANK", "SENSEX"] } };  // Opening Drive: 26 November; Trend Squeeze: 27 November; Previous Day Break and Previous Day Retest: 29 November; the two (strict) copies, the same signals with a 2.5 ATR stop: 3 December (copyOf: the strategy each is a copy of); Previous Day Open: 3 December
+  const STRATEGIES = { "day break": { indices: ["NIFTY 50", "NIFTY BANK", "SENSEX"] }, "midday box": { indices: ["NIFTY 50", "NIFTY BANK", "SENSEX"] }, "opening drive": { indices: ["NIFTY 50", "NIFTY BANK", "SENSEX"] }, "trend squeeze": { indices: ["NIFTY 50", "NIFTY BANK", "SENSEX"] }, "previous day break": { indices: ["NIFTY 50", "NIFTY BANK", "SENSEX"] }, "previous day retest": { indices: ["NIFTY 50", "NIFTY BANK", "SENSEX"] }, "opening drive (strict)": { indices: ["NIFTY 50", "NIFTY BANK", "SENSEX"], copyOf: "opening drive" }, "previous day retest (strict)": { indices: ["NIFTY 50", "NIFTY BANK", "SENSEX"], copyOf: "previous day retest" }, "previous day open": { indices: ["NIFTY 50", "NIFTY BANK", "SENSEX"] }, "untouched busiest price": { indices: ["NIFTY 50", "NIFTY BANK", "SENSEX"] } };  // Opening Drive: 26 November; Trend Squeeze: 27 November; Previous Day Break and Previous Day Retest: 29 November; the two (strict) copies, the same signals with a 2.5 ATR stop: 3 December (copyOf: the strategy each is a copy of); Previous Day Open: 3 December; Untouched Busiest Price: 19 December
   const strategiesFor = (index, ticked) => Object.keys(STRATEGIES).filter(key => ticked && ticked.has(key) && STRATEGIES[key].indices.includes(index));
   // each ticked strategy runs ON ITS OWN, one run per strategy (22 November, the owner: "it should not remove or delete any old fired call
   // or signals from the chart whatever it may b. New rule or strategy should fire additional signals along with the old signals"): a
@@ -950,5 +1004,5 @@
       .filter(t => { if ((page || []).some(p => sameBreak(p, t)) || kept.some(k => sameBreak(k, t))) return false; kept.push(t); return true; })
       .map(t => Object.assign(t, { parallel: true }));
   }
-  root.NewRule = { CFG, DT, DB, MORE, LANE, parallelCalls, moreOn, moreCalls, ruleOn, DT_STRICT, RULE_LIST, RULE_OPT_IN, rulesFor, STRATEGIES, strategiesFor, runStrategies, DAYBREAK, dayBreakStep, MIDDAY, middayBox, middayBoxStep, OPENING, openingDriveStep, OPENING_STRICT, openingDriveStrictStep, SQUEEZE, trendSqueezeStep, PREVDAY, prevDayBreakStep, prevDayOf, PREVRETEST, prevDayRetestStep, PREVRETEST_STRICT, prevDayRetestStrictStep, PREVOPEN, prevDayOpenStep, prevDayOpenOf, DB_V1, DB_V2, DB_V3, DB_OLD, dbOn, dbPatterns, manageStep, dbLogOf, RULES, atrSeries, atrStep, findSwings, round2, bufferOf, detectEntry, detectDoubleBottom, detectTripleTop, detectTripleBottom, WEDGE, WEDGES, wedgeAt, wedgeStep, RECT, rectangleAt, TRI, symmetricalAt, flatAt, triangleStep, bullishTriangleAt, bearishTriangleAt, ascendingAt, descendingAt, lockedStep, SCANNERS, runDay, istHM };
+  root.NewRule = { CFG, DT, DB, MORE, LANE, parallelCalls, moreOn, moreCalls, ruleOn, DT_STRICT, RULE_LIST, RULE_OPT_IN, rulesFor, STRATEGIES, strategiesFor, runStrategies, DAYBREAK, dayBreakStep, MIDDAY, middayBox, middayBoxStep, OPENING, openingDriveStep, OPENING_STRICT, openingDriveStrictStep, SQUEEZE, trendSqueezeStep, PREVDAY, prevDayBreakStep, prevDayOf, PREVRETEST, prevDayRetestStep, PREVRETEST_STRICT, prevDayRetestStrictStep, PREVOPEN, prevDayOpenStep, prevDayOpenOf, UNTOUCHED, untouchedStep, untouchedLinesOf, busiestPriceOf, DB_V1, DB_V2, DB_V3, DB_OLD, dbOn, dbPatterns, manageStep, dbLogOf, RULES, atrSeries, atrStep, findSwings, round2, bufferOf, detectEntry, detectDoubleBottom, detectTripleTop, detectTripleBottom, WEDGE, WEDGES, wedgeAt, wedgeStep, RECT, rectangleAt, TRI, symmetricalAt, flatAt, triangleStep, bullishTriangleAt, bearishTriangleAt, ascendingAt, descendingAt, lockedStep, SCANNERS, runDay, istHM };
 })(typeof globalThis !== "undefined" ? globalThis : this);
