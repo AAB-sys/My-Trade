@@ -776,6 +776,16 @@ branch from `main`.
   daily save keeps every session from then on. `/health` shows `feed.long_history` (ok, the file, the first and last day, the candles, the pieces,
   why it stopped, or the problem). No page, no rule and no daily save reads it or is changed by it; only the research does.
   `python3 lab/check_long_history.py` (21 checks, a stand-in for Dhan and GitHub).
+- The candle download's first candle of each piece (19 December, the owner, told the downloads lacked a candle: "yes fix the candle download"). Dhan
+  leaves out a candle stamped exactly at a request's fromDate, and `dhan.history` and `dhan.future_history` asked each 90-day piece from "09:15:00",
+  so the first day of every piece came without its 09:15 candle: one day in each 90 in the 5-minute files on the data branch (NIFTY 50's 2023-07-28,
+  2024-01-24 ... 2026-04-13; the long NIFTY BANK and SENSEX files' 2026-03-25, 2026-06-23, 2026-09-21), and the 1-minute volume file began 2026-09-30
+  at 09:16. Each piece is now asked from `dhan.PIECE_FROM` ("09:14:00"); both keep only session candles (`in_session`, `_volumes`), so nothing before
+  09:15 comes. It reaches the Download candles and Candles with volume files, the past futures volume file, the long history files and the charts'
+  long history (`_deep_piece`, through `history`). The same number of requests; every candle given before is given again, unchanged. NOT changed:
+  the live pages' candles (`_chart`, which asks the plain dates first), the option minutes, the files already on the data branch (the research keeps
+  NIFTY 50's nine days as they are). `python3 lab/check_download_first_candle.py` (a stand-in Dhan that leaves out the candle at fromDate; the code
+  before, from origin/main, run beside it).
 
 - ONE SET OF NUMBERS on the Volume Profile page (17 November, the owner: "Make all the values same as the chart and same on the
   panel so they never disagree ... Match every number and keep the logic same so new numbers will work according to the logic
