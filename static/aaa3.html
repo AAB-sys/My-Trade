@@ -117,6 +117,8 @@
   .aaa2-win .btns button.ok { background: var(--accent); border-color: var(--accent); color: #fff; }
   .aaa2-win .lst .r { display: flex; align-items: center; gap: 8px; padding: 7px 4px; border-bottom: 1px solid var(--border); }
   .aaa2-win .lst .r span { flex: 1; } .aaa2-win .muted { color: var(--muted); font-size: 12px; }
+  .aaa2-win .lst .r input.rn { flex: 1; min-width: 0; font-size: 13px; } .aaa2-win p.warn { color: var(--down); font-size: 12px; margin: 8px 0 0; }
+  @media (max-width: 480px) { .aaa2-win .lst.saved .r { flex-wrap: wrap; } .aaa2-win .lst.saved .r > span, .aaa2-win .lst.saved .r > input.rn { flex-basis: 100%; } }
   .aaa2-win .lays { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 6px; }
   .aaa2-win .lays button { width: 52px; height: 40px; padding: 3px; border: 1px solid var(--border); border-radius: 6px; background: transparent; cursor: pointer; display: grid; gap: 2px; }
   .aaa2-win .lays button.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
@@ -128,6 +130,7 @@
   .aaa2-menu2 .hd { padding: 6px 14px 2px; font-size: 11px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
   .aaa2-menu2 button { display: block; width: 100%; padding: 6px 14px; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
   .aaa2-menu2 button:hover { background: var(--hover); } .aaa2-menu2 button.on { color: var(--accent); } .aaa2-menu2 hr { border: 0; border-top: 1px solid var(--border); margin: 4px 0; }
+  .aaa2-menu2 button .sm { color: var(--muted); font-size: 11px; margin-left: 6px; } .aaa2-menu2 .none { padding: 6px 14px 8px; color: var(--muted); font-size: 12px; max-width: 260px; white-space: normal; }
   @media (max-width: 640px) { #presets { display: none; } #grid.multi { gap: 4px; padding: 4px; } }
 </style>
 </head>
@@ -139,6 +142,7 @@
     <button type="button" id="ind-open" title="Indicators ( / )" aria-label="Indicators"><svg viewBox="0 0 20 20"><path d="M3 15l4-5 3 3 6-8"/></svg> Indicators</button>
     <button type="button" id="tpl" title="Templates" aria-label="Templates"><svg viewBox="0 0 20 20"><path d="M4 4h12v4H4zM4 11h5v5H4zM12 11h4v5h-4z"/></svg></button>
     <button type="button" id="layouts" title="Saved layouts: save this page's charts under a name, or bring a saved one back" aria-label="Saved layouts"><svg viewBox="0 0 20 20"><path d="M4 3h9l3 3v11H4zM7 3v5h6V3M7 17v-5h6v5"/></svg> Save layout</button>
+    <button type="button" id="layouts-load" title="Load layout: bring a saved layout back" aria-label="Load layout"><svg viewBox="0 0 20 20"><path d="M3 5h5l2 2h7v9H3zM10 9.5v4.5M7.8 11.8l2.2 2.2 2.2-2.2"/></svg> Load layout</button>
     <button type="button" id="layout" title="Layout: charts on the page" aria-label="Layout"><svg viewBox="0 0 20 20"><rect x="3" y="3" width="6" height="6" rx="1"/><rect x="11" y="3" width="6" height="6" rx="1"/><rect x="3" y="11" width="6" height="6" rx="1"/><rect x="11" y="11" width="6" height="6" rx="1"/></svg></button>
     <span class="sep"></span>
     <span id="presets" role="group" aria-label="Range presets"></span>
@@ -200,6 +204,8 @@
   const page = { theme: saved.theme || "system", appear: Object.assign({}, APPEAR_DEFAULT, saved.appear || {}), zoomPreview: saved.zoomPreview !== false,
     layout: saved.layout || "1:1", fr: saved.fr || {}, sync: Object.assign({ symbol: false, tf: false, crosshair: true, zoom: false }, saved.sync || {}), cellsSaved: saved.cells };
   const cells = []; let active = 0;
+  // AAA_V3: the page was loaded again by Load (a saved layout): this once, the first chart keeps the layout's own index (see applyLayout)
+  let fromLoad = saved.loaded === true;
   // the zoom preview column is off (29 November, the owner, with it marked: "remove the red box area, i dont need it"); its code is kept
   const ZOOM_PREVIEW = false;
   const save = () => {
@@ -674,7 +680,8 @@
       const k = cells.length, s = page.cellsSaved[k] || {}, ix = NAMES.includes(params.get("index")) ? params.get("index") : null;
       // the first chart shows the index page's index; the others keep what they showed, or the next index
       // AAA_V3: a stock the first chart showed stays (the index page's index would otherwise replace it each time the page opens)
-      const c = Cell(k, Object.assign({ tf: cells[0] ? cells[0].tf : "5m" }, s, { name: k === 0 ? (isStock(s.name) ? s.name : ix || s.name || "NIFTY 50") : (s.name || NAMES[k % 3]) }));
+      // AAA_V3: so does the index of a saved layout just loaded (20 December, the owner: "there is no option to load the saved layout")
+      const c = Cell(k, Object.assign({ tf: cells[0] ? cells[0].tf : "5m" }, s, { name: k === 0 ? (isStock(s.name) || (fromLoad && NAMES.includes(s.name)) ? s.name : ix || s.name || "NIFTY 50") : (s.name || NAMES[k % 3]) }));
       cells.push(c); if (started) c.load();
     }
     g.classList.toggle("multi", L.n > 1);
@@ -682,7 +689,7 @@
     g.style.gridTemplateColumns = fr.map(f => `minmax(0, ${f}fr)`).join(" "); g.style.gridTemplateRows = `repeat(${L.R}, minmax(0, 1fr))`;
     cells.forEach((c, k) => { const [col, row, cs, rs] = L.areas[k]; c.el.style.gridColumn = `${col + 1} / span ${cs}`; c.el.style.gridRow = `${row + 1} / span ${rs}`; });
     if (active >= cells.length) active = 0;
-    setActive(active); wantSockets(); save();
+    fromLoad = false; setActive(active); wantSockets(); save();
     requestAnimationFrame(() => { gutters(L, fr); fitZoomPreview(); });
   }
   // the columns can be made wider or narrower by dragging the line between them
@@ -891,26 +898,62 @@
   }
   function applyLayoutSaved(l) {
     try {
-      localStorage.setItem(STORE, JSON.stringify({ theme: page.theme, appear: page.appear, zoomPreview: page.zoomPreview, layout: l.layout, fr: l.fr || {}, sync: l.sync || page.sync, cells: l.cells || [] }));
+      localStorage.setItem(STORE, JSON.stringify({ theme: page.theme, appear: page.appear, zoomPreview: page.zoomPreview, layout: l.layout, fr: l.fr || {}, sync: l.sync || page.sync, cells: l.cells || [], loaded: true }));
       (l.ind || []).forEach((sets, k) => { if (Array.isArray(sets)) localStorage.setItem(indKey(k), JSON.stringify(sets)); });
     } catch (e) { return false; }
     location.reload(); return true;
   }
+  const summaryOf = (l) => { const n = (l.cells || []).length; return `${n} chart${n === 1 ? "" : "s"} · ${(l.cells || []).map(c => shortOf(c.tf || "5m")).join(", ")}`; };
+  function loadLayout(l) { if (!l) return; save(); if (!applyLayoutSaved(l)) note("This layout could not be loaded: the browser's storage is switched off.", true); }
+  const keepLayouts = (list) => { try { localStorage.setItem(SAVED_LAYOUTS, JSON.stringify(list)); return true; } catch (e) { note("The saved layouts could not be changed: the browser's storage is full or switched off.", true); return false; } };
+  // AAA_V3: Load and Rename (20 December, the owner, with the Saved layouts box and a red box left of each row's buttons: "add the option as
+  // rename the layout as shown in the screenshot, in the red boxes. Also there is no option to load the saved layout. Add that option as well
+  // to load the saved layout"). Each row: Rename, Load (it read "Open"), Delete. Rename turns the name into a box: Enter or Save keeps the new
+  // name, Escape or Cancel keeps the old one; an empty name keeps the old one, and a name another layout has is refused (Claude's choices:
+  // a rename never replaces another layout). The top row's "Load layout" lists the saved layouts; a press loads one.
   $("layouts").addEventListener("click", () => {
     const list = layouts();
     const w = win(`<h3>Saved layouts</h3><div class="grid2"><span>Layout name</span><input type="text" placeholder="My layout" maxlength="40" aria-label="Layout name"></div>`
       + `<p class="muted">Saves the page as it is now: how the charts are placed and sized, and each chart's index, time frame, days, chart type and indicators. Kept in this browser. A name used again replaces that layout.</p>`
       + `<div class="btns"><button type="button" class="ok" data-a="save">Save this layout</button></div><h4>My layouts</h4>`
-      + `<div class="lst">${list.length ? list.map((l, i) => `<div class="r"><span>${esc(l.name)} <span class="muted">${(l.cells || []).length} chart${(l.cells || []).length === 1 ? "" : "s"} · ${esc((l.cells || []).map(c => shortOf(c.tf || "5m")).join(", "))}</span></span><button type="button" class="b" data-apply="${i}">Open</button><button type="button" class="b" data-del="${i}">Delete</button></div>`).join("") : `<p class="muted">No saved layouts yet.</p>`}</div>`
-      + `<div class="btns"><button type="button" data-a="cancel">Close</button></div>`);
+      + `<div class="lst saved">${list.length ? list.map((l, i) => `<div class="r" data-i="${i}"><span>${esc(l.name)} <span class="muted">${esc(summaryOf(l))}</span></span><button type="button" class="b" data-ren="${i}">Rename</button><button type="button" class="b" data-apply="${i}">Load</button><button type="button" class="b" data-del="${i}">Delete</button></div>`).join("") : `<p class="muted">No saved layouts yet.</p>`}</div>`
+      + `<p class="warn" hidden></p><div class="btns"><button type="button" data-a="cancel">Close</button></div>`);
     const inp = w.querySelector("input[type=text]"); inp.focus();
-    const keep = () => { const name = inp.value.trim() || "Layout " + (list.length + 1), next = layouts().filter(l => l.name !== name); next.push(layoutNow(name)); try { localStorage.setItem(SAVED_LAYOUTS, JSON.stringify(next)); } catch (e) { note("This layout could not be saved: the browser's storage is full or switched off.", true); } w.remove(); $("layouts").click(); };
+    const warn = w.querySelector("p.warn"), say = (t) => { warn.textContent = t || ""; warn.hidden = !t; };
+    const again = () => { w.remove(); $("layouts").click(); };
+    const keep = () => { const name = inp.value.trim() || "Layout " + (list.length + 1), next = layouts().filter(l => l.name !== name); next.push(layoutNow(name)); try { localStorage.setItem(SAVED_LAYOUTS, JSON.stringify(next)); } catch (e) { note("This layout could not be saved: the browser's storage is full or switched off.", true); } again(); };
     inp.addEventListener("keydown", (e) => { if (e.key === "Enter") keep(); });
+    let editing = null;  // the row being renamed: { i, row, html }
+    const stopRename = () => { if (!editing) return; editing.row.innerHTML = editing.html; editing = null; say(""); };
+    const doneRename = () => {
+      if (!editing) return;
+      const i = editing.i, name = editing.row.querySelector("input.rn").value.trim();
+      if (!name || name === list[i].name) { stopRename(); return; }
+      if (list.some((l, k) => k !== i && l.name === name)) { say(`Another layout is already called "${name}". Choose another name.`); editing.row.querySelector("input.rn").focus(); return; }
+      list[i].name = name; if (keepLayouts(list)) again(); else stopRename();
+    };
+    const startRename = (i) => {
+      stopRename();
+      const row = w.querySelector(`.r[data-i="${i}"]`); if (!row) return;
+      editing = { i, row, html: row.innerHTML };
+      row.innerHTML = `<input type="text" class="rn" maxlength="40" aria-label="New name for ${esc(list[i].name)}" value="${esc(list[i].name)}"><button type="button" class="b" data-a="ren-ok">Save</button><button type="button" class="b" data-a="ren-no">Cancel</button>`;
+      const box = row.querySelector("input.rn"); box.focus(); box.select();
+      box.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); doneRename(); } else if (e.key === "Escape") { e.stopPropagation(); stopRename(); } });
+    };
     w.addEventListener("click", (e) => {
       if (e.target.closest("[data-a=save]")) { keep(); return; }
-      const a = e.target.closest("[data-apply]"); if (a) { save(); if (!applyLayoutSaved(list[Number(a.dataset.apply)])) note("This layout could not be opened: the browser's storage is switched off.", true); return; }
-      const d = e.target.closest("[data-del]"); if (d) { list.splice(Number(d.dataset.del), 1); try { localStorage.setItem(SAVED_LAYOUTS, JSON.stringify(list)); } catch (err) {} w.remove(); $("layouts").click(); }
+      if (e.target.closest("[data-a=ren-ok]")) { doneRename(); return; }
+      if (e.target.closest("[data-a=ren-no]")) { stopRename(); return; }
+      const r = e.target.closest("[data-ren]"); if (r) { startRename(Number(r.dataset.ren)); return; }
+      const a = e.target.closest("[data-apply]"); if (a) { loadLayout(list[Number(a.dataset.apply)]); return; }
+      const d = e.target.closest("[data-del]"); if (d) { list.splice(Number(d.dataset.del), 1); keepLayouts(list); again(); }
     });
+  });
+  $("layouts-load").addEventListener("click", (e) => {
+    const list = layouts();
+    openMenu2(e.currentTarget, `<div class="hd">Load a saved layout</div>` + (list.length
+      ? list.map((l, i) => `<button type="button" data-k="${i}">${esc(l.name)}<span class="sm">${esc(summaryOf(l))}</span></button>`).join("")
+      : `<div class="none">No saved layouts yet. Save one with Save layout.</div>`), (k) => loadLayout(list[Number(k)]));
   });
 
   // ---------------------------------------------------------------- staying connected: one live connection for each index on the page (at most three)

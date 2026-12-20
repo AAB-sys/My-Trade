@@ -766,6 +766,15 @@ branch from `main`.
   (`U()`, from the answer's `row`; 1 for an index, so an index's footprint is AAA_V2's), the row sizes in rupees for a stock, shares not lots.
   `/health` `feed.stocks`. No rule reads a stock and nothing gives a call. `python3 lab/check_stocks.py` (74 checks: the list, the requests old
   against new, the packets, the footprint, forgetting, the routes, the live connection, the poll, the feed adding a stock after an index price).
+  AAA_V3'S SAVED LAYOUTS: RENAME AND LOAD (20 December, the owner, with the Saved layouts box and a red box left of each row's buttons:
+  "add the option as rename the layout as shown in the screenshot, in the red boxes. Also there is no option to load the saved layout. Add that
+  option as well to load the saved layout"). `static/aaa3.html` only. Each row of "My layouts" reads Rename, Load, Delete ("Load" read "Open":
+  the owner's word). Rename turns the name into a box: Enter or Save keeps it, Escape or Cancel keeps the old one, an empty name keeps the old
+  one, and a name another layout has is refused with a red line (Claude's choices: a rename never replaces another layout). A "Load layout"
+  button beside "Save layout" in the top row opens a list of the saved layouts (name, charts, time frames); a press loads one (`loadLayout`).
+  A loaded layout now keeps the first chart's own index: until then the index page's index replaced it, so a layout saved with NIFTY BANK or
+  SENSEX on its first chart came back as NIFTY 50 on NIFTY 50's page (a stock was kept). `applyLayoutSaved` writes `loaded: true` in `aaaV3`,
+  read once at the start (`fromLoad`); opening the page anew, the first chart follows the index page's index as before. AAA_V2 is unchanged.
 - The server's own Dhan token (19 November, the owner: "what about TOTP option on Dhan ?", "yes, build it"): with `DHAN_PIN` and
   `DHAN_TOTP_SECRET` set in the host's settings (never in the repo or a chat), `dhan.py` makes a 24-hour token itself
   (`renew_token`: POST `auth.dhan.co/app/generateAccessToken` with the client id, the PIN and the 6-digit code, `totp_code`): each
