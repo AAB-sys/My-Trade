@@ -10,6 +10,7 @@
 <script src="/static/newrule.js"></script>
 <script src="/static/candletimer.js"></script>  <!-- the candle's countdown under the live price's box (3 December) -->
 <script src="/static/morepat.js"></script>  <!-- the 14 more patterns of the "More Chart Patterns and Rules" document, rules of Calls with Signals like the other 11 (30 October) -->
+<script src="/static/gamma.js"></script>  <!-- the Gamma capsule (21 December): reads the OI chart's chain and describes the gamma positions; no rule, no call, nothing else reads it -->
 <script>try { document.documentElement.dataset.theme = localStorage.getItem("homeTheme") === "dark" ? "dark" : "light"; } catch (e) { document.documentElement.dataset.theme = "light"; }</script>  <!-- white or dark: the choice of the round button, one for every page (localStorage "homeTheme"; 2 December) -->
 <style>
   :root {
@@ -470,6 +471,9 @@
     <button class="pill" id="tab-aaa2" type="button">AAA_V2</button>
     <!-- 19 December, the owner: "make a replica of AAA_V2 and give name as AAA_V3 and add stocks there" -->
     <button class="pill" id="tab-aaa3" type="button">AAA_V3</button>
+    <!-- 21 December, the owner, shown a picture of it: "build it on my trade page seperately but in very faster way": the Gamma capsule
+         (static/gamma.js), after AAA_V3. It describes the option positions from Dhan's chain; it has no rule and gives no call -->
+    <button class="pill" id="tab-gamma" type="button">Gamma</button>
   </div>
   <div id="panels" data-panel="calls">
   <section id="paper-box" aria-label="Paper calls" hidden>
@@ -541,6 +545,8 @@
       </div>
     </div>
   </section>
+  <!-- the Gamma capsule's box (21 December): filled by static/gamma.js while its capsule is open -->
+  <section id="gamma-box" aria-label="Gamma" hidden></section>
   </div>
 
   <footer id="footer"></footer>
@@ -1763,6 +1769,8 @@
     const h = Math.max(least, Math.floor(window.innerHeight - top - 78)) + "px"; if (el.style.height !== h) el.style.height = h;
   }
   window.addEventListener("resize", fitChart); new ResizeObserver(fitChart).observe(document.getElementById("summary")); setTimeout(fitChart, 0); setTimeout(fitChart, 1500);
+  // The Gamma capsule (21 December; static/gamma.js): it asks /options/<index>/chain, the OI chart's own request, every 3 s while it is open
+  const gammaBox = Gamma.attach({ box: document.getElementById("gamma-box"), name, opts: withTab, open: () => document.getElementById("panels").dataset.panel === "gamma" });
   function showPanel(which) {
     try { sessionStorage.setItem("panel", which); } catch (e) {}  // kept across this tab's reloads (17 October, the owner: an open OI chart came back on Paper calls after a deploy)
     document.getElementById("panels").dataset.panel = which;
@@ -1773,6 +1781,8 @@
     showAaa2(which === "aaa2");
     document.getElementById("tab-aaa3").classList.toggle("on", which === "aaa3");
     showAaa3(which === "aaa3");
+    document.getElementById("tab-gamma").classList.toggle("on", which === "gamma");
+    gammaBox.show(which === "gamma");  // the Gamma capsule (21 December): this page's own chart makes room for it, as for the AAA charts
     document.getElementById("tab-signals").classList.toggle("on", which === "signals");
     document.getElementById("tab-chain").classList.toggle("on", which === "chain");
     document.getElementById("chain-box").hidden = which !== "chain";
@@ -1791,10 +1801,11 @@
   document.getElementById("tab-aaa").addEventListener("click", () => showPanel("aaa"));
   document.getElementById("tab-aaa2").addEventListener("click", () => showPanel("aaa2"));
   document.getElementById("tab-aaa3").addEventListener("click", () => showPanel("aaa3"));
+  document.getElementById("tab-gamma").addEventListener("click", () => showPanel("gamma"));
   document.getElementById("tab-signals").addEventListener("click", () => showPanel("signals"));
   document.getElementById("tab-chain").addEventListener("click", () => showPanel("chain"));
   document.getElementById("chain-expiry").addEventListener("change", e => { chain.expiry = e.target.value; try { sessionStorage.setItem("chainExpiry", chain.expiry); } catch (err) {} chain.data = null; drawChain(); loadChain(); });
-  try { const was = sessionStorage.getItem("panel"); if (was === "chain" || was === "signals" || was === "aaa" || was === "aaa2" || was === "aaa3") showPanel(was); } catch (e) {}  // the panel open before the reload: open again
+  try { const was = sessionStorage.getItem("panel"); if (was === "chain" || was === "signals" || was === "aaa" || was === "aaa2" || was === "aaa3" || was === "gamma") showPanel(was); } catch (e) {}  // the panel open before the reload: open again
   setInterval(loadChain, 5000);  // every 5 s (the owner, 21 October: "why OI chart is not getting updated every 5 seconds?"); 15 s until then
   (() => {  // Settings > Change layout (17 October, the owner: "click on setting button, it will open change layout pop up and it would have
     // check boxes of all the column headers. If i untick the check box that column will be removed from that OI chart table")
