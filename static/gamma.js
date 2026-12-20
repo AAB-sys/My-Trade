@@ -20,7 +20,8 @@
   "use strict";
   const CFG = {
     rate: 0.065,       // interest rate in the gamma formula
-    every: 3000,       // the page asks again every 3 s while the capsule is open: Dhan's own pace for the chain (the server keeps it 3 s)
+    every: 3000,       // the page asks again every 3 s: Dhan's own pace for the chain (the server keeps it 3 s)
+    fresh: 6000,       // a read older than this is shown faint until the next one lands, so an old figure is never taken for a live one
     each: 12,          // strikes shown each side of the at-the-money strike (charts and table)
     scan: 0.04,        // the flip is looked for within 4% of the price
     heavy: 0.7,        // first support / resistance: the nearest strike holding 70% of the largest put / call OI
@@ -138,6 +139,7 @@
 #gamma-box .g-meta, #gamma-box .g-p, #gamma-box .g-foot { color: var(--ink-2); font-size: 12.5px; margin: 0 0 6px; }
 #gamma-box .g-meta { margin: 0; } #gamma-box .g-foot { margin: 4px 2px 0; }
 #gamma-box .g-note { color: var(--watch); font-size: 13px; margin: 0 0 10px; }
+#gamma-box.g-old > :not(.g-note) { opacity: 0.45; }  /* the last read is older than CFG.fresh: faint until the read now under way lands */
 #gamma-box .g-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; margin: 0 0 10px; }
 #gamma-box .g-tiles .g-card { margin: 0; }
 #gamma-box .g-k { margin: 0; font-size: 12px; font-weight: 700; color: var(--ink); }
@@ -217,9 +219,16 @@ main.gamma > .controls.levels, main.gamma > .chart-wrap, main.gamma > #redraw-no
   }
 
   // Gamma.attach({ box, name, opts, open }): box the capsule's section, name the index, opts() the page's fetch options (its login notes),
-  // open() whether the capsule is the one shown. Returns { show(on) }. The capsule asks only while it is open and the tab is in front.
+  // open() whether the capsule is the one shown. Returns { show(on) }.
+  // IT KEEPS READING IN THE BACKGROUND (21 December, the owner: "it should keep running in background if i leave the page already and jumps
+  // onto another", "it should immediately load and with the live feed ... it should not fetch old data"): once the capsule has been opened in
+  // this browser (localStorage "gammaUsed") every index page reads the chain every 3 s from the moment it loads, whichever capsule is shown
+  // and whether or not the tab is in front (a browser slows a hidden tab's timers down by itself), so the capsule opens on figures at most
+  // 3 s old. Coming back to the tab reads at once. A read older than CFG.fresh is drawn faint until the next one lands.
   function attach(o) {
-    const box = o.box, name = o.name; let data = null, last = null, loading = false, built = null;
+    const box = o.box, name = o.name; let data = null, last = null, loading = false, built = null, readAt = 0, running = false;
+    const used = () => { try { return localStorage.getItem("gammaUsed") === "1"; } catch (e) { return false; } };
+    const mark = () => { box.classList.toggle("g-old", !!data && Date.now() - readAt > CFG.fresh); };
     if (!document.getElementById("gamma-style")) { const s = el("style"); s.id = "gamma-style"; s.textContent = STYLE; document.head.appendChild(s); }
     function build() {
       const b = {}; box.replaceChildren();
@@ -278,23 +287,26 @@ main.gamma > .controls.levels, main.gamma > .chart-wrap, main.gamma > #redraw-no
         tr.append(td(fmt(r.pe.oi / 1e5, 1)), td(p2(r.pe.ltp)), td(d2(r.pe.delta)), td(g5(r.pe.gamma)), td(f0(r.strike), "g-strike"), td(g5(r.ce.gamma)), td(d2(r.ce.delta)), td(p2(r.ce.ltp)), td(fmt(r.ce.oi / 1e5, 1)), td(f0(r.net))); return tr; }));
     }
     async function load() {
-      if (loading || !o.open() || document.hidden) return;
+      if (loading || !running) return;
       loading = true;
       try {
         const r = await fetch("/options/" + encodeURIComponent(name) + "/chain", o.opts());
         if (r.status === 401) { location.href = "/login"; return; }
+        if (!o.open()) { if (r.ok) { data = await r.json(); readAt = Date.now(); } return; }  // read in the background: kept, drawn when the capsule is shown
         if (!built) built = build();
         if (!r.ok) { let why = ""; try { why = (await r.json()).detail || ""; } catch (e) {}
           built.note.textContent = "The option chain could not be read just now" + (why ? ": " + why : "") + "." + (data ? " The last values read are shown." : ""); built.note.hidden = false; return; }
-        data = await r.json(); built.note.hidden = true; draw();
+        data = await r.json(); readAt = Date.now(); built.note.hidden = true; draw(); mark();
       } catch (err) {
         // the next look tries again
       } finally { loading = false; }
     }
-    setInterval(load, CFG.every);
+    function start() { if (running) return; running = true; setInterval(() => { if (o.open()) mark(); load(); }, CFG.every); load(); }
+    if (used()) start();
+    document.addEventListener("visibilitychange", () => { if (!document.hidden && running) { if (o.open()) mark(); load(); } });
     let wide = 0;
     window.addEventListener("resize", () => { if (o.open() && last && box.clientWidth !== wide) { wide = box.clientWidth; drawChart(built.net, last, "net"); drawChart(built.oi, last, "oi"); } });
-    return { show(on) { box.hidden = !on; document.querySelector("main").classList.toggle("gamma", on); if (on) { if (!built) built = build(); draw(); load(); } } };
+    return { show(on) { box.hidden = !on; document.querySelector("main").classList.toggle("gamma", on); if (on) { try { localStorage.setItem("gammaUsed", "1"); } catch (e) {} if (!built) built = build(); draw(); mark(); start(); load(); } } };
   }
 
   const api = { CFG, rowsOf, model, attach };
