@@ -929,3 +929,51 @@ Buy PE in at 25,674.60, out on the trail at 25,610.65, +63.95. The same morning 
 line, the 0.25 ATR, before 09:30, the window, once a side a day, its own exit, off until ticked, 2 December 2026 on all three indices from the
 saved candles in `lab/untouched-2026-12-02.json`, and on the 16 real saved days every call stands on such a line and no other strategy's call
 changes).
+
+## NEWHIGH-TREND (faster) / NEWLOW-TREND (faster): the same rule with quicker averages (20 December): all three indices
+
+The owner, 20 December, after the 17:49 round's proposal ("Build NEWHIGH-TREND with faster averages as a separate, unticked rule?"):
+"Yes, build it". Research idea 215 (the page's own NEWHIGH-TREND on five years of 5-minute candles of all three indices).
+
+**The rule** (`static/morepat.js`, `trend_break_fast`): exactly NEWHIGH-TREND / NEWLOW-TREND (a close above the highest high of the 12
+candles before it, or below the lowest low; the signal candle 10:15 to 14:00; the stop 5 ATR behind the signal close, trailing 5 ATR
+behind the best close) with ONE number changed: the **12-candle average** against the **30-candle one** in place of the 20 against
+the 50 (`ema_fast`, `ema_slow` in its settings; `trendBreak` reads them with 20 and 50 as the defaults, so NEWHIGH-TREND itself is
+unchanged). The table says "Rule:- NEWHIGH-TREND (faster)" (or NEWLOW-TREND (faster)).
+
+**On the page**: Settings lists "NEWHIGH / NEWLOW Trend (faster) (Buy CE / Buy PE)" right under NEWHIGH / NEWLOW Trend, **unticked by default**
+(`NewRule.MORE.optIn`), on NIFTY 50, NIFTY BANK and SENSEX (`alsoOn`); each index page keeps its own tick. It is **a separate rule beside the
+original**, not a replacement: both can be ticked, and then both fire. It runs **in a lane of its own** (`NewRule.LANE` now holds both rules): each
+lane rule is replayed alone, with its own one trade at a time and its own losses in a row, so ticking it takes no call from any other rule,
+NEWHIGH-TREND included, and each rule gives the same calls alone or together. Only its calls are drawn, as NEWHIGH-TREND's.
+
+**Numbers** (research row 215; the page's engine as it runs on five years of 5-minute candles, index points, no cost):
+
+| | Calls | Net | First half | Second half |
+| --- | --- | --- | --- | --- |
+| NIFTY 50, NEWHIGH-TREND (20 / 50) | 1,005 | +8,904 | +3,907 | +4,996 |
+| NIFTY 50, faster (12 / 30) | 1,079 | +10,148 | +5,005 | +5,143 |
+| NIFTY BANK, NEWHIGH-TREND | 1,315 | +2,116 | +321 | +1,795 |
+| NIFTY BANK, faster | 1,437 | +13,402 | +5,316 | +8,085 |
+| SENSEX, NEWHIGH-TREND | 1,385 | +22,707 | +6,413 | +16,294 |
+| SENSEX, faster | 1,487 | +34,767 | +12,934 | +21,833 |
+
+What the change does: the calls both rules make are the same calls (750, 984 and 1,024 on the three indices). The faster rule ADDS 329, 453 and
+463 calls (earning +1,738, +12,933 and +18,083) and LEAVES OUT 255, 331 and 361 (which earned +493, +1,648 and +6,023). Most of what it adds
+came when no built strategy had called that side yet that day (199, 270 and 263 calls: +995, +11,065 and +17,030); the added calls on a side a built strategy
+had already called lose (hindsight, not a filter). Of 35 pairs of averages tried (NEWHIGH-TREND's 20 / 50 among them) every one is positive in every half on all three indices; the pairs
+fast 8 to 15 with slow 20 to 40 are at least as good as NEWHIGH-TREND in every half at 10 of 20 pairs, and 12 / 30 is the middle one (5 of its 8
+neighbours hold; the three that miss are NIFTY 50's second half, by 139, 377 and 246 points). The chance test (flipping each call's sign at
+random) gives 0.19 on NIFTY 50, 0.010 on NIFTY BANK and 0.012 on SENSEX: NIFTY 50's gain over the original is not clear of chance, NIFTY BANK's and
+SENSEX's are. The exit of 5 and 5 stays right at 12 / 30; none of about 70 other stop and trail settings, the time band, the window, the last signal
+candle, a margin or yesterday's close held on all three indices. **Not done**: the same-exit-at-every-candle comparison and the one-call-at-a-time
+holder test for a lane rule (no family for it in the research harness yet).
+
+An example, 11 December: the faster rule gave an extra Buy CE that NEWHIGH-TREND did not, closed at +151 points on NIFTY 50, +744 on NIFTY BANK and
++560 on SENSEX.
+
+`lab/newrule-check.js` V1 to V6 (the settings and the names; with 20 and 50 the rule IS NEWHIGH-TREND on 400 made-up days; a hand-made day where only 12 over
+30 holds; opt-in on all three indices and ticking it does not tick the original; 80 made-up days of every combination of the two ticks: no other call changes
+and each lane rule's calls are the same alone or together; the 16 real saved days, with and without the page's other ticks); K1, K2, T9, P1 and P2 hold as
+before. The built engine reproduces the research's calls exactly on all five years (4,003 calls of the faster rule and 3,705 of NEWHIGH-TREND, none
+different, none missing).

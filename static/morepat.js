@@ -344,8 +344,9 @@
     const hi = rangeMax(k - c.window, k, j => cs[j].high);                    // the highest high of the 12 candles before this one
     if (!(cs[k].close > hi)) return null;                                     // the close is above it
     const prev = ctx && ctx.prev_bars ? ctx.prev_bars : null;
-    if (!(emaAt(cs, k, 20, prev) > emaAt(cs, k, 50, prev))) return null;     // the averages agree
-    return { ...makeSignal("CE", hi, k, { points: [[k, cs[k].close, "closes above"]], lines: [[k - c.window, hi, k, hi, c.window + "-candle high"]], note: "a close above the highest high of the last " + c.window + " candles, the 20 average above the 50" }),
+    const fast = c.ema_fast || 20, slow = c.ema_slow || 50;                    // the two averages: 20 and 50 (NEWHIGH-TREND); 12 and 30 in its faster copy (20 December)
+    if (!(emaAt(cs, k, fast, prev) > emaAt(cs, k, slow, prev))) return null;  // the averages agree
+    return { ...makeSignal("CE", hi, k, { points: [[k, cs[k].close, "closes above"]], lines: [[k - c.window, hi, k, hi, c.window + "-candle high"]], note: "a close above the highest high of the last " + c.window + " candles, the " + fast + " average above the " + slow }),
              stop0: cs[k].close - c.stop_atr * atr, trail: c.trail_atr };
   }
   function hammer(cs, k, atr, c) {
@@ -412,9 +413,14 @@
     vwap_strict: { fn: vwap, names: ["VWAP reclaim (strict)", "VWAP loss (strict)"], cfg: { look: 8, need_below: 8, body_atr: 0.5 } },
     // NEWHIGH-TREND / NEWLOW-TREND (22 November): see trendBreak above; not in the reference; opt-in on the page, on all three indices
     trend_break: { fn: trendBreak, names: ["NEWHIGH-TREND", "NEWLOW-TREND"], cfg: { window: 12, until: 57, stop_atr: 5, trail_atr: 5 } },
+    // NEWHIGH-TREND (faster) / NEWLOW-TREND (faster) (20 December, the owner: "Yes, build it", shown research row 215): NEWHIGH-TREND with the
+    // averages 12 and 30 in place of 20 and 50, every other number as it is (the 12 candles, signal candles 10:15 to 14:00, the stop 5 ATR behind
+    // the signal close, trailing 5 ATR behind the best close). A rule of its own beside NEWHIGH-TREND, never in its place: opt-in, on all three
+    // indices, in a lane of its own (NewRule.LANE), so ticking it changes no call of NEWHIGH-TREND or of any other rule
+    trend_break_fast: { fn: trendBreak, names: ["NEWHIGH-TREND (faster)", "NEWLOW-TREND (faster)"], cfg: { window: 12, until: 57, stop_atr: 5, trail_atr: 5, ema_fast: 12, ema_slow: 30 } },
   };
   const STRICT = { engulfing: "engulfing_strict", doji: "doji_strict", vwap: "vwap_strict" };  // the owner's refinements (20 and 22 November): each replaces its rule on the page
-  const EXTRA = ["trend_break"];  // rules of the owner's own that stand after the 14 on the page (22 November)
+  const EXTRA = ["trend_break", "trend_break_fast"];  // rules of the owner's own that stand after the 14 on the page (22 November)
   const ORDER = Object.keys(RULES).filter(key => !Object.values(STRICT).includes(key) && !EXTRA.includes(key));  // the reference's 14, in its order: when two rules give the same side on one candle, the one earlier in this list is the label used
   // Engulfing (strict) (20 November), VWAP Reclaim and Loss (strict) and Doji Reversal (strict) (22 November) replace the document's rules on the page, each in its
   // rule's place in the list. PAGE_ORDER: the page's 14 (the signal log, the chart's ticks); ALL_ORDER: every rule here in order (the engine

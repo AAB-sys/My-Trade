@@ -653,7 +653,7 @@ console.log("New Rule Chart: the double top rule and Rule 1 match the document's
   // the swap: the page's list has the strict rule in the old one's place; the reference's list is untouched
   const at = M.ORDER.indexOf("engulfing");
   assert(M.ORDER.length === 14 && at >= 0 && !M.ORDER.includes("engulfing_strict"), "S6: MorePat.ORDER is still the reference's 14");
-  assert(M.PAGE_ORDER.length === 15 && M.PAGE_ORDER[at] === "engulfing_strict" && !M.PAGE_ORDER.includes("engulfing") && M.PAGE_ORDER[14] === "trend_break", "S6: the page's list: Engulfing (strict) in the old one's place, the 14 and then NEWHIGH-TREND (22 November)");
+  assert(M.PAGE_ORDER.length === 16 && M.PAGE_ORDER[at] === "engulfing_strict" && !M.PAGE_ORDER.includes("engulfing") && M.PAGE_ORDER[14] === "trend_break" && M.PAGE_ORDER[15] === "trend_break_fast", "S6: the page's list: Engulfing (strict) in the old one's place, the 14, then NEWHIGH-TREND (22 November) and NEWHIGH-TREND (faster) (20 December)");
   assert(!N.MORE.calls.includes("engulfing") && !N.MORE.calls.includes("engulfing_strict") && N.MORE.optIn.includes("engulfing_strict"), "S6: the old Engulfing gives no call; the strict one only when ticked");
   assert(JSON.stringify(N.moreCalls(new Set())) === JSON.stringify(N.MORE.calls) && N.moreCalls(new Set(["engulfing_strict"])).includes("engulfing_strict") && N.moreCalls(null).length === N.MORE.calls.length,
          "S6: moreCalls: the strict rule joins the list only when its tick is on");
@@ -885,7 +885,7 @@ console.log("New Rule Chart: the double top rule and Rule 1 match the document's
   assert(detectAt(D, P, 12).length === 0 && detectAt(D, P, 11).length === 0, "T6: fewer than 12 candles of the day before it: no signal");
   const late = (k) => { const rows = Array.from({ length: k }, (_, i) => [131, 133, 129, 131]).concat([[132, 141, 131, 140]]); return detectAt(mk(rows, t0), P, k).length; };
   assert(late(57) === 1 && late(58) === 0, "T6: the signal candle may be as late as candle 57 (14:00), not candle 58");
-  assert(M.ORDER.length === 14 && !M.ORDER.includes("trend_break") && M.PAGE_ORDER[14] === "trend_break" && M.ALL_ORDER.includes("trend_break"), "T7: MorePat.ORDER is the reference's 14; the page's list has the new rule after them");
+  assert(M.ORDER.length === 14 && !M.ORDER.includes("trend_break") && !M.ORDER.includes("trend_break_fast") && M.PAGE_ORDER[14] === "trend_break" && M.ALL_ORDER.includes("trend_break"), "T7: MorePat.ORDER is the reference's 14; the page's list has the new rule after them");
   const ixs = ["NIFTY 50", "NIFTY BANK", "SENSEX"];
   assert(N.MORE.optIn.includes("trend_break") && !N.MORE.calls.includes("trend_break") && ixs.every(ix => N.ruleOn("trend_break", ix)), "T7: opt-in, and it runs on all three indices");
   assert(ixs.every(ix => !N.moreCalls(new Set(), ix).includes("trend_break") && N.moreCalls(new Set(["trend_break"]), ix).includes("trend_break")), "T7: moreCalls: it joins the list on every index only while its tick is on");
@@ -961,6 +961,82 @@ console.log("New Rule Chart: the double top rule and Rule 1 match the document's
   }
   assert(withTrend >= 10 && withOthers >= 10, `T9: the made-up days do call both lanes (trend ${withTrend}, others ${withOthers} of ${days})`);
   console.log(`New Rule Chart: NEWHIGH-TREND has a lane of its own: ticking it leaves every other call as it was, on ${days} made-up days (${withTrend} with its calls, ${withOthers} with other rules' calls, ${bothOpen} with calls of both open at once) (T9)`);
+}
+
+// ---- V: NEWHIGH-TREND (faster) (20 December, the owner: "Yes, build it", research row 215): NEWHIGH-TREND with the averages 12 and 30 in place of 20 and 50,
+// a rule of its own beside it, opt-in, all three indices, in a lane of its own. V1 the rule and its settings; V2 with the averages 20 and 50 it IS NEWHIGH-TREND;
+// V3 it fires where 12 over 30 holds and 20 over 50 does not (and the original where the reverse); V4 opt-in, all three indices, each lane rule alone in its run;
+// V5 on 60 made-up days ticking it changes no call of NEWHIGH-TREND or of any other rule, and each of the two gives the same calls alone or together;
+// V6 on the 16 saved days, the same, with real candles
+{
+  const M = globalThis.MorePat, ixs = ["NIFTY 50", "NIFTY BANK", "SENSEX"], F = M.RULES.trend_break_fast, O = M.RULES.trend_break;
+  assert(F && F.names[0] === "NEWHIGH-TREND (faster)" && F.names[1] === "NEWLOW-TREND (faster)" && F.cfg.ema_fast === 12 && F.cfg.ema_slow === 30 && F.cfg.window === 12 && F.cfg.until === 57 && F.cfg.stop_atr === 5 && F.cfg.trail_atr === 5, "V1: the rule: the averages 12 and 30, everything else NEWHIGH-TREND's (12 candles, signal to 14:00, stop 5 ATR, trail 5 ATR)");
+  assert(O.names[0] === "NEWHIGH-TREND" && O.cfg.ema_fast == null && O.cfg.ema_slow == null && O.cfg.window === 12 && O.cfg.until === 57 && O.cfg.stop_atr === 5 && O.cfg.trail_atr === 5, "V1: NEWHIGH-TREND itself is as it was (20 and 50, no setting of its own for them)");
+  assert(M.PAGE_ORDER.includes("trend_break_fast") && !M.ORDER.includes("trend_break_fast") && M.ALL_ORDER.includes("trend_break_fast"), "V1: on the page's list, after NEWHIGH-TREND, not among the reference's 14");
+  // V2 and V3: made-up days, a seeded walk with a turn so that the two pairs of averages disagree on some candles
+  let seed = 20261220; const rnd = () => (seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296;
+  const t0 = Date.parse("2026-12-18T09:15:00+05:30") / 1000;
+  const walk = (n, start, drift, t) => { let p = start; return Array.from({ length: n }, (_, i) => { const o = p, c = p + drift + (rnd() - 0.5) * 12, h = Math.max(o, c) + rnd() * 5, l = Math.min(o, c) - rnd() * 5; p = c; return { time: t + i * 300, open: o, high: h, low: l, close: c }; }); };
+  const mkDay = () => { const drifts = [[-1.2, 1.4], [1.2, -1.4], [0, 1.2], [0, -1.2], [1.2, 1.2], [-1.2, -1.2]][Math.floor(rnd() * 6)], prev = walk(150, 100, drifts[0], t0 - 86400 * 2); return { prev, bars: walk(75, prev[prev.length - 1].close, drifts[1], t0) }; };
+  let same = 0, onlyFast = 0, onlyOld = 0, fastCalls = 0;
+  for (let d = 0; d < 400; d++) {
+    const { prev, bars } = mkDay(), all = prev.concat(bars), atr = M.atrBefore(all).slice(prev.length), ctx = { prev_close: prev[prev.length - 1].close, prev_bars: prev };
+    for (let k = 0; k < bars.length; k++) {
+      const a = M.detect("trend_break_fast", bars, k, atr[k], { ema_fast: 20, ema_slow: 50 }, ctx), b = M.detect("trend_break", bars, k, atr[k], null, ctx);
+      assert(a.length === b.length && a.every((x, i) => x.side === b[i].side && x.level === b[i].level && x.stop0 === b[i].stop0 && x.trail === b[i].trail && x.note === b[i].note), `V2: day ${d} candle ${k}: with 20 and 50 the faster rule must be NEWHIGH-TREND`);
+      same += a.length ? 1 : 0;
+      const f = M.detect("trend_break_fast", bars, k, atr[k], null, ctx);
+      const key = (xs) => xs.map(x => x.side).join(","), kf = key(f), ko = key(b);
+      if (kf && !ko) onlyFast++; if (ko && !kf) onlyOld++; if (f.length) fastCalls++;
+      f.forEach(x => assert(x.rule === (x.side === "CE" ? "NEWHIGH-TREND (faster)" : "NEWLOW-TREND (faster)") && x.stop0 != null && x.trail === 5, `V3: the faster rule's signals carry its names and the 5 ATR exit`));
+    }
+  }
+  assert(same >= 50 && onlyFast >= 20 && onlyOld >= 1, `V3: made-up days must show both ways the two rules differ (agree ${same}, only faster ${onlyFast}, only the original ${onlyOld})`);
+  // V3, one candle by hand: a long fall, then a short sharp rise: the 12 average climbs over the 30 while the 20 is still under the 50
+  const fall = Array.from({ length: 150 }, (_, i) => { const m = 200 - i * 0.2; return { time: t0 - 86400 * 2 + i * 300, open: m, high: m + 1, low: m - 1, close: m - 0.1 }; }), base = fall[fall.length - 1].close;
+  const dayRows = Array.from({ length: 30 }, (_, i) => [base, base + 1 + (i % 2), base - 2, base + (i % 3) * 0.2]).concat([[base + 1, base + 13, base, base + 12]]).map(([open, high, low, close], i) => ({ time: t0 + i * 300, open, high, low, close }));
+  const atrH = M.atrBefore(fall.concat(dayRows)).slice(fall.length), ctxH = { prev_close: base, prev_bars: fall }, kH = dayRows.length - 1;
+  const fast = M.detect("trend_break_fast", dayRows, kH, atrH[kH], null, ctxH), old = M.detect("trend_break", dayRows, kH, atrH[kH], null, ctxH);
+  assert(fast.length === 1 && fast[0].side === "CE" && fast[0].note.includes("12 average above the 30") && old.length === 0, `V3: a fall, a flat stretch, then a sharp rise to a new 12-candle high: the 12 over the 30 holds and the 20 over the 50 does not: Buy CE from the faster rule only: ${JSON.stringify({ fast: fast.length, old: old.length })}`);
+  // V4: opt-in, all three indices, each lane rule alone in its run, lane names
+  assert(N.MORE.optIn.includes("trend_break_fast") && !N.MORE.calls.includes("trend_break_fast") && N.LANE.includes("trend_break_fast") && N.LANE.includes("trend_break"), "V4: opt-in, never among the calls that always run, and in a lane of its own");
+  assert(ixs.every(ix => N.ruleOn("trend_break_fast", ix) && !N.moreCalls(new Set(), ix).includes("trend_break_fast") && N.moreCalls(new Set(["trend_break_fast"]), ix).includes("trend_break_fast") && !N.moreCalls(new Set(["trend_break_fast"]), ix).includes("trend_break")), "V4: all three indices; it joins the list only while its own tick is on, and ticking it does not tick NEWHIGH-TREND");
+  assert(ixs.slice(1).every(ix => JSON.stringify(N.moreCalls(new Set(["trend_break", "trend_break_fast"]), ix)) === '["trend_break","trend_break_fast"]'), "V4: on NIFTY BANK and SENSEX the two are the only patterns that run there (the others stay NIFTY 50's)");
+  // V5: made-up days, every combination of the two ticks: each lane rule's calls the same alone or together, every other call as it was
+  const sig = (t) => [t.rule, t.side, t.signalTime, t.entry, t.exit, t.points, t.how].join("|");
+  let days = 0, withFast = 0, withBoth = 0, laneTagged = 0;
+  for (let d = 0; d < 80; d++) {
+    const { prev, bars } = mkDay(), ix = ixs[d % 3];
+    const run = (ticked) => N.runDay({ bars, index: ix, prevBars: prev, atrSeed: M.atrBefore(prev).slice(-1)[0], closedCount: bars.length, dayEnd: true, volumes: null, rules: N.rulesFor(ix, new Set()), more: N.moreCalls(ticked, ix) });
+    const base = ["engulfing_strict", "vwap_strict", "doji_strict"], off = run(new Set(base)), oldOn = run(new Set(base.concat(["trend_break"]))), fastOn = run(new Set(base.concat(["trend_break_fast"]))), both = run(new Set(base.concat(["trend_break", "trend_break_fast"])));
+    const of = (r, rule) => r.trades.filter(t => t.rule === rule).map(sig), notLane = (r) => r.trades.filter(t => !N.LANE.includes(t.rule)).map(sig);
+    assert(JSON.stringify(notLane(fastOn)) === JSON.stringify(off.trades.map(sig)) && JSON.stringify(notLane(both)) === JSON.stringify(off.trades.map(sig)), `V5: day ${d} (${ix}): ticking the faster rule leaves every other rule's call as it was`);
+    assert(JSON.stringify(of(oldOn, "trend_break")) === JSON.stringify(of(both, "trend_break")), `V5: day ${d} (${ix}): ticking the faster rule changes no call of NEWHIGH-TREND`);
+    assert(JSON.stringify(of(fastOn, "trend_break_fast")) === JSON.stringify(of(both, "trend_break_fast")) && of(fastOn, "trend_break").length === 0 && of(oldOn, "trend_break_fast").length === 0, `V5: day ${d} (${ix}): each of the two gives the same calls alone or together, and only while ticked`);
+    const mine = both.trades.filter(t => t.rule === "trend_break_fast");
+    assert(mine.every((t, i) => !i || mine[i - 1].exit != null), `V5: day ${d}: the faster lane takes one trade at a time`);
+    assert(both.trades.every((t, i, a) => !i || a[i - 1].signalTime <= t.signalTime), `V5: day ${d}: the calls stand in order of time`);
+    mine.forEach(t => { if (t.lane === "trendfast" && t.more && t.kind.includes("(faster)") && t.stopAt != null && t.trailAtr === 5) laneTagged++; });
+    days++; if (mine.length) withFast++; if (mine.length && of(both, "trend_break").length) withBoth++;
+  }
+  assert(withFast >= 10 && withBoth >= 5 && laneTagged >= 10, `V5: the made-up days do call the faster rule (${withFast} days), both lanes (${withBoth}) and its calls carry their own exit (${laneTagged})`);
+  // V6: the saved days (lab/keep_days.json), real candles: the same, plus the ticks of the page's own rules
+  const fs = require("fs"), K = JSON.parse(fs.readFileSync(path.join(__dirname, "keep_days.json"))).days, bar = (rows) => rows.map(([time, open, high, low, close]) => ({ time, open, high, low, close }));
+  let real = 0, realFast = 0, realOnly = 0;
+  for (const ix of ixs) K.forEach((d, i) => {
+    if (i < 4) return;
+    const day = bar(d.indices[ix]), before = K.slice(i - 4, i).flatMap(x => bar(x.indices[ix])), opts = { bars: day, index: ix, prevBars: before, atrSeed: N.atrSeries(before).slice(-1)[0], closedCount: day.length, dayEnd: true };
+    const run = (ticked) => N.runDay({ ...opts, more: N.moreCalls(ticked, ix), rules: N.rulesFor(ix, ticked) }).trades;
+    for (const pageTicks of [[], ["engulfing_strict", "vwap_strict", "doji_strict", "double top (strict)"]]) {
+      const a = run(new Set(pageTicks.concat(["trend_break"]))), b = run(new Set(pageTicks.concat(["trend_break", "trend_break_fast"])));
+      assert(JSON.stringify(a.map(sig)) === JSON.stringify(b.filter(t => t.rule !== "trend_break_fast").map(sig)), `V6: ${ix} ${d.date}: with the faster rule ticked every call of NEWHIGH-TREND and of the page's rules is as it was`);
+      const mine = b.filter(t => t.rule === "trend_break_fast"), alone = N.runDay({ ...opts, rules: [], more: ["trend_break_fast"], dbShadow: false }).trades;
+      assert(JSON.stringify(mine.map(sig)) === JSON.stringify(alone.map(sig)), `V6: ${ix} ${d.date}: the faster rule's calls are the same alone or with the others`);
+      real++; realFast += mine.length; realOnly += mine.filter(t => !a.some(u => u.rule === "trend_break" && u.signalTime === t.signalTime && u.side === t.side)).length;
+    }
+  });
+  assert(real > 0 && realFast > 0, "V6: the saved days gave the faster rule no call to check");
+  console.log(`New Rule Chart: NEWHIGH-TREND (faster): the averages 12 and 30, a rule of its own beside NEWHIGH-TREND, opt-in on all three indices, its own lane; with 20 and 50 it is NEWHIGH-TREND (400 made-up days), it fires where only 12 over 30 holds (${onlyFast} candles) and not where only 20 over 50 does (${onlyOld}); on ${days} made-up days (${withFast} with its calls, ${withBoth} with both lanes' calls) and ${real} runs of 16 saved days (${realFast} calls, ${realOnly} not NEWHIGH-TREND's) ticking it changes no call of any other rule (V1 to V6)`);
 }
 
 // ---- P: every pattern ticked fires (23 November, the owner: "every pattern which is ticked in the setting should be fired on live feed

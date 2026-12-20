@@ -907,12 +907,13 @@
                  calls: ["inverse_head_shoulders", "cup_handle", "rounding_bottom", "flag", "pennant", "falling_channel", "broadening", "island", "orb", "gap", "hammer"],  // the rules whose signals become calls (every signal is logged either way); more: an array of keys replays another choice
                  // 22 November (the owner: "yes, build it for NIFTY 50 only"): the document's Doji Reversal gives no call any more either; Doji
                  // Reversal (strict) (morepat.js doji_strict: the doji at least 1.0 x ATR tall) takes its place, opt-in, NIFTY 50 only
-                 optIn: ["engulfing_strict", "vwap_strict", "doji_strict", "trend_break"],  // rules that give calls only while ticked on the page
+                 optIn: ["engulfing_strict", "vwap_strict", "doji_strict", "trend_break", "trend_break_fast"],  // rules that give calls only while ticked on the page
                  // 22 November (the owner: "Is it applied on Nifty bank and sensex chart ? if no then do that as well", then, shown that it lost
                  // on NIFTY BANK, "NIFTY 50 and SENSEX"): the rules that also run on other indices than MORE.indices, each alone there (the
                  // other 13 stay NIFTY 50 only)
                  // 22 November (the owner: "built it for nifty bank and sensex as well"): NEWHIGH-TREND / NEWLOW-TREND runs on all three indices, opt-in
-                 alsoOn: { vwap_strict: ["SENSEX"], trend_break: ["NIFTY BANK", "SENSEX"] } };
+                 // 20 December (the owner: "Yes, build it"): NEWHIGH-TREND (faster), the same rule with the averages 12 and 30, a rule of its own beside NEWHIGH-TREND, opt-in, all three indices
+                 alsoOn: { vwap_strict: ["SENSEX"], trend_break: ["NIFTY BANK", "SENSEX"], trend_break_fast: ["NIFTY BANK", "SENSEX"] } };
   const ruleOn = (key, index) => MORE.indices.includes(index) || (MORE.alsoOn[key] || []).includes(index);  // does this rule run on this index
   // the page's call list for an index: the rules above and the opt-in rules ticked (a Set of keys), those that run on the index only
   const moreCalls = (ticked, index = null) => MORE.calls.concat(MORE.optIn.filter(key => ticked && ticked.has(key))).filter(key => index == null || ruleOn(key, index));
@@ -971,13 +972,15 @@
   // important"): its call is open for hours, and with one trade at a time it held back every other rule's call. Now the day is replayed twice,
   // the other rules exactly as they ran before (the same calls whether it is ticked or not) and this rule alone, with its own trade at a time
   // and its own losses in a row; the calls are put together by time. Two calls can therefore be open at once, one of each lane
-  const LANE = ["trend_break"];
+  // 20 December (the owner: "Yes, build it", NEWHIGH-TREND with the averages 12 and 30): NEWHIGH-TREND (faster) is a rule of its own with a lane of its
+  // own, beside NEWHIGH-TREND's: EACH lane rule is replayed alone, with its own one trade at a time and its own losses in a row, so ticking one
+  // never takes a call from another, from the page's other rules, or from itself unticked. With NEWHIGH-TREND alone this is what it was
+  const LANE = ["trend_break", "trend_break_fast"];
   function runDay(args) {
     const more = args.more, lane = Array.isArray(more) ? more.filter(key => LANE.includes(key)) : [];
     if (!lane.length) return runDayOne(args);
-    const main = runDayOne({ ...args, more: more.filter(key => !LANE.includes(key)) }), own = runDayOne({ ...args, rules: [], more: lane, dbShadow: false });
-    own.trades.forEach(t => { t.lane = "trend"; });
-    return { ...main, trades: main.trades.concat(own.trades).sort((a, b) => a.signalTime - b.signalTime || (a.lane ? 1 : -1)), skipped: main.skipped.concat(own.skipped) };
+    const main = runDayOne({ ...args, more: more.filter(key => !LANE.includes(key)) }), own = lane.map(key => { const r = runDayOne({ ...args, rules: [], more: [key], dbShadow: false }); r.trades.forEach(t => { t.lane = key === "trend_break" ? "trend" : "trendfast"; }); return r; });
+    return { ...main, trades: main.trades.concat(...own.map(r => r.trades)).sort((a, b) => a.signalTime - b.signalTime || (a.lane && b.lane ? (a.lane < b.lane ? -1 : a.lane > b.lane ? 1 : 0) : a.lane ? 1 : -1)), skipped: main.skipped.concat(...own.map(r => r.skipped)) };
   }
   // EVERY PATTERN TICKED FIRES (23 November, the owner: "every pattern which is ticked in the setting should be fired on live feed chart";
   // "this should not delete the held or kept rules or strategies"). The page's run above stays exactly as it is: every call in it is
