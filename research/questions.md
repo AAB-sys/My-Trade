@@ -230,3 +230,9 @@ Not profits, tendencies. To be checked with real volume on the saved days (growi
 - O2 (answered): when the low made before 10:00 is still not broken at 11:00, is it the day's low at the close? Two years of NIFTY 50 (520 days): 325 such days, it held 200 times (62%). The high the same way: 314 days, held 64%. Overall the day's low is made before 10:00 on 38% of days, the high on 38%.
 - O4 (open): after a noon Double shape, the afternoon went up 61% on the 57 volume days but down 54% on two years. Is it the up-trend of the last weeks? Split the volume days by the 10-day direction.
 - O5 (open): a P shape formed after 13:30: does the close come at or above the VAH more often than not?
+
+## 21 Dec
+- O3 (answered): outside the value area at noon, does the afternoon go further, and is the gap the reason the volume days say "came back"? Two years of NIFTY 50 (value area by time, 172 noon-outside days): open inside yesterday's value 60 days, went further 52%; open outside on the same side 55 days, went further 47%; open outside on the other side 57 days, went further 56%. The close was back inside the noon value area only about 25% in all three. Plain: the open does not explain it; after noon outside, the afternoon is a coin, but it rarely gets back inside the value area.
+- O6 (open): today opened inside Friday's value and lost Friday's VAL in the first minutes. On such days, how often does the price get back above yesterday's VAL before the close?
+- O7 (open): on B-shape days that stay under yesterday's value, does the close land near today's POC (within 0.2 ATR) more often than on other days?
+- Still open: O4 (noon Double split by the 10-day direction), O5 (a late P shape and the close at the VAH).

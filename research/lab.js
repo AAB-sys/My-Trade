@@ -337,6 +337,20 @@ if (process.env.O2) { const r = { lo: { n: 0, held: 0 }, hi: { n: 0, held: 0 } }
     const s = b.slice(0, k11), lo = Math.min(...s.map(x => x.low)), lk = s.findIndex(x => x.low === lo), hi = Math.max(...s.map(x => x.high)), hk = s.findIndex(x => x.high === hi);
     if (lk < k10) { n++; if (Math.min(...b.slice(k11).map(x => x.low)) >= lo) held++; } if (hk < k10) { nh++; if (Math.max(...b.slice(k11).map(x => x.high)) <= hi) heldh++; } }
   console.log(`O2 low made before 10:00 and not broken by 11:00: ${n} days, still the low at the close ${held} (${Math.round(100 * held / n)}%); same for the high: ${nh} days, held ${heldh} (${Math.round(100 * heldh / nh)}%)`); }
+// 32. (21 Dec, from today: opened inside yesterday's value, lost yesterday's VAL in the first minutes, never got back) YESTERDAY'S EDGE LOST
+// AFTER AN INSIDE OPEN: the day opens inside yesterday's value area (by time); before `by` a close below yesterday's VAL (above its VAH);
+// then from `by` to 13:30 the first pullback that comes within `near` ATR of that edge from outside and closes back away (red below the
+// VAL -> PE; green above the VAH -> CE); stop `stop` ATR beyond the edge; trail optional; both sides or PE only.
+FAM.lostedge = { grid: { by: ["10:00", "10:30"], near: [0.2, 0.5], stop: [0.3, 0.8], trail: [0, 3], side: ["both", "pe"] }, mk: (b, c, o) => { const y = yva[dayOf.get(b)]; if (!y || !(b[0].open >= y.val && b[0].open <= y.vah)) return null; let lost = 0, done = false;
+  return (k) => { if (done) return null; const x = b[k], a = c.atr[k];
+    if (x.hm < o.by) { if (!lost && x.close < y.val) lost = -1; if (!lost && x.close > y.vah) lost = 1; return null; } if (!lost || x.hm > "13:30") return null;
+    if (lost < 0 && x.high >= y.val - o.near * a && x.close < y.val && x.close < x.open) { done = true; return { side: "PE", stop: y.val + o.stop * a }; }
+    if (lost > 0 && o.side === "both" && x.low <= y.vah + o.near * a && x.close > y.vah && x.close > x.open) { done = true; return { side: "CE", stop: y.vah - o.stop * a }; } return null; }; } };
+// O3 (21 Dec): outside today's value area (by time) at 12:00: does the afternoon go further or come back? split by the open inside / outside yesterday's value.
+if (process.env.O3) { const r = {}; for (const d of dates) { const y = yva[d], b = byDay[d]; if (!y || b.length < 60) continue; const kn = b.findIndex(x => x.hm >= "12:00"); if (kn < 13) continue; const p = vaOf(b, kn), nc = b[kn - 1].close, cl = b[b.length - 1].close;
+    const side = nc > p.vah ? 1 : nc < p.val ? -1 : 0; if (!side) continue; const op = b[0].open, g = op >= y.val && op <= y.vah ? "open inside" : (op > y.vah) === (side > 0) ? "open outside, same side" : "open outside, other side";
+    const t = r[g] = r[g] || { n: 0, further: 0, closeIn: 0 }; t.n++; if (side * (cl - nc) > 0) t.further++; if (cl >= p.val && cl <= p.vah) t.closeIn++; }
+  for (const [g, t] of Object.entries(r)) console.log(`O3 ${g}: days ${t.n}, afternoon went further ${t.further} (${Math.round(100 * t.further / t.n)}%), closed back inside the noon value area ${t.closeIn} (${Math.round(100 * t.closeIn / t.n)}%)`); }
 const grid = (g) => Object.entries(g).reduce((acc, [k, vs]) => acc.flatMap(a => vs.map(v => ({ ...a, [k]: v }))), [{}]);
 // the two research years are fixed (16 Nov: a split by the middle moved with every new day and changed year 1); days after 9 Nov 2026 are forward days only
 const Y1 = dates.slice(11).filter(d => d <= "2025-11-10"), Y2 = dates.filter(d => d > "2025-11-10" && d <= "2026-11-09");
@@ -355,8 +369,8 @@ const show = (r) => console.log(`${r.fam.padEnd(6)} ${JSON.stringify(r.o).padEnd
 console.log("\nTop of year 1 per family (picked by year 1's points per call) and what year 2 did:");
 for (const fam of Object.keys(FAM)) good1.filter(r => r.fam === fam).sort((a, b) => b.y1.net / b.y1.n - a.y1.net / a.y1.n).slice(0, 3).forEach(show);
 fs.writeFileSync(__dirname + "/lab.json", JSON.stringify({ tried, good1: good1.length, held: held.length, rows: good1 }));
-{ const rows = res.filter(r => r.fam === "lopsided"); for (const r of rows) if (!r.y2) r.y2 = score(Y2, r.fam, r.o); const g1 = rows.filter(r => r.y1.net > 0 && r.y1.up >= r.y1.dn * 0.8 && r.y1.net - r.y1.best > 0), h = g1.filter(r => r.y2.net > 0 && r.y2.net - r.y2.best > 0);
-  console.log(`\nIDEA OF THE DAY lopsided: variants tried ${Object.keys(FAM.lopsided.grid).reduce((q, k) => q * FAM.lopsided.grid[k].length, 1)}, with 40+ calls in year 1: ${rows.length}, good in year 1: ${g1.length}, also good in year 2: ${h.length}`);
+{ const rows = res.filter(r => r.fam === "lostedge"); for (const r of rows) if (!r.y2) r.y2 = score(Y2, r.fam, r.o); const g1 = rows.filter(r => r.y1.net > 0 && r.y1.up >= r.y1.dn * 0.8 && r.y1.net - r.y1.best > 0), h = g1.filter(r => r.y2.net > 0 && r.y2.net - r.y2.best > 0);
+  console.log(`\nIDEA OF THE DAY lostedge: variants tried ${Object.keys(FAM.lostedge.grid).reduce((q, k) => q * FAM.lostedge.grid[k].length, 1)}, with 40+ calls in year 1: ${rows.length}, good in year 1: ${g1.length}, also good in year 2: ${h.length}`);
   rows.sort((x, y) => y.y1.net / y.y1.n - x.y1.net / x.y1.n).slice(0, 5).forEach(show); console.log("(the worst of them, by year 1:)"); rows.slice(-2).forEach(show);
   if (process.env.ALL) { console.log("ALL:"); rows.forEach(show); } }
 // THE WATCH LIST (ultron/watchlist.json): each strategy fixed as found, scored only on the days after its found-on date
