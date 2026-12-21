@@ -1964,6 +1964,136 @@
     }
    },
    "notes": "Drop at the open, climbed above yesterday's value by 10:30, P after 13:45, close at the VAH. No rule READY."
+  },
+  {
+   "date": "2026-12-21",
+   "paper": {
+    "NIFTY 50": {
+     "signals": 6
+    },
+    "NIFTY BANK": {
+     "signals": 6
+    },
+    "SENSEX": {
+     "signals": 13
+    }
+   },
+   "signals": {
+    "signals": {
+     "NIFTY 50": {
+      "calls": 4,
+      "won": 1,
+      "pts": -57.5,
+      "list": [
+       "10:05 Bear Flag PE trail -0.6",
+       "12:10 Head and Shoulders PE trail 6.4",
+       "12:55 double bottom PE reclaim -25.5",
+       "14:00 Hammer CE reclaim -37.8"
+      ]
+     },
+     "NIFTY BANK": {
+      "calls": 2,
+      "won": 0,
+      "pts": -63.5,
+      "list": [
+       "13:10 falling wedge CE retouch -16.7",
+       "13:40 falling wedge CE reclaim -46.8"
+      ]
+     },
+     "SENSEX": {
+      "calls": 2,
+      "won": 0,
+      "pts": -88.69,
+      "list": [
+       "12:40 falling wedge CE trail -52.27",
+       "14:25 double top PE reclaim -36.42"
+      ]
+     }
+    },
+    "db": {
+     "table": 2,
+     "shadow": 3,
+     "shadowOnly": 1,
+     "shadowOnlyPoints": 0.9
+    }
+   },
+   "vp_nifty50": {
+    "break": [
+     [
+      "12:10",
+      "PE",
+      28.85
+     ]
+    ],
+    "shape": [
+     [
+      "10:50",
+      "PE B",
+      -8.0
+     ],
+     [
+      "13:00",
+      "CE D-low",
+      -36.25
+     ]
+    ],
+    "impulse": "not scored (no tool)"
+   },
+   "vp_other": {
+    "NIFTY BANK": {
+     "break": [
+      [
+       "12:10",
+       "PE",
+       202.75
+      ]
+     ],
+     "shape": [
+      [
+       "10:20",
+       "PE B",
+       -35.57
+      ],
+      [
+       "10:30",
+       "PE B",
+       334.15
+      ]
+     ]
+    },
+    "SENSEX": {
+     "break": [
+      [
+       "12:15",
+       "PE",
+       -44.25
+      ],
+      [
+       "12:35",
+       "PE",
+       -36.36
+      ],
+      [
+       "12:50",
+       "PE",
+       -19.47
+      ]
+     ],
+     "shape": [
+      [
+       "10:35",
+       "CE Double-up",
+       -79.56
+      ],
+      [
+       "13:10",
+       "CE Double-up",
+       -89.17
+      ]
+     ]
+    }
+   },
+   "notes": "Opened inside Friday's value, below Friday's VAL all day, shape B, slid to the POC/VAL. 12:10 break PE won on NIFTY 50 and BANK. No rule READY."
   }
  ]
 }
