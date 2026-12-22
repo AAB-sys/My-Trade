@@ -236,3 +236,9 @@ Not profits, tendencies. To be checked with real volume on the saved days (growi
 - O6 (open): today opened inside Friday's value and lost Friday's VAL in the first minutes. On such days, how often does the price get back above yesterday's VAL before the close?
 - O7 (open): on B-shape days that stay under yesterday's value, does the close land near today's POC (within 0.2 ATR) more often than on other days?
 - Still open: O4 (noon Double split by the 10-day direction), O5 (a late P shape and the close at the VAH).
+
+## 22 Dec
+- O6 (answered): the day opens inside yesterday's value area and closes beyond its edge in the first 15 minutes (as 21 and 22 Dec): does it get back inside? Two years of NIFTY 50 (value by time): lost the VAL early on 47 days, a later close back inside on 29 (62%), but the day CLOSED inside only 10 (21%). Lost the VAH early on 44 days, back inside 28 (64%), closed inside 6 (14%). Plain: an early loss of yesterday's edge usually pokes back in once, but the day ends outside about 4 times in 5.
+- O8 (open): when the day's low comes after 12:00 under a noon B shape (as today), how far does the afternoon take back the fall: to the VAL, the POC, or more?
+- O9 (open): NEWHIGH-TREND and NEWHIGH-QUIETSKIP took the same 10:35 entry today but ended +26 and -29. Check why the exits differ.
+- Still open: O4, O5, O7.
