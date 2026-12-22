@@ -1,0 +1,30 @@
+{
+ "signals": {
+  "NIFTY 50": {
+   "calls": 1,
+   "won": 0,
+   "pts": -1.1,
+   "list": [
+    "10:45 double bottom CE reclaim -1.1"
+   ]
+  },
+  "NIFTY BANK": {
+   "calls": 0,
+   "won": 0,
+   "pts": 0,
+   "list": []
+  },
+  "SENSEX": {
+   "calls": 0,
+   "won": 0,
+   "pts": 0,
+   "list": []
+  }
+ },
+ "db": {
+  "table": 1,
+  "shadow": 1,
+  "shadowOnly": 0,
+  "shadowOnlyPoints": 0
+ }
+}

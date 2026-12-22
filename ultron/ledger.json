@@ -2094,6 +2094,122 @@
     }
    },
    "notes": "Opened inside Friday's value, below Friday's VAL all day, shape B, slid to the POC/VAL. 12:10 break PE won on NIFTY 50 and BANK. No rule READY."
+  },
+  {
+   "date": "2026-12-22",
+   "paper": {
+    "NIFTY 50": {
+     "signals": 18
+    },
+    "NIFTY BANK": {
+     "signals": 21
+    },
+    "SENSEX": {
+     "signals": 15
+    }
+   },
+   "signals": {
+    "signals": {
+     "NIFTY 50": {
+      "calls": 1,
+      "won": 0,
+      "pts": -1.1,
+      "list": [
+       "10:45 double bottom CE reclaim -1.1"
+      ]
+     },
+     "NIFTY BANK": {
+      "calls": 0,
+      "won": 0,
+      "pts": 0,
+      "list": []
+     },
+     "SENSEX": {
+      "calls": 0,
+      "won": 0,
+      "pts": 0,
+      "list": []
+     }
+    },
+    "db": {
+     "table": 1,
+     "shadow": 1,
+     "shadowOnly": 0,
+     "shadowOnlyPoints": 0
+    }
+   },
+   "vp_nifty50": {
+    "break": [
+     [
+      "12:10",
+      "PE",
+      -87.47
+     ]
+    ],
+    "shape": [
+     [
+      "10:35",
+      "PE B",
+      -10.9
+     ],
+     [
+      "10:40",
+      "PE B",
+      -23.05
+     ]
+    ],
+    "impulse": "not scored (no tool)"
+   },
+   "vp_other": {
+    "NIFTY BANK": {
+     "break": [
+      [
+       "12:10",
+       "PE",
+       -411.67
+      ]
+     ],
+     "shape": [
+      [
+       "10:20",
+       "PE B",
+       -35.78
+      ],
+      [
+       "10:40",
+       "PE B",
+       -85.36
+      ],
+      [
+       "11:00",
+       "PE B",
+       -90.08
+      ],
+      [
+       "14:30",
+       "PE D-high",
+       -191.8
+      ]
+     ]
+    },
+    "SENSEX": {
+     "break": [
+      [
+       "12:10",
+       "PE",
+       -306.65
+      ]
+     ],
+     "shape": [
+      [
+       "13:50",
+       "CE Double-up",
+       214.47
+      ]
+     ]
+    }
+   },
+   "notes": "Second day under yesterday's value. B and a slide to the low at 12:40, then D and a climb back to the POC. 12:10 break PE lost on all three. No rule READY."
   }
  ]
 }
