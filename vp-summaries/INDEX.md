@@ -25,3 +25,4 @@
 - [2026-12-17](2026-12-17.md): low at 09:55, climbed in steps all day, closed back at yesterday's VAL. 12:10 break CE won on all three. N = 43.
 - [2026-12-18](2026-12-18.md): drop at the open, climbed above yesterday's value, P after 13:45 and close at the VAH. Shape P Buy CE won on all three. N = 44.
 - [2026-12-21](2026-12-21.md): opened inside Friday's value, below Friday's VAL all day, B shape, slid to the POC/VAL. 12:10 break PE won on NIFTY 50 and BANK. N = 48.
+- [2026-12-22](2026-12-22.md): second day under yesterday's value. B and a slide to the low at 12:40, then D and a climb back to the POC. 12:10 break PE lost on all three. N = 49.
