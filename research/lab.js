@@ -369,6 +369,23 @@ if (process.env.O6) { const r = { below: { n: 0, back: 0, closeIn: 0 }, above: {
     if (b.slice(3).some(x => x.close >= y.val && x.close <= y.vah)) g.back++; const cl = b[b.length - 1].close; if (cl >= y.val && cl <= y.vah) g.closeIn++; }
   for (const [k, g] of Object.entries(r)) console.log(`O6 inside open, lost yesterday's ${k === "below" ? "VAL" : "VAH"} by 09:30: days ${g.n}; a later close back inside ${g.back} (${Math.round(100 * g.back / g.n)}%); closed inside ${g.closeIn} (${Math.round(100 * g.closeIn / g.n)}%)`);
   let n = 0, any = 0, cin = 0; for (const d of dates) { const y = yva[d], b = byDay[d]; if (!y || b.length < 60) continue; const op = b[0].open; if (!(op >= y.val && op <= y.vah)) continue; n++; } console.log(`O6 all inside opens: ${n} days`); }
+// Idea 34 (23 Dec): THE MORNING EXCESS, THEN THE AFTERNOON CROSS OF THE POC (pocturn). The morning made the day's extreme beyond the value area
+// (a close below VAL before 11:00); after 12:00 the first close back above the day's POC -> CE toward the VAH (mirror: above VAH, then below the POC -> PE).
+FAM.pocturn = { grid: { from: ["12:00", "12:30"], need: ["out", "any"], stop: ["poc", 1], tgt: ["vah", "none"], trail: [0, 3], side: ["both", "pe"] }, mk: (b, c, o) => { const va = vaAll(b); let wasDn = false, wasUp = false, done = false, prev = null;
+  return (k) => { if (done || !va[k]) return null; const p = va[k], x = b[k], a = c.atr[k];
+    if (x.hm < "11:00") { if (x.close < p.val) wasDn = true; if (x.close > p.vah) wasUp = true; prev = x.close; return null; }
+    const pc = prev; prev = x.close; if (x.hm < o.from || x.hm > "14:30" || pc === null) return null;
+    if ((o.need === "any" || wasDn) && o.side === "both" && pc <= p.poc && x.close > p.poc) { done = true; return { side: "CE", stop: o.stop === "poc" ? p.poc - 0.3 * a : x.close - a, target: o.tgt === "vah" && p.vah > x.close + 3 ? p.vah : null }; }
+    if ((o.need === "any" || wasUp) && pc >= p.poc && x.close < p.poc) { done = true; return { side: "PE", stop: o.stop === "poc" ? p.poc + 0.3 * a : x.close + a, target: o.tgt === "vah" && p.val < x.close - 3 ? p.val : null }; } return null; }; } };
+// O8 (23 Dec): noon shape B (the page's vpshape at 12:00, by time) and the day's low made after 12:00: how far does the rest of the day take back
+// the fall, measured on the day's final value area (by time)? Compared with all noon-B days.
+if (process.env.O8) { const r = { late: { n: 0, val: 0, poc: 0, vah: 0, up: 0 }, all: { n: 0, val: 0, poc: 0, vah: 0, up: 0 } };
+  for (const d of dates) { const b = byDay[d]; if (b.length < 70) continue; const k0 = idx(b, "12:00") - 1; if (k0 < 12) continue;
+    const p = VPS.read(b.slice(0, k0 + 1).map((x, i) => ({ ...x, time: i * 300 })), null); if (p.shape !== "B") continue;
+    const f = vaOf(b, b.length); let lo = Infinity, kl = 0; b.forEach((x, i) => { if (x.low < lo) { lo = x.low; kl = i; } });
+    const after = b.slice(kl + 1), mx = after.length ? Math.max(...after.map(x => x.high)) : lo, cl = b[b.length - 1].close;
+    for (const g of kl > k0 ? [r.late, r.all] : [r.all]) { g.n++; if (mx >= f.val) g.val++; if (mx >= f.poc) g.poc++; if (mx >= f.vah) g.vah++; if (cl > b[k0].close) g.up++; } }
+  for (const [k, g] of Object.entries(r)) console.log(`O8 noon B, ${k === "late" ? "low after 12:00" : "all days"}: ${g.n}; after the low reached VAL ${Math.round(100 * g.val / g.n)}%, POC ${Math.round(100 * g.poc / g.n)}%, VAH ${Math.round(100 * g.vah / g.n)}%; closed above the noon price ${Math.round(100 * g.up / g.n)}%`); }
 const grid = (g) => Object.entries(g).reduce((acc, [k, vs]) => acc.flatMap(a => vs.map(v => ({ ...a, [k]: v }))), [{}]);
 // the two research years are fixed (16 Nov: a split by the middle moved with every new day and changed year 1); days after 9 Nov 2026 are forward days only
 const Y1 = dates.slice(11).filter(d => d <= "2025-11-10"), Y2 = dates.filter(d => d > "2025-11-10" && d <= "2026-11-09");
@@ -387,8 +404,8 @@ const show = (r) => console.log(`${r.fam.padEnd(6)} ${JSON.stringify(r.o).padEnd
 console.log("\nTop of year 1 per family (picked by year 1's points per call) and what year 2 did:");
 for (const fam of Object.keys(FAM)) good1.filter(r => r.fam === fam).sort((a, b) => b.y1.net / b.y1.n - a.y1.net / a.y1.n).slice(0, 3).forEach(show);
 fs.writeFileSync(__dirname + "/lab.json", JSON.stringify({ tried, good1: good1.length, held: held.length, rows: good1 }));
-{ const rows = res.filter(r => r.fam === "longstay"); for (const r of rows) if (!r.y2) r.y2 = score(Y2, r.fam, r.o); const g1 = rows.filter(r => r.y1.net > 0 && r.y1.up >= r.y1.dn * 0.8 && r.y1.net - r.y1.best > 0), h = g1.filter(r => r.y2.net > 0 && r.y2.net - r.y2.best > 0);
-  console.log(`\nIDEA OF THE DAY longstay: variants tried ${Object.keys(FAM.longstay.grid).reduce((q, k) => q * FAM.longstay.grid[k].length, 1)}, with 40+ calls in year 1: ${rows.length}, good in year 1: ${g1.length}, also good in year 2: ${h.length}`);
+{ const rows = res.filter(r => r.fam === "pocturn"); for (const r of rows) if (!r.y2) r.y2 = score(Y2, r.fam, r.o); const g1 = rows.filter(r => r.y1.net > 0 && r.y1.up >= r.y1.dn * 0.8 && r.y1.net - r.y1.best > 0), h = g1.filter(r => r.y2.net > 0 && r.y2.net - r.y2.best > 0);
+  console.log(`\nIDEA OF THE DAY pocturn: variants tried ${Object.keys(FAM.pocturn.grid).reduce((q, k) => q * FAM.pocturn.grid[k].length, 1)}, with 40+ calls in year 1: ${rows.length}, good in year 1: ${g1.length}, also good in year 2: ${h.length}`);
   rows.sort((x, y) => y.y1.net / y.y1.n - x.y1.net / x.y1.n).slice(0, 5).forEach(show); console.log("(the worst of them, by year 1:)"); rows.slice(-2).forEach(show);
   if (process.env.ALL) { console.log("ALL:"); rows.forEach(show); } }
 // THE WATCH LIST (ultron/watchlist.json): each strategy fixed as found, scored only on the days after its found-on date

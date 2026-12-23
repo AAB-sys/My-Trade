@@ -242,3 +242,9 @@ Not profits, tendencies. To be checked with real volume on the saved days (growi
 - O8 (open): when the day's low comes after 12:00 under a noon B shape (as today), how far does the afternoon take back the fall: to the VAL, the POC, or more?
 - O9 (open): NEWHIGH-TREND and NEWHIGH-QUIETSKIP took the same 10:35 entry today but ended +26 and -29. Check why the exits differ.
 - Still open: O4, O5, O7.
+
+## 23 Dec
+- O8 (answered): noon shape B (the page's vpshape at 12:00, by time) and the day's low made AFTER 12:00: how far does the rest of the day come back? Two years of NIFTY 50: 86 such days (of 118 noon-B days). After the low, the price reached the day's VAL on 67%, the POC on 51%, the VAH on 27%; the day closed above the noon price only 29%. On all 118 noon-B days: VAL 76%, POC 64%, VAH 47%, closed above noon 43%. Plain: a noon B whose low comes in the afternoon usually gets back to the VAL, half the time to the POC, and still closes lower than at noon about 7 times in 10. 22 Dec (back to the POC, close above noon) was the less common case.
+- O10 (open): on a day that opens inside yesterday's value and never goes below it (as 23 Dec), does the afternoon finish above yesterday's VAH?
+- O11 (open): the watched NEWHIGH strategies all sold at 10:30 today, at the day's low. How often is their PE entry within 0.2 ATR of the day's low?
+- Still open: O4, O5, O7, O9.
