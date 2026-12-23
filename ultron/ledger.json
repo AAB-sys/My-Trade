@@ -2210,6 +2210,120 @@
     }
    },
    "notes": "Second day under yesterday's value. B and a slide to the low at 12:40, then D and a climb back to the POC. 12:10 break PE lost on all three. No rule READY."
+  },
+  {
+   "date": "2026-12-23",
+   "paper": {
+    "NIFTY 50": {
+     "signals": 9
+    },
+    "NIFTY BANK": {
+     "signals": 10
+    },
+    "SENSEX": {
+     "signals": 12
+    }
+   },
+   "signals": {
+    "signals": {
+     "NIFTY 50": {
+      "calls": 3,
+      "won": 1,
+      "pts": -5,
+      "list": [
+       "10:20 Gap day: break down PE trail -6.65",
+       "12:25 double bottom CE trail 15.05",
+       "14:15 ascending triangle CE trail -13.4"
+      ]
+     },
+     "NIFTY BANK": {
+      "calls": 2,
+      "won": 1,
+      "pts": 96.2,
+      "list": [
+       "11:40 rising wedge CE reclaim -91.95",
+       "14:10 double bottom CE trail 188.15"
+      ]
+     },
+     "SENSEX": {
+      "calls": 2,
+      "won": 1,
+      "pts": 38.63,
+      "list": [
+       "12:20 double bottom CE trail 81.32",
+       "14:15 rising wedge CE trail -42.69"
+      ]
+     }
+    },
+    "db": {
+     "table": 1,
+     "shadow": 1,
+     "shadowOnly": 0,
+     "shadowOnlyPoints": 0
+    }
+   },
+   "vp_nifty50": {
+    "break": [
+     [
+      "12:30",
+      "CE",
+      12.8
+     ]
+    ],
+    "shape": [
+     [
+      "10:15",
+      "CE D-low",
+      -23.7
+     ],
+     [
+      "10:45",
+      "CE D-low",
+      60.65
+     ]
+    ],
+    "impulse": "not scored (no tool)"
+   },
+   "vp_other": {
+    "NIFTY BANK": {
+     "break": [
+      [
+       "12:30",
+       "CE",
+       97.8
+      ]
+     ],
+     "shape": [
+      [
+       "14:05",
+       "PE D-high",
+       -170.2
+      ]
+     ]
+    },
+    "SENSEX": {
+     "break": [
+      [
+       "12:25",
+       "CE",
+       30.11
+      ]
+     ],
+     "shape": [
+      [
+       "11:40",
+       "CE Double-up",
+       -118.06
+      ],
+      [
+       "12:10",
+       "CE D-low",
+       246.26
+      ]
+     ]
+    }
+   },
+   "notes": "Opened inside yesterday's value, morning dip under the VAL (D, Double), from 12:20 a climb above the VAH, back to the POC at the close. 12:30 break CE won on all three. No rule READY."
   }
  ]
 }
