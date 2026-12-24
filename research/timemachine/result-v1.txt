@@ -1,0 +1,25 @@
+cases 13920 days 464 2025-02-05 to 2026-12-24
+
+A. When it said X% target-first, how often did the target really come first?
+  said 10-20%: 170 cases, avg said 18%, really 27%
+  said 20-30%: 2078 cases, avg said 26%, really 29%
+  said 30-40%: 5332 cases, avg said 35%, really 34%
+  said 40-50%: 3830 cases, avg said 45%, really 41%
+  said 50-60%: 2143 cases, avg said 54%, really 48%
+  said 60-70%: 366 cases, avg said 63%, really 51%
+  said 70-80%: 1 cases, avg said 71%, really 100%
+
+B. Overall: said target 40% / stop 59% / flat 2%; really target 38% / stop 57% / flat 5%
+
+C. If you only took the trades it liked, after 8 points cost:
+  30/50 against (exp<-0.15): 989 trades, won 278, net -11502 pts, -11.6/trade, days up 132 down 238
+  30/50 coin flip: 2768 trades, won 934, net -22075 pts, -8.0/trade, days up 124 down 327
+  30/50 leans your way (0.15-0.5): 822 trades, won 300, net -3993 pts, -4.9/trade, days up 178 down 209
+  30/50 clearly yours (>0.5): 61 trades, won 21, net -487 pts, -8.0/trade, days up 18 down 15
+  30/30 against (exp<-0.15): 667 trades, won 306, net -6521 pts, -9.8/trade, days up 131 down 192
+  30/30 coin flip: 3360 trades, won 1619, net -27129 pts, -8.1/trade, days up 2 down 441
+  30/30 leans your way (0.15-0.5): 613 trades, won 319, net -3710 pts, -6.1/trade, days up 128 down 161
+  20/40 against (exp<-0.15): 902 trades, won 265, net -8586 pts, -9.5/trade, days up 133 down 254
+  20/40 coin flip: 2670 trades, won 864, net -20997 pts, -7.9/trade, days up 105 down 323
+  20/40 leans your way (0.15-0.5): 1002 trades, won 343, net -6633 pts, -6.6/trade, days up 165 down 254
+  20/40 clearly yours (>0.5): 66 trades, won 24, net -322 pts, -4.9/trade, days up 22 down 24
