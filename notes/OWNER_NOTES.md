@@ -22,3 +22,14 @@ After losing their trading capital, the owner said: "I dont want to stop, I am n
 3. LOSS LIMITS before any real trade: a fixed loss per trade and per day; stop for the day when the day's limit is hit.
 4. ONE SHORT EVENING NOTE: is anything close to READY, yes or no.
 Never promise profit. Remind gently of points 1 and 3 whenever live trading comes up.
+
+## 24 Dec 2026: THE ISSUE LIST (discussion only; the owner: "Lets not go to building everything immediately ... All these issues needs to be fixed first")
+1. No winning rule yet (capital lost live).
+2. No clear new direction (no loophole found; Gamma Blast gives no signals). Open directions: (a) 2-5 day holds on the daily chart, (b) record a real volume footprint, (c) use the 69% "close beyond an edge goes on" lean to hold or exit trades.
+3. Reports are scattered: no single place.
+4. Reports are hard to understand: numbers and percentages, never "what to do". Proposed: one page, plain words, green/yellow/red (use / watch / ignore). Not built.
+5. Too much at once: many pages, rules and messages.
+6. Signals come too late on every page. ULTROAN measures this itself from the saved signals and candles; the owner notes nothing.
+7. The way ULTROAN works: drifts, builds what was not asked, weak first versions. Agreed way: repeat back in 3-5 lines plus a picture and wait for "yes"; build only that; ask when unclear; check before showing; one thing at a time.
+Tool for later: the Time Machine in AAB-sys/Day-Trade (/trader-timemachine, tools/trader.py replay): 10,000 replays of the rest of the day from the last 60 sessions plus the rule's real record; a last check on one trade plan, not a pattern finder.
+Nothing is built until the owner picks which issue to fix first.
