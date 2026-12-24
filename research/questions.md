@@ -248,3 +248,8 @@ Not profits, tendencies. To be checked with real volume on the saved days (growi
 - O10 (open): on a day that opens inside yesterday's value and never goes below it (as 23 Dec), does the afternoon finish above yesterday's VAH?
 - O11 (open): the watched NEWHIGH strategies all sold at 10:30 today, at the day's low. How often is their PE entry within 0.2 ATR of the day's low?
 - Still open: O4, O5, O7, O9.
+
+## 24 Dec
+- O12 (answered): the day opens ABOVE yesterday's value area (by time) and comes back inside by 10:15 (as 24 Dec): where does it close? Two years of NIFTY 50: 72 days; closed above yesterday's VAH 44%, inside 22%, below the VAL 33%. Mirror (open below, back inside by 10:15): 58 days; below the VAL 52%, inside 26%, above the VAH 22%. Plain: coming back inside early does not mean the day turns; the opening side still wins most often. 24 Dec (closed below the VAL) was the less common case.
+- O13 (open): NIFTY BANK held above yesterday's value while NIFTY 50 and SENSEX fell through it. When the indices split like this, which one is right by the close?
+- Still open: O4, O5, O7, O9, O10, O11.
