@@ -1,0 +1,14 @@
+trades tested 2230
+  against: 473 trades, net +1056 pts, +2.2/trade, won 202
+  coin flip: 1568 trades, net +7535 pts, +4.8/trade, won 716
+  leans your way: 179 trades, net +670 pts, +3.7/trade, won 80
+  clearly yours: 10 trades, net -148 pts, -14.8/trade, won 5
+all: 2230 +9113
+by strategy, all trades vs only 'leans your way' or better:
+  DIR-1215: all 122 +675 | liked 13 +101
+  EARLY-EXTREME: all 228 +1630 | liked 21 +301
+  NEWHIGH-QUIETSKIP: all 434 +1799 | liked 19 -188
+  NEWHIGH-STAY: all 125 +1035 | liked 4 +17
+  NEWHIGH-TREND: all 492 +1970 | liked 23 -101
+  PULLBACK-RETEST: all 666 -171 | liked 98 -195
+  QUIET-BREAK: all 163 +2175 | liked 11 +586
