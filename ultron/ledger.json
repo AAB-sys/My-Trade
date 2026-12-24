@@ -2324,6 +2324,118 @@
     }
    },
    "notes": "Opened inside yesterday's value, morning dip under the VAL (D, Double), from 12:20 a climb above the VAH, back to the POC at the close. 12:30 break CE won on all three. No rule READY."
+  },
+  {
+   "date": "2026-12-24",
+   "paper": {
+    "NIFTY 50": {
+     "signals": 14
+    },
+    "NIFTY BANK": {
+     "signals": 11
+    },
+    "SENSEX": {
+     "signals": 17
+    }
+   },
+   "signals": {
+    "signals": {
+     "NIFTY 50": {
+      "calls": 2,
+      "won": 0,
+      "pts": -47.3,
+      "list": [
+       "12:35 bearish symmetrical triangle PE reclaim -42.35",
+       "13:30 double top PE trail -4.95"
+      ]
+     },
+     "NIFTY BANK": {
+      "calls": 2,
+      "won": 0,
+      "pts": -87.05,
+      "list": [
+       "11:10 double bottom CE reclaim -46.6",
+       "13:35 double top PE reclaim -40.45"
+      ]
+     },
+     "SENSEX": {
+      "calls": 2,
+      "won": 0,
+      "pts": -174.51,
+      "list": [
+       "13:05 falling wedge CE trail -86.45",
+       "13:35 double top PE reclaim -88.06"
+      ]
+     }
+    },
+    "db": {
+     "table": 2,
+     "shadow": 2,
+     "shadowOnly": 0,
+     "shadowOnlyPoints": 0
+    }
+   },
+   "vp_nifty50": {
+    "break": [
+     [
+      "13:30",
+      "PE",
+      10.35
+     ]
+    ],
+    "shape": [
+     [
+      "12:15",
+      "PE B",
+      -25.2
+     ]
+    ],
+    "impulse": "not scored (no tool)"
+   },
+   "vp_other": {
+    "NIFTY BANK": {
+     "break": [
+      [
+       "12:30",
+       "CE",
+       -85.17
+      ]
+     ],
+     "shape": [
+      [
+       "10:40",
+       "CE Double-up",
+       -66.83
+      ],
+      [
+       "11:00",
+       "CE D-low",
+       131.15
+      ]
+     ]
+    },
+    "SENSEX": {
+     "break": [],
+     "shape": [
+      [
+       "10:35",
+       "PE B",
+       -58.44
+      ],
+      [
+       "11:40",
+       "PE B",
+       -103.7
+      ],
+      [
+       "11:45",
+       "PE B",
+       158.23
+      ]
+     ]
+    }
+   },
+   "notes": "NIFTY 50 and SENSEX lost yesterday's value by 10:15, B all day, slid to the VAL at the close; NIFTY BANK held above. NIFTY 50 volume from the JAN contract (roll, by design). No rule READY."
   }
  ]
 }
