@@ -27,3 +27,4 @@
 - [2026-12-21](2026-12-21.md): opened inside Friday's value, below Friday's VAL all day, B shape, slid to the POC/VAL. 12:10 break PE won on NIFTY 50 and BANK. N = 48.
 - [2026-12-22](2026-12-22.md): second day under yesterday's value. B and a slide to the low at 12:40, then D and a climb back to the POC. 12:10 break PE lost on all three. N = 49.
 - [2026-12-23](2026-12-23.md): opened inside yesterday's value, morning dip under the VAL (D, Double), from 12:20 a climb above the VAH to 25,517, back to the POC at the close. 12:30 break CE won on all three. N = 50.
+- [2026-12-24](2026-12-24.md): NIFTY 50 and SENSEX lost yesterday's value by 10:15, B all day, slid to the VAL at the close; NIFTY BANK held above. Noon B, afternoon down. N = 51.
