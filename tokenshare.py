@@ -83,8 +83,10 @@ def read(client_id):
         try:
             r = _gh("GET")
             if r.status_code == 404:
+                # GitHub answers 404 both for a file not made yet and for a repository the key may not open (29 Dec: My-Trade's
+                # key could not open Day-Trade-data and /health said nothing until a save failed). Ask for the repository itself.
                 _seen.update(sha=None, data=None)
-                state["problem"] = None
+                state["problem"] = _no_access()
                 return None
             if r.status_code != 200:
                 state["problem"] = f"could not read the shared token: GitHub answered HTTP {r.status_code}" + (
@@ -108,6 +110,20 @@ def read(client_id):
             return _seen["data"]
 
 
+def _no_access():
+    """None when the GitHub key can open the repository (the file is simply not made yet), else the reason in plain words."""
+    gh, repo, _path, _secret = _settings()
+    try:
+        r = httpx.get(f"{GITHUB_API}/repos/{repo}", timeout=15,
+                      headers={"Authorization": f"Bearer {gh}", "Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28"})
+    except Exception as exc:  # noqa: BLE001
+        return f"could not reach GitHub to read the shared token ({type(exc).__name__})"
+    if r.status_code == 200:
+        return None
+    return (f"the GitHub key cannot open {repo} (GitHub answered HTTP {r.status_code}): give the key access to {repo} with "
+            "Contents read and write; until then this server makes its own token and the servers cancel each other's")
+
+
 def write(token, made_at, client_id, by):
     """Saves a token this server made. Two tries when GitHub answers 409 (the file changed in between)."""
     if not (on() and token):
@@ -126,7 +142,8 @@ def write(token, made_at, client_id, by):
             if w.status_code != 409:
                 break
         if w is None or w.status_code not in (200, 201):
-            state["problem"] = f"could not save the shared token: GitHub answered HTTP {getattr(w, 'status_code', '?')}"
+            code = getattr(w, "status_code", "?")
+            state["problem"] = (_no_access() if code in (401, 403, 404) else None) or f"could not save the shared token: GitHub answered HTTP {code}"
             log.warning("tokenshare: %s", state["problem"])
             return False
         with _lock:
