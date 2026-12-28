@@ -54,6 +54,11 @@ jobs:
               own_works = bool(own.get("on")) and not own.get("problem") and not own.get("stopped")  # the server makes its own token each morning (19 November)
               if own.get("on"):
                   print("the server's own token:", "on, the last one made at " + str(own.get("made_at")) if own_works else "on, but: " + str(own.get("problem")))
+              shared = own.get("shared") or {}
+              if shared.get("on"):
+                  print("the shared token:", "works" if not shared.get("problem") else "PROBLEM: " + str(shared.get("problem")))
+              if shared.get("problem"):  # 29 December: one token for the account; when it cannot be shared the servers cancel each other's
+                  warn = f"The account's shared Dhan token does not work: {shared.get('problem')}"
               if not token.get("ok"):
                   warn = f"Dhan refuses the token: {token.get('problem')}. Paste a fresh DHAN_ACCESS_TOKEN into Render's Environment page."
                   if own.get("on"):
