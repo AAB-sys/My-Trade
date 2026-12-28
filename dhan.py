@@ -34,6 +34,7 @@ from pathlib import Path
 import httpx
 
 import memwatch
+import tokenshare
 import timing
 from providers import bucket_start
 
@@ -83,8 +84,12 @@ def settings() -> tuple[str, str]:
 # With DHAN_PIN and DHAN_TOTP_SECRET set, the server asks for a token itself: each morning between 08:00 and 09:10 IST when the
 # token in use will not last until that day's close, and at once when Dhan refuses the token in use.
 #   - Without the two settings nothing here runs: the pasted token works as it always did.
-#   - The token made is kept in memory only (never on disk, never in the repo, never in a log or on a page). A restart loses
-#     it and makes one again.
+#   - The token made is kept in memory, and (28 December) saved encrypted in the account's shared file (tokenshare.py), never
+#     in plain text on disk, in the repo, in a log or on a page.
+#   - One token for the account (28 December, proved that morning: a new Dhan token cancels the account's older ones, so My-Trade
+#     and NEW_TRADE cancelled each other's all day, eight new tokens here alone). Before making a new token the server takes the
+#     token saved in the shared file by any of the owner's servers when Dhan still accepts it (and, for the morning's renewal,
+#     when it lasts until the close); a new one is made only when that one is refused or expired, and is then saved for the others.
 #   - A pasted token that Dhan accepts is used as it is; the server makes its own only when it needs one.
 #   - A refusal is never repeated blindly: after a failed try the next waits 10 minutes, and after RENEW_MAX_FAILS failed
 #     tries in one day the server stops asking until the next day, a restart, or a try asked for by hand (a wrong PIN tried
@@ -113,6 +118,7 @@ RENEW_MAX_FAILS = int(os.environ.get("DHAN_RENEW_MAX_FAILS", "3"))
 TOTP_EDGE_SECONDS = float(os.environ.get("DHAN_TOTP_EDGE_SECONDS", "6"))  # no code is made this close to its change
 _own = {"token": "", "made_at": None, "problem": None, "fails": 0, "fail_day": None, "last_try": 0.0, "made_ts": 0.0, "tries": 0, "wait": None, "limited": 0, "quick": 0}
 _own_lock = threading.Lock()
+_shared_bad = {"token": None}
 
 
 class _NoSecrets(logging.Filter):
@@ -150,7 +156,8 @@ def totp_code(key: str, at: float | None = None, digits: int = 6, step: int = 30
 def own_report() -> dict:
     """What /health may say about the server's own token: no secret, only whether it is on, in use, when made, and why not."""
     return {"on": totp_on(), "in_use": bool(_own["token"]), "made_at": _own["made_at"], "problem": _own["problem"],
-            "failed_tries": _own["fails"], "stopped": _own["fails"] >= RENEW_MAX_FAILS or _own["limited"] >= RATE_MAX}
+            "failed_tries": _own["fails"], "stopped": _own["fails"] >= RENEW_MAX_FAILS or _own["limited"] >= RATE_MAX,
+            "shared": tokenshare.report()}
 
 
 def _retry_in(seconds: float, why: str) -> None:
@@ -162,11 +169,56 @@ def _retry_in(seconds: float, why: str) -> None:
     t.daemon = True; _retry["timer"] = t; t.start()
 
 
+def _profile_of(token: str) -> datetime | None:
+    """Dhan's validity of a token, asked with that token itself: a datetime, or None when Dhan refuses it."""
+    client_id = os.environ.get("DHAN_CLIENT_ID", "").strip()
+    try:
+        r = httpx.get(BASE + "/profile", headers={"access-token": token, "client-id": client_id, "Accept": "application/json"}, timeout=15)
+        body = r.json() if r.content else {}
+    except (httpx.HTTPError, ValueError):
+        return None
+    if r.status_code != 200 or not isinstance(body, dict) or body.get("status") == "failure" or body.get("errorCode"):
+        return None
+    who = body.get("data") if isinstance(body.get("data"), dict) else body
+    raw = str(who.get("tokenValidity") or "").strip()
+    for fmt in ("%d/%m/%Y %H:%M", "%d/%m/%Y %H:%M:%S", "%Y-%m-%d %H:%M", "%Y-%m-%dT%H:%M:%S"):
+        try:
+            valid = datetime.strptime(raw, fmt).replace(tzinfo=IST)
+            return valid if valid > datetime.now(IST) else None
+        except ValueError:
+            continue
+    return datetime.now(IST) + timedelta(hours=1)
+
+
+def _try_shared(need_till: datetime | None = None) -> bool:
+    """Takes the account's token saved by any of the owner's servers (tokenshare.py) when Dhan accepts it and, if asked, it
+    lasts until need_till. True when it is now in use. A token Dhan refused once is not asked again until the file changes."""
+    found = tokenshare.read(os.environ.get("DHAN_CLIENT_ID", "").strip())
+    if not found or found["token"] in (_own["token"], _shared_bad["token"]):
+        return False
+    valid = _profile_of(found["token"])
+    if not valid:
+        _shared_bad["token"] = found["token"]
+        return False
+    if need_till and valid < need_till:
+        return False
+    _own.update(token=found["token"], made_at=found.get("made_at"), made_ts=time.time(), problem=None, wait=None)
+    tokenshare.took(found.get("made_at"))
+    log.warning("Dhan own token: took the account's shared token (made %s by %s)", found.get("made_at"), found.get("by"))
+    return True
+
+
 def renew_token(why: str, by_hand: bool = False) -> bool:
     """Asks Dhan for a token with the PIN and the code of the moment. True when one was made and is now in use.
-    Never raises; the reason of a failure is kept for /health (own_report), with no secret in it."""
+    Never raises; the reason of a failure is kept for /health (own_report), with no secret in it.
+    First (28 December) the account's shared token is taken when Dhan accepts it: no new token, no other server's cancelled."""
     if not totp_on():
         return False
+    if not by_hand:
+        with _own_lock:
+            close = datetime.now(IST).replace(hour=15, minute=45, second=0, microsecond=0)
+            if _try_shared(close if why.startswith("the morning") else None):
+                return True
     with _own_lock:
         now = time.time()
         today = datetime.now(IST).date().isoformat()
@@ -211,6 +263,7 @@ def renew_token(why: str, by_hand: bool = False) -> bool:
             if response.status_code == 200 and token:
                 _own.update(token=token, made_ts=time.time(), made_at=datetime.now(IST).isoformat(timespec="seconds"), problem=None, fails=0, wait=None, limited=0)
                 log.warning("Dhan own token: a new token was made (%s)", why)
+                tokenshare.write_soon(token, _own["made_at"], client_id, "My-Trade")
                 return True
             if "totp" not in json.dumps(body).lower():
                 break  # not about the code: asking again with the next code would not help
@@ -219,6 +272,11 @@ def renew_token(why: str, by_hand: bool = False) -> bool:
             said = str(body.get("errorMessage") or body.get("message") or body.get("remarks") or body.get("error") or inner.get("message") or "")
         said = re.sub(r"\d{4,}", "…", said)[:160]  # no long number of Dhan's answer is repeated (a PIN, a code, an id)
         if re.search(r"once every \d+ minute", said, re.I):  # Dhan's rate limit: not a wrong PIN or code, so not a failed try; asked again soon
+            for pause in (4, 8):  # another of the owner's servers made the account's token a moment ago: take that one, once it is saved
+                time.sleep(pause)
+                tokenshare.fresh()
+                if _try_shared():
+                    return True
             _own["wait"], _own["limited"] = RATE_WAIT_SECONDS, _own["limited"] + 1
             _own["problem"] = f"Dhan did not give a token (HTTP {response.status_code}: {said}); the server asks again in about {round(RATE_WAIT_SECONDS / 60)} minutes" + (
                 f"; stopped for today after {_own['limited']} such answers" if _own["limited"] >= RATE_MAX else "")

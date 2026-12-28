@@ -749,6 +749,10 @@ async def stream_forever() -> None:
             # with HTTP 429 for more than six minutes. A refused token cannot open the feed, so Dhan is not asked until the token
             # check (every half hour, and at every start) says it is good again
             store["dhan"]["stream"] = "Stream: off, Dhan refused the token (a fresh one goes into Render's Environment page). Prices once a second meanwhile."
+            if dhan.report_stale():  # 28 December: the shared token (or a new one) is in use since the last check: check it now, not in half an hour
+                store["dhan"]["token"] = await asyncio.to_thread(dhan.token_report)
+                await asyncio.sleep(1)
+                continue
             await asyncio.sleep(30)
             continue
         client_id, token = dhan.settings()
