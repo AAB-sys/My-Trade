@@ -169,25 +169,34 @@ def _retry_in(seconds: float, why: str) -> None:
     t.daemon = True; _retry["timer"] = t; t.start()
 
 
-def _profile_of(token: str) -> datetime | None:
-    """Dhan's validity of a token, asked with that token itself: a datetime, or None when Dhan refuses it."""
+def _profile_of(token: str) -> datetime | bool | None:
+    """Dhan's validity of a token, asked with that token itself: a datetime when Dhan accepts it, False when Dhan refuses the
+    token, None when Dhan did not say (too many requests, no answer). 29 December: a start sends several requests at once, Dhan
+    answered one check "too many requests", and that was taken for a dead token, so an extra token was made."""
     client_id = os.environ.get("DHAN_CLIENT_ID", "").strip()
-    try:
-        r = httpx.get(BASE + "/profile", headers={"access-token": token, "client-id": client_id, "Accept": "application/json"}, timeout=15)
-        body = r.json() if r.content else {}
-    except (httpx.HTTPError, ValueError):
-        return None
-    if r.status_code != 200 or not isinstance(body, dict) or body.get("status") == "failure" or body.get("errorCode"):
-        return None
-    who = body.get("data") if isinstance(body.get("data"), dict) else body
-    raw = str(who.get("tokenValidity") or "").strip()
-    for fmt in ("%d/%m/%Y %H:%M", "%d/%m/%Y %H:%M:%S", "%Y-%m-%d %H:%M", "%Y-%m-%dT%H:%M:%S"):
+    for attempt in range(4):
+        if attempt:
+            time.sleep(1.2)
         try:
-            valid = datetime.strptime(raw, fmt).replace(tzinfo=IST)
-            return valid if valid > datetime.now(IST) else None
-        except ValueError:
+            r = httpx.get(BASE + "/profile", headers={"access-token": token, "client-id": client_id, "Accept": "application/json"}, timeout=15)
+            body = r.json() if r.content else {}
+        except (httpx.HTTPError, ValueError):
             continue
-    return datetime.now(IST) + timedelta(hours=1)
+        body = body if isinstance(body, dict) else {}
+        said = " ".join(str(body.get(k) or "") for k in ("errorCode", "errorMessage", "message")).lower()
+        if r.status_code == 200 and body.get("status") != "failure" and not body.get("errorCode"):
+            who = body.get("data") if isinstance(body.get("data"), dict) else body
+            raw = str(who.get("tokenValidity") or "").strip()
+            for fmt in ("%d/%m/%Y %H:%M", "%d/%m/%Y %H:%M:%S", "%Y-%m-%d %H:%M", "%Y-%m-%dT%H:%M:%S"):
+                try:
+                    valid = datetime.strptime(raw, fmt).replace(tzinfo=IST)
+                    return valid if valid > datetime.now(IST) else False
+                except ValueError:
+                    continue
+            return datetime.now(IST) + timedelta(hours=1)
+        if r.status_code == 401 or "dh-901" in said or "dh-906" in said or ("token" in said and ("invalid" in said or "expired" in said)):
+            return False
+    return None
 
 
 def _try_shared(need_till: datetime | None = None) -> bool:
@@ -197,9 +206,11 @@ def _try_shared(need_till: datetime | None = None) -> bool:
     if not found or found["token"] in (_own["token"], _shared_bad["token"]):
         return False
     valid = _profile_of(found["token"])
-    if not valid:
+    if valid is False:
         _shared_bad["token"] = found["token"]
         return False
+    if valid is None:  # Dhan did not say: the account's newest token is taken all the same (a refusal later is handled as usual)
+        valid = datetime.now(IST) + timedelta(hours=1)
     if need_till and valid < need_till:
         return False
     _own.update(token=found["token"], made_at=found.get("made_at"), made_ts=time.time(), problem=None, wait=None)
@@ -214,8 +225,12 @@ def renew_token(why: str, by_hand: bool = False) -> bool:
     First (28 December) the account's shared token is taken when Dhan accepts it: no new token, no other server's cancelled."""
     if not totp_on():
         return False
+    if not by_hand and _own["token"] and time.time() - _own.get("made_ts", 0.0) < 60:
+        return True  # another request took or made a token a moment ago (29 December): ask with that one, make no second
     if not by_hand:
         with _own_lock:
+            if _own["token"] and time.time() - _own.get("made_ts", 0.0) < 60:
+                return True  # checked again after waiting for the lock: a request ahead of this one just took or made a token
             close = datetime.now(IST).replace(hour=15, minute=45, second=0, microsecond=0)
             if _try_shared(close if why.startswith("the morning") else None):
                 return True
@@ -376,18 +391,26 @@ def _own_refused() -> None:
 def call(method: str, path: str, payload: dict | None = None) -> dict:
     """One request to Dhan; raises DhanError with a plain reason when it refuses. When the token is refused (or none is
     set) and the server may make its own (DHAN_PIN and DHAN_TOTP_SECRET), it makes one and asks once more."""
+    used = settings()[1]
     try:
         return _call(method, path, payload)
     except DhanError as exc:
         if exc.kind not in ("token", "config") or not totp_on():
             raise
-        if _own["token"] and exc.kind == "token":
+        if settings()[1] != used:  # another request put a new token in use meanwhile (29 December): ask with that one
+            try:
+                return _call(method, path, payload)
+            except DhanError as again:
+                if again.kind not in ("token", "config"):
+                    raise
+                exc, used = again, settings()[1]
+        if _own["token"] and _own["token"] == used and exc.kind == "token":
             _own["token"] = ""  # the server's own token was refused: back to the pasted one, then a new one
             _own_refused()
             try:
                 return _call(method, path, payload)
             except DhanError as again:
-                if again.kind not in ("token", "config"):
+                if again.kind not in ("token", "config", "rate"):  # "too many requests" on the old token: still take the shared one (29 Dec)
                     raise
         if not renew_token("Dhan refused the token in use"):
             raise
